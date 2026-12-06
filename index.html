@@ -405,7 +405,16 @@ function profile(arg) {
 
 /* ---------------------------------------------------------------- mapping */
 const fingerprint = m => m.source ? `${m.source.table}.${m.source.column}|${m.category}` : null;
-function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+async function download(name, text, type) {
+  // published artifact: the viewer only saves files through its downloads capability; a local file or the live server uses a plain link
+  const dl = typeof window.claude?.use === 'function' ? await window.claude.use('downloads').catch(() => null) : null;
+  if (dl) {
+    try { await dl.save({filename: name, data: text}); }
+    catch (e) { if (e?.code !== 'declined') $('#banner').innerHTML = `<div class="verdict info" role="status">${esc(name)} could not be saved here (${esc(e?.code || 'unavailable')}). Run the demo locally to export it.</div>`; }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
 function mapping(arg) {
   if (arg === 'unmapped') ui.mpFilter = {table: 'All', cat: 'Unmapped', q: ''};
   else if (arg === 'refdata') ui.mpFilter = {table: 'All', cat: '', q: ''};
