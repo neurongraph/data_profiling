@@ -18,6 +18,11 @@ def tenure_band(m): return "LT_6M" if m < 6 else "6_12M" if m < 12 else "1_3Y" i
 def balance_band(b): return "ZERO" if b == 0 else "LT_1K" if b < 1000 else "1K_5K" if b < 5000 else "5K_25K" if b < 25000 else "25K_100K" if b < 100000 else "GT_100K"
 def rate_band(r): return "ZERO" if r == 0 else "LT_2PCT" if r < 2 else "2_3PCT" if r < 3 else "3_4PCT" if r < 4 else "4_5PCT" if r < 5 else "GE_5PCT"
 def activity_band(n): return "INACTIVE" if n == 0 else "LOW" if n <= 12 else "MEDIUM" if n <= 52 else "HIGH" if n <= 260 else "VERY_HIGH"
+def month_end(d, back):
+    """Last calendar day of the month `back` months before d's month."""
+    y, m = divmod(d.year * 12 + d.month - 1 - back, 12)
+    nxt = dt.date(y + (m + 1) // 12, (m + 1) % 12 + 1, 1)
+    return nxt - dt.timedelta(days=1)
 def rnd_date(R, a, b): return a + dt.timedelta(days=R.randint(0, max(0, (b - a).days)))
 
 
@@ -74,8 +79,7 @@ def build_inputs(con, parties, seed=7):
                     if kind == "WITHDRAWER": wd = round(bal * R.uniform(.06, .14), 2)
                     elif R.random() < .25: wd = round(bal * R.uniform(0, .3), 2)
                 bal = round(max(0.0, bal + dep - wd), 2); txn += (dep > 0) + (wd > 0)
-                rows.append({"account_id": a["account_id"], "month_offset": m, "month_end_date": (AS_OF.replace(day=1) - dt.timedelta(days=1) if m else AS_OF).isoformat() if m <= 1 else
-                             dt.date(AS_OF.year - (1 if AS_OF.month - m <= 0 else 0), (AS_OF.month - m - 1) % 12 + 1, 28).isoformat(),
+                rows.append({"account_id": a["account_id"], "month_offset": m, "month_end_date": month_end(AS_OF, m).isoformat(),
                              "closing_balance_gbp": bal, "deposits_gbp": dep, "withdrawals_gbp": wd, "deposit_made_flag": int(dep > 0)})
             hist += rows
             cl = [x["closing_balance_gbp"] for x in rows]; deps = [x["deposits_gbp"] for x in rows]; wds = [x["withdrawals_gbp"] for x in rows]
@@ -121,6 +125,48 @@ def build_inputs(con, parties, seed=7):
     con.commit()
 
 
+def validate_inputs(con):
+    """Runbook section 5: input grains, plus the product mix and joint-holding facts the hypotheses rely on."""
+    q = lambda s: con.execute(s).fetchone()[0]
+    bdp = "business_data_profiling."
+    keys = {"segmentation_customer_scenario": "customer_id", "segmentation_account_scenario": "account_id",
+            "segmentation_relationship_scenario": "relationship_id", "segmentation_balance_history_scenario": "account_id || '|' || month_offset"}
+    out = []
+    def chk(name, got, want): out.append({"check": name, "got": got, "expected": want, "status": "pass" if got == want else "fail"})
+    for t, k in keys.items():
+        chk(f"{t} rows", q(f"SELECT count(*) FROM {bdp}{t}"), EXPECTED[t])
+        chk(f"{t} distinct keys", q(f"SELECT count(DISTINCT {k}) FROM {bdp}{t}"), EXPECTED[t])
+    for ptype, count, joint, _ in PRODUCTS:
+        chk(f"{ptype} accounts", q(f"SELECT count(*) FROM {bdp}segmentation_account_scenario WHERE product_type='{ptype}'"), count)
+    chk("joint accounts", q(f"SELECT count(DISTINCT account_id) FROM {bdp}segmentation_relationship_scenario WHERE ownership_type='JOINT'"), sum(p[2] for p in PRODUCTS))
+    chk("joint mortgages", q(f"""SELECT count(DISTINCT r.account_id) FROM {bdp}segmentation_relationship_scenario r JOIN {bdp}segmentation_account_scenario a USING (account_id)
+                                 WHERE r.ownership_type='JOINT' AND a.product_type='MORTGAGE'"""), 40)
+    chk("balance history covers savings only", q(f"""SELECT count(DISTINCT h.account_id) FROM {bdp}segmentation_balance_history_scenario h
+                                                      JOIN {bdp}segmentation_account_scenario a USING (account_id) WHERE a.product_type='SAVINGS'"""), 960)
+    chk("holder shares sum to 1 per account", q(f"""SELECT count(*) FROM (SELECT account_id, round(sum(balance_attribution_share),4) s
+                                                    FROM {bdp}segmentation_relationship_scenario GROUP BY 1) WHERE s <> 1"""), 0)
+    chk("relationships point at known customers", q(f"""SELECT count(*) FROM {bdp}segmentation_relationship_scenario r
+                                                        LEFT JOIN {bdp}segmentation_customer_scenario c USING (customer_id) WHERE c.customer_id IS NULL"""), 0)
+    chk("customers are source parties", q(f"""SELECT count(*) FROM {bdp}segmentation_customer_scenario c WHERE customer_id NOT IN
+                                              (SELECT party_id FROM customer_savings_source.personalcustdetails WHERE party_id IS NOT NULL)"""), 0)
+    chk("last history month is the as-of date", q(f"SELECT max(month_end_date) FROM {bdp}segmentation_balance_history_scenario"), AS_OF.isoformat())
+    fx = con.execute(f"""SELECT case_id, CASE WHEN holds IS NULL OR pending_debits IS NULL OR pending_credits IS NULL THEN 'incomplete'
+                         WHEN round(bal_2_available - (bal_1_posted - holds - pending_debits + pending_credits), 2) = 0 THEN 'match' ELSE 'residual' END
+                         FROM {bdp}h2_balance_scenario_fixture""").fetchall()
+    outcome = {}
+    for _, o in fx: outcome[o] = outcome.get(o, 0) + 1
+    chk("H2 fixture outcomes", outcome, {"match": 5, "residual": 1, "incomplete": 1})
+    return out
+
+
+def build(seed=20261206):
+    """Phase 1 + 2: source/baseline data with scenarios planted, then the segmentation inputs and H2 fixture."""
+    from . import gen
+    parties, counts, manifest = gen.build(seed)
+    con = gen.connect(); build_inputs(con, parties); con.close()
+    return parties, counts, manifest
+
+
 def build_derived(con):
     for f in ("account_profile", "customer_profile", "relationship_profile", "cross_dimension", "segment_summary"):
         con.executescript((SQL / f"{f}.sql").read_text())
@@ -150,5 +196,17 @@ def validate(con):
     recon = [{"control": "Customer attributed savings = account savings balance", "left": cust_sav, "right": acct_sav, "diff": round(cust_sav - acct_sav, 2)},
              {"control": "Relationship attributed balance = account balance", "left": rel_att, "right": acct_all, "diff": round(rel_att - acct_all, 2)},
              {"control": "Naive sum over holder rows (must NOT be used)", "left": rel_naive, "right": acct_all, "diff": round(rel_naive - acct_all, 2), "expect_nonzero": True}]
-    for r in recon: r["status"] = ("warn" if r["diff"] else "pass") if r.get("expect_nonzero") else ("pass" if abs(r["diff"]) <= 0.05 * 1 + 1 else "fail")
+    tol = 0.01 * q("SELECT count(*) FROM business_data_profiling.segmentation_relationship_scenario WHERE ownership_type='JOINT'")[0]
+    for r in recon:
+        r["tolerance"] = 0 if r.get("expect_nonzero") else tol          # 1p rounding per joint holder row
+        r["status"] = ("warn" if r["diff"] else "pass") if r.get("expect_nonzero") else ("pass" if abs(r["diff"]) <= tol else "fail")
     return {"grains": grains, "derived": derived, "reconciliation": recon}
+
+
+if __name__ == "__main__":
+    import sys
+    from . import gen
+    build()
+    con = gen.connect(); res = validate_inputs(con)
+    for r in res: print(f"{r['status'].upper():5} {r['check']:48} {r['got']}" + ("" if r["status"] == "pass" else f"  (expected {r['expected']})"))
+    bad = [r for r in res if r["status"] != "pass"]; print(f"\n{len(res) - len(bad)}/{len(res)} checks pass"); sys.exit(1 if bad else 0)
