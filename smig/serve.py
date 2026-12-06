@@ -72,6 +72,10 @@ def state():
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args): pass
 
+    def end_headers(self):                                   # the page and report_data.js change with every pull: revalidate,
+        if not self.path.startswith("/api/"): self.send_header("Cache-Control", "no-cache")   # never reuse a stale copy
+        super().end_headers()
+
     def _send(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False, default=str).encode()
         self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-store")

@@ -51,6 +51,10 @@ class Live(unittest.TestCase):
         self.assertEqual(j["report"]["run"]["stage"], "reviewed")                           # a changed decision invalidates the load
         self.assertTrue(all(t["rows"] == 0 for t in j["report"]["setup"]["target"]))
 
+    def test_page_is_revalidated(self):                                    # a cached old page cannot read a newer server's stages
+        for path in ("/", "/index.html", "/report_data.js"):
+            with urllib.request.urlopen(self.base + path) as r: self.assertEqual(r.headers["Cache-Control"], "no-cache", path)
+
     def test_run_files_are_not_served(self):
         try: urllib.request.urlopen(self.base + "/out/customer_savings_source.db"); self.fail("served")
         except urllib.error.HTTPError as e: self.assertEqual(e.code, 404)
