@@ -171,3 +171,104 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
 | §14 HTML validation | Automated Playwright check (`tests/validate_ui.js`) covering the 7 browser checks |
 | §15 Refresh checklist | `refresh-report` agent skill |
 | §16 Security and publication rules | Export-time PII scan; attribution and no-re-summing rules enforced in SQL and asserted in reconciliation |
+
+---
+
+## 3. Scenario-driven demo workflow (added after review)
+
+**Goal:** a new demo story can be added by writing one scenario file, without touching generator, profiler or UI code. Each scenario runs the chain **define → ensure data → profile prompt → insight / decision ask → mapping impact → reconcile outcome → demo script**, and the pipeline proves every link.
+
+### 3.1 Scenario file (`scenarios/<id>.toml`, read with stdlib `tomllib`)
+```toml
+id = "S01"
+title = "Repeated party profiles"
+persona = "Data steward"
+status_label = "Observed risk"          # Observed risk | Scenario tested · source open | Fixture tested
+business_question = "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key?"
+
+[data]                                  # ensure the data exists or is created
+table   = "customer_savings_source.personalcustdetails"
+inject  = "exact_repeat_rows"           # name from the injector library (3.2)
+rate    = 0.09                          # share of keys affected
+params  = { min_copies = 1, max_copies = 3 }
+
+[profile]                               # the signal the profiler must surface (asserted)
+signal  = "grain.exact_repeat_rows"
+expect  = { min = 50 }
+
+[insight]                               # rendered with real numbers from the run
+text = "{affected_keys} of {distinct_keys} party keys repeat; {signal_value} rows are exact copies. A raw join to addresses gives {raw_join_pairs} pairs instead of {distinct_keys}."
+decision_ask = "Confirm the record grain and approve a current-record rule before rows are collapsed."
+owner = "Data owner"
+
+[mapping]
+targets  = ["BA001.PARTY_ID", "BA000.CUSNBR"]
+category = "Candidate / key review"
+
+[reconcile]
+outcome = "collapsed"                   # see 3.3
+expect  = "equals_signal"               # collapsed rows must equal the planted repeats
+
+[demo]
+order  = 1
+prompt = "Profile personalcustdetails and tell me whether party_id is safe as the BA001 key."
+ui     = "profile/personalcustdetails"  # deep link the UI check verifies
+```
+
+### 3.2 Ensure data: clean base plus injectors
+- **Clean base:** `gen.py` produces *clean* VM source, baseline and segmentation data from the party "truth".
+- **Injectors:** scenarios plant defects through a small injector library. Each injector is seeded and records exactly which rows and keys it touched in `out/scenario_manifest.json`, the ground truth.
+- **Starter injectors:**
+  - Rows and keys: `exact_repeat_rows`, `conflicting_version`, `orphan_keys`, `missing_key`, `key_collision`, `multi_version_no_effective_date`.
+  - Values and formats: `null_vs_blank`, `mixed_date_formats`, `code_variants`, `invalid_pattern`, `masked_values`.
+  - Layers, types and codes: `layer_divergence` (ETS vs CDM), `type_risk` (leading zeros, alphanumeric), `value_set_gap`.
+- **No injection:** a scenario can set `inject = "none"` and point at existing data. Use this for segmentation hypotheses H1–H4 and the H2 fixture.
+- **New defect types:** adding one is a single function in `smig/injectors.py`.
+
+### 3.3 Reconcile outcome types
+Every planted record must land in exactly one bucket. Row level: `source rows = loaded + collapsed + held + rejected`. Value level: `transformed` and `nullified` counts per target field.
+
+| Outcome | Meaning | Example |
+|---|---|---|
+| `loaded` | Accepted as-is | Clean rows |
+| `transformed` | Rule fixes the value | DOB mask normalised to DTEBIR, `GBR` → `GB` |
+| `nullified` | Loaded, value set NULL plus exception | Masked NIN, unmapped gender code `X` |
+| `collapsed` | Exact duplicate removed | Repeated profile rows |
+| `held` | Needs a business decision | Conflicting versions, multi-address parties, IDV conflicts |
+| `rejected` | Cannot load | Orphan IDV or address keys |
+
+### 3.4 Workflow additions
+- `python -m smig.workflow scenario list | check | verify`.
+  - `check` validates each file: known injector, known signal, known targets, known outcome.
+  - `verify` runs after `reconcile`. For each scenario it confirms that the **planted** count (manifest) was **detected** by the profiler signal and **accounted for** in the expected reconcile bucket. Results go to `scenario_results.json` with pass/fail per link.
+- **Detection rate:** "the profiler found 14/14 planted issues" becomes a demo talking point and a regression test.
+- **Demo script:** `demo_script.md` is rendered from the scenario files in `demo.order`, with the insight text filled from the run. It never drifts.
+
+### 3.5 UI and skills
+- **UI:**
+  - Readout: a **Decision asks** panel (one card per scenario: insight, owner, ask, status).
+  - Every finding, mapping row and reconcile line carries its scenario tag.
+  - A **Scenarios** tab shows define → detected → reconciled with pass ticks.
+  - Deep links from `demo.ui`.
+- **Skills:**
+  - New `design-scenario`: interviews the presenter (story, persona, question, target field, desired outcome), picks or proposes an injector, writes the TOML, then runs `check`, `run-all` and `verify` and shows the rendered insight. If verification fails it adjusts rate/params, or reports that a new injector is needed.
+  - The other skills cite scenario ids in their answers.
+
+### 3.6 Starter catalogue (replaces hard-coded defects; mirrors the delivery findings)
+| ID | Scenario | Injector | Signal | Outcome |
+|---|---|---|---|---|
+| S01 | Repeated party profiles (H5) | exact_repeat_rows | grain.exact_repeat_rows | collapsed |
+| S02 | Conflicting profile versions | conflicting_version | grain.conflicting_keys | held |
+| S03 | Address repeats vs versions (H6) | exact_repeat_rows + multi_version_no_effective_date | grain / freshness | collapsed + held |
+| S04 | DOB stored as mixed-format strings | mixed_date_formats | validity.strict_vs_aware | transformed / nullified |
+| S05 | NIN screening (spaced, masked, invalid) | invalid_pattern + masked_values | validity.pattern | transformed / nullified |
+| S06 | Gender / marital codes need lookups | code_variants (incl. unmapped X, Separated) | crosswalk.unmapped | transformed / nullified |
+| S07 | ETS vs CDM key role | missing_key + key_collision | join.key_match | held (key decision) |
+| S08 | ETS raw vs CDM country layer | layer_divergence | mapping.layer_tiebreak | transformed |
+| S09 | NULL vs blank | null_vs_blank | completeness.blank | loaded (blank preserved) |
+| S10 | IDV decision conflicts / orphans | conflicting_version + orphan_keys | join.orphans | held + rejected |
+| S11 | House number type risk | type_risk | validity.type | nullified |
+| S12 | Region value-set difference | value_set_gap | refdata.symmetric_diff | nullified (unmapped label) |
+| S13 | Consent flags not inferable | none | mapping.unmapped | n/a (open decision) |
+| S14 | Joint balances double-count (H1/H4) | none (segmentation) | hypothesis.h1 / h4 | attribution control |
+| S15 | Posted vs available (H2) | none (fixture) | hypothesis.h2 | fixture outcomes |

@@ -1,145 +1,218 @@
-"""Step 1 - synthetic legacy data. Creates the legacy core-banking tables (with seeded defects)
-and the empty target schema in one SQLite file. No real customer data is involved."""
+"""Step 1 - simulated FDMP-style source data (VM-aligned customer_savings_source) and the empty
+CIS-aligned target (customer_savings_l2). Every value is synthetic and seeded; defects are planted
+deliberately to mirror the patterns found in the delivery profile (repeated keys, exact repeats,
+NULL vs blank, mixed date strings, ETS/CDM key and layer differences, address versions)."""
 import random, sqlite3, csv, datetime as dt, pathlib
 
 AS_OF = dt.date(2026, 11, 30)
-FM = "JAMES OLIVER WILLIAM HENRY GEORGE THOMAS ARTHUR DANIEL SAMUEL RAJESH MOHAMMED LIAM NOAH OWEN ETHAN CALLUM HUGO ISAAC FINLEY ADAM".split()
-FF = "OLIVIA AMELIA ISLA EMILY POPPY SOPHIE GRACE CHLOE PRIYA FATIMA LUCY ELLA HANNAH MAYA ZARA IMOGEN HOLLY NIAMH AISHA ROSE".split()
-LAST = ("SMITH JONES TAYLOR BROWN WILLIAMS WILSON JOHNSON DAVIES PATEL ROBINSON WRIGHT THOMPSON EVANS WALKER WHITE "
-        "ROBERTS GREEN HALL WOOD JACKSON O'BRIEN KHAN SINGH CLARKE HUGHES EDWARDS COLLINS MORGAN BELL KELLY").split()
-PRODS = [("SAV01", .35, 1.5), ("SAV02", .15, 2.8), ("ISA01", .2, 3.4), ("FXD12", .1, 4.6), ("NOT90", .08, 3.9), ("JNR01", .05, 3.0), ("SV1", .07, 1.2)]
-BRANCHES = "0101 0112 0207 0310 0455 0521 0638 0702 0815 0933 1004 1120".split()
+N_PARTY = 1000
+OUT = pathlib.Path("out")
+DBS = {"customer_savings_source": OUT / "customer_savings_source.db",
+       "customer_savings_l2": OUT / "customer_savings_l2.db",
+       "business_data_profiling": OUT / "business_data_profiling.db"}
 
-LEGACY_DDL = """
-CREATE TABLE CUST_MSTR(CUST_NO TEXT,CUST_NM TEXT,DOB TEXT,SEX_CD TEXT,NATL_ID TEXT,PH_NO TEXT,EMAIL_ADDR TEXT,POST_CD TEXT,CUST_STAT TEXT,OPN_DT TEXT,KYC_FLG TEXT,TAX_RES_CTRY TEXT);
-CREATE TABLE SAV_ACCT(ACCT_NO TEXT,CUST_NO TEXT,PROD_CD TEXT,ACCT_STAT TEXT,OPN_DT TEXT,CLS_DT TEXT,CUR_BAL REAL,CCY TEXT,INT_RT REAL,ACCR_INT REAL,LST_TXN_DT TEXT,JOINT_FLG TEXT,DORM_FLG TEXT,BRANCH_CD TEXT);
-CREATE TABLE SAV_TXN(TXN_REF TEXT,ACCT_NO TEXT,TXN_DT TEXT,TXN_AMT REAL,DR_CR_IND TEXT,TXN_CD TEXT,RUN_BAL REAL);
-"""
-TARGET_DDL = """
-CREATE TABLE PARTY(party_id TEXT PRIMARY KEY,full_name TEXT,given_name TEXT,family_name TEXT,date_of_birth TEXT,gender TEXT,national_id TEXT,mobile_e164 TEXT,email_address TEXT,postal_code TEXT,party_status TEXT NOT NULL,onboarding_date TEXT,kyc_status TEXT,tax_residency_country TEXT,risk_rating TEXT,fatca_status TEXT,marketing_consent INTEGER);
-CREATE TABLE SAVINGS_ACCOUNT(account_id TEXT PRIMARY KEY,party_id TEXT NOT NULL REFERENCES PARTY(party_id),product_code TEXT NOT NULL,account_status TEXT NOT NULL,open_date TEXT NOT NULL,close_date TEXT,current_balance REAL NOT NULL,currency_code TEXT NOT NULL,interest_rate_pct REAL,accrued_interest REAL,last_activity_date TEXT,is_joint INTEGER,is_dormant INTEGER,branch_id TEXT,fscs_eligible INTEGER);
-CREATE TABLE ACCOUNT_TXN(txn_id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES SAVINGS_ACCOUNT(account_id),posting_date TEXT NOT NULL,amount REAL NOT NULL,direction TEXT NOT NULL,txn_type TEXT NOT NULL,balance_after REAL,channel TEXT);
-CREATE TABLE EXCEPTION_QUEUE(target_table TEXT,source_key TEXT,reason TEXT);
-"""
+SOURCE = {
+ "ets_idv_sample_file": ["party_id", "decision"],
+ "personalcustdetails": ["party_id", "title", "first_name", "middle_name", "last_name", "date_of_birth", "gender", "marital_status", "national_insurance_number"],
+ "prep_cust_details": ["ets_party_id", "cdm_party_id", "ets_country_of_birth", "cdm_country_of_birth", "ets_country_of_nationality_1", "cdm_nationality",
+                       "ets_country_of_nationality_2", "cdm_secondary_nationality"],
+ "paf_address_cleansed": ["party_id", "m-ad-house-no", "m-ad-bldg-nam", "m-ad-sub-bldg-nam", "m-ad-town", "m-ad-county", "m-ad-local-1", "m-ad-local-2",
+                          "m-ad-cntry", "m-ad-pc-outer", "m-ad-pc-inner", "m-ad-paf-ind", "m-ad-dp-sfx", "m-ad-po-box", "m-ad-bfpo-num"]}
+BASELINE = {  # CIS-shaped snapshots of the existing target-side data (origin customer_savings_dbt)
+ "baseline_ba000": "CUSNBR CUSCAT IDCHKSTA INCIDENTAL_PAN LOAD_TIMESTAMP",
+ "baseline_ba001": "PARTY_ID DTEBIR NAMFST1 NAMFST2 NAMFST3 NAMFAM1 NAMTTL SEX MRTSTA NINNBR COUBIRISO COUNAT1 COUNAT2 CUSINI DNPFACIND DNPINTIND NOTFAXIND NOTSMSMKT",
+ "baseline_bc001": "PARTY_ID CMNPNTNBR OUTCDE INNCDE PAFIND ADRBFPNBR ADRBLDNAM ADRBLDNBR COUISOCDE ADRDPDTHF ADRTHF ADRTWN SUBBLDNAM DVYPNTSFX GEOTYPCPP ADRDCT ADRBOXNBR ADRDPDDCT"}
+TARGET = {
+ "BA000": "CUSNBR CUSCAT IDCHKSTA INCIDENTAL_PAN LOAD_TIMESTAMP",
+ "BA001": "PARTY_ID DTEBIR NAMFST1 NAMFST2 NAMFST3 NAMFAM1 NAMTTL SEX MRTSTA NINNBR COUBIRISO COUNAT1 COUNAT2 CUSINI DNPFACIND DNPINTIND NOTFAXIND NOTSMSMKT",
+ "BC001": "PARTY_ID CMNPNTNBR OUTCDE INNCDE PAFIND ADRBFPNBR ADRBLDNAM ADRBLDNBR COUISOCDE ADRDPDTHF ADRTHF ADRTWN SUBBLDNAM DVYPNTSFX GEOTYPCPP ADRDCT ADRBOXNBR ADRDPDDCT"}
+
+FM = "James Oliver William Henry George Thomas Arthur Daniel Samuel Rajesh Mohammed Liam Noah Owen Ethan Callum Hugo Isaac Finley Adam".split()
+FF = "Olivia Amelia Isla Emily Poppy Sophie Grace Chloe Priya Fatima Lucy Ella Hannah Maya Zara Imogen Holly Niamh Aisha Rose".split()
+LAST = ("Smith Jones Taylor Brown Williams Wilson Johnson Davies Patel Robinson Wright Thompson Evans Walker White Roberts Green Hall Wood Jackson "
+        "O'Brien Khan Singh Clarke Hughes Edwards Collins Morgan Bell Kelly MacLeod Nowak Okafor Murphy").split()
+COUNTRIES = [("GB", .82, ["United Kingdom", "UK", "England", "Scotland", "Wales", "GBR", "GB"]), ("IE", .03, ["Ireland", "IRL", "Republic of Ireland"]),
+             ("IN", .04, ["India", "IND"]), ("PL", .03, ["Poland", "POL"]), ("NG", .02, ["Nigeria", "NGA"]), ("PK", .02, ["Pakistan", "PAK"]),
+             ("US", .02, ["United States", "USA"]), ("FR", .02, ["France", "FRA"])]
+REGIONS = [  # region, weight, postcode areas, towns, county
+ ("London", .16, ["E", "N", "SW", "SE", "W", "NW"], ["LONDON"], "GREATER LONDON"),
+ ("South East", .14, ["GU", "RG", "BN", "ME", "OX"], ["GUILDFORD", "READING", "BRIGHTON", "MAIDSTONE", "OXFORD"], "SURREY"),
+ ("South West", .09, ["BS", "EX", "PL", "BA"], ["BRISTOL", "EXETER", "PLYMOUTH", "BATH"], "DEVON"),
+ ("East of England", .09, ["CB", "NR", "IP", "CM"], ["CAMBRIDGE", "NORWICH", "IPSWICH", "CHELMSFORD"], "NORFOLK"),
+ ("Midlands", .15, ["B", "CV", "NG", "LE", "DE"], ["BIRMINGHAM", "COVENTRY", "NOTTINGHAM", "LEICESTER", "DERBY"], "WEST MIDLANDS"),
+ ("North West", .11, ["M", "L", "PR", "WA"], ["MANCHESTER", "LIVERPOOL", "PRESTON", "WARRINGTON"], "LANCASHIRE"),
+ ("North East & Yorkshire", .11, ["LS", "NE", "S", "YO"], ["LEEDS", "NEWCASTLE", "SHEFFIELD", "YORK"], "WEST YORKSHIRE"),
+ ("Scotland", .08, ["EH", "G", "AB", "DD"], ["EDINBURGH", "GLASGOW", "ABERDEEN", "DUNDEE"], "LOTHIAN"),
+ ("Wales", .05, ["CF", "SA", "LL"], ["CARDIFF", "SWANSEA", "BANGOR"], "GLAMORGAN"),
+ ("Northern Ireland", .02, ["BT"], ["BELFAST"], "ANTRIM")]
+NIN_A, NIN_B = "ABCEGHJKLMNOPRSTWXYZ", "ABCEGHJKLMNPRSTWXYZ"
 
 
-def _d(s): return dt.date.fromisoformat(s)
-def _ymd(d): return d.strftime("%Y%m%d")
+def connect():
+    """One connection with the three schemas attached, so SQL reads like the Databricks runbook."""
+    OUT.mkdir(exist_ok=True)
+    con = sqlite3.connect(":memory:")
+    for schema, path in DBS.items(): con.execute(f"ATTACH DATABASE '{path}' AS {schema}")
+    return con
 
 
-def generate(seed=20261206, n_cust=1500):
-    R = random.Random(seed)
-    L = lambda: chr(65 + R.randint(0, 25))
+def q(c): return f'"{c}"'
 
+
+def make_parties(R):
     def wpick(pairs):
         r, s = R.random(), 0
-        for v, w, *rest in pairs:
-            s += w
-            if r < s: return (v, w, *rest)
-        return (pairs[-1][0], pairs[-1][1], *pairs[-1][2:])
+        for p in pairs:
+            s += p[1]
+            if r < s: return p
+        return pairs[-1]
+    parties = []
+    for i in range(N_PARTY):
+        g = R.choice("MF")
+        dob = dt.date(R.randint(1940, 2008), R.randint(1, 12), R.randint(1, 28))
+        age = (AS_OF - dob).days / 365.25
+        mar = "S" if age < 24 else wpick([("M", .55), ("S", .2), ("D", .1), ("W", .08 if age > 60 else .01), ("P", .04)])[0]
+        region = wpick(REGIONS)
+        cob = wpick(COUNTRIES); nat = cob if R.random() < .85 else wpick(COUNTRIES)
+        parties.append(dict(party_id=f"{7100000001 + i}", g=g, first=R.choice(FM if g == "M" else FF), middle=R.choice(FM if g == "M" else FF),
+                            last=R.choice(LAST), dob=dob, mar=mar, region=region, cob=cob, nat=nat, nat2=wpick(COUNTRIES) if R.random() < .08 else None))
+    return parties
 
-    used = set()
-    def natl():
-        while True:
-            s = L() + L() + f"{R.randint(0, 999999):06d}" + L()
-            if s not in used: used.add(s); return s
 
-    def mk(i, base=None):
-        g = base["_g"] if base else R.choice("MF")
-        f = base["_f"] if base else R.choice(FM if g == "M" else FF)
-        l = base["_l"] if base else R.choice(LAST)
-        dob = base["_dob"] if base else dt.date(R.randint(1940, 2008), R.randint(1, 12), R.randint(1, 28))
-        oy, om = R.randint(1999, 2026), R.randint(1, 12)
-        if oy == 2026 and om > 11: om = R.randint(1, 11)
-        opn = base["_open"] if base else dt.date(oy, om, R.randint(1, 28))
+def source_rows(R, parties):
+    rows = {t: [] for t in SOURCE}
+    # personalcustdetails ---------------------------------------------------------------------
+    for p in parties:
+        r = R.random(); d = p["dob"]
+        dob = (d.isoformat() if r < .60 else d.strftime("%d-%m-%Y") if r < .80 else d.strftime("%b-%d-%y") if r < .88 else d.strftime("%Y%m%d") if r < .95
+               else None if r < .97 else "1900-01-01" if r < .98 else "" if r < .99 else f"31-02-{d.year}")
         r = R.random()
-        d8 = _ymd(dob)
-        dobs = (d8 if r < .70 else f"{d8[6:]}/{d8[4:6]}/{d8[:4]}" if r < .90 else d8[2:] if r < .96 else None if r < .975 else "00000000" if r < .99 else "99991231")
+        gcode = {"M": ("M", "Male", "1"), "F": ("F", "Female", "2")}[p["g"]]
+        gender = gcode[0] if r < .45 else gcode[1] if r < .75 else gcode[2] if r < .88 else "U" if r < .92 else "X" if r < .94 else None if r < .97 else ""
+        words = {"S": "Single", "M": "Married", "D": "Divorced", "W": "Widowed", "P": "Civil Partner"}
         r = R.random()
-        nm = f"{l}, {f}" if r < .86 else f"{f} {l}" if r < .94 else f"{l}, {f}".lower() if r < .97 else f"{l}, {f}  "
-        sx = ("MF"[g == "F"], "12"[g == "F"])
+        mar = p["mar"] if r < .50 else words[p["mar"]] if r < .75 else "Separated" if r < .77 else None
+        t = "MR" if p["g"] == "M" else ("MRS" if p["mar"] in "MW" else R.choice(["MS", "MISS"]))
+        if R.random() < .04: t = "DR"
         r = R.random()
-        sex = sx[0] if r < .55 else sx[1] if r < .90 else "U" if r < .94 else None if r < .97 else sx[0].lower()
-        d = "77" + f"{R.randint(0, 99999999):08d}"; r = R.random()
-        ph = None if r < .05 else "N/A" if r < .08 else f"0{d[:4]} {d[4:]}" if r < .55 else f"+44 {d[:4]} {d[4:]}" if r < .85 else d
+        title = t if r < .60 else t.title() if r < .80 else t.lower() + "." if r < .85 else None if r < .95 else ""
         r = R.random()
-        em = f"{f.lower()}.{''.join(c for c in l.lower() if c.isalpha())}{R.randint(1, 99)}@example.com"
-        em = None if r < .12 else em.replace("@", "") if r < .15 else em
-        r = R.random(); pc = f"{L()}{L()}{R.randint(1, 9)} {R.randint(1, 9)}{L()}{L()}"
-        pc = None if r < .04 else pc.lower() if r < .10 else pc.replace(" ", "") if r < .15 else pc
-        nid = base["NATL_ID"] if base else (None if R.random() < .02 else natl())
-        if not base and nid and R.random() < .02: nid = nid[:7] + nid[8]
-        return {"CUST_NO": f"{1000000 + i:010d}", "CUST_NM": nm, "DOB": dobs, "SEX_CD": sex, "NATL_ID": nid, "PH_NO": ph, "EMAIL_ADDR": em, "POST_CD": pc,
-                "CUST_STAT": wpick([("A", .86), ("I", .07), ("C", .04), ("D", .01), ("S", .02)])[0], "OPN_DT": _ymd(opn),
-                "KYC_FLG": wpick([("Y", .85), ("N", .06), ("P", .06), (None, .03)])[0],
-                "TAX_RES_CTRY": wpick([("GB", .78), ("GBR", .07), ("UK", .08), ("US", .03), ("IE", .02), (None, .02)])[0],
-                "_g": g, "_f": f, "_l": l, "_dob": dob, "_open": opn}
-
-    cust = [mk(i) for i in range(n_cust)]
-    base = list(cust)
-    cust += [mk(n_cust + k, R.choice(base)) for k in range(30)]  # duplicate persons
-
-    accts, txns, an, tn = [], [], 0, 0
-    for c in base:
-        na = 0 if R.random() < .1 else (1 if R.random() < .65 else (2 if R.random() < .7 else 3))
-        for _ in range(na):
-            prod = wpick([(p[0], p[1], p[2]) for p in PRODS]); rate = prod[2] + R.random() * .8
-            closed = c["CUST_STAT"] == "C" or R.random() < .06
-            opn = c["_open"] + dt.timedelta(days=-R.randint(30, 400) if R.random() < .02 else R.randint(0, 900))
-            if opn > dt.date(2026, 10, 31): opn = min(c["_open"], dt.date(2026, 10, 15))
-            if closed and opn + dt.timedelta(days=40) > AS_OF: closed = False
-            frozen = (not closed) and R.random() < .012
-            xstat = (not closed) and (not frozen) and R.random() < .02
-            dormant = (not closed) and R.random() < .12 and opn < AS_OF - dt.timedelta(days=1000)
-            end = min(opn + dt.timedelta(days=R.randint(30, 1500)), AS_OF) if closed else AS_OF
-            if dormant: end = opn + dt.timedelta(days=R.randint(10, max(11, (AS_OF - dt.timedelta(days=760) - opn).days)))
-            ccy = wpick([("GBP", .9), ("EUR", .06), ("USD", .04)])[0]
-            an += 1; acct_no = "30" + f"{an:010d}"
-            span = max(1, (end - opn).days)
-            dts = sorted(opn + dt.timedelta(days=R.randint(0, span)) for _ in range(R.randint(2, 9)))
-            bal, mine = 0, []
-            for k, d in enumerate(dts):
-                credit = k == 0 or bal < 300 or R.random() < .5
-                amt = R.randint(100, 800000) if credit else R.randint(100, bal)
-                bal += amt if credit else -amt; tn += 1
-                mine.append({"TXN_REF": f"T{tn:09d}", "ACCT_NO": acct_no, "TXN_DT": _ymd(d), "TXN_AMT": amt / 100, "DR_CR_IND": "C" if credit else "D",
-                             "TXN_CD": R.choice(["CSHD", "TFRI", "INT"] if credit else ["CHQD", "TFRO", "FEE", "STO"]), "RUN_BAL": bal / 100})
-            if closed and R.random() >= .05 and bal > 0:
-                tn += 1; mine.append({"TXN_REF": f"T{tn:09d}", "ACCT_NO": acct_no, "TXN_DT": _ymd(end), "TXN_AMT": bal / 100, "DR_CR_IND": "D", "TXN_CD": "TFRO", "RUN_BAL": 0}); bal = 0
-            txns += mine
-            cur = bal / 100
-            if R.random() < .06: cur = round(bal + R.randint(-5000, 5000)) / 100
-            if R.random() < .01: cur = -abs(cur or 12.5)
-            stale = (AS_OF - dts[-1]).days > 730
-            dorm = "Y" if stale else "N"
-            if R.random() < .03: dorm = "N" if dorm == "Y" else "Y"
-            if R.random() < .01: dorm = None
-            irt = round(rate, 2)
-            if R.random() < .12: irt = round(rate / 100, 4)
-            accts.append({"ACCT_NO": acct_no, "CUST_NO": ("99" + str(R.randint(10000000, 99999999))) if R.random() < .01 else c["CUST_NO"], "PROD_CD": prod[0],
-                          "ACCT_STAT": "C" if closed else "F" if frozen else "X" if xstat else ("D" if stale and R.random() < .7 else "A"),
-                          "OPN_DT": _ymd(opn), "CLS_DT": _ymd(end) if closed and R.random() >= .12 else None, "CUR_BAL": cur, "CCY": ccy, "INT_RT": irt,
-                          "ACCR_INT": 0 if closed else round(bal / 100 * rate / 100 * R.randint(1, 300) / 365, 2), "LST_TXN_DT": _ymd(dts[-1]),
-                          "JOINT_FLG": "Y" if R.random() < .12 else "N", "DORM_FLG": dorm, "BRANCH_CD": R.choice(BRANCHES)})
-    for _ in range(25):  # orphan transactions
-        tn += 1
-        txns.append({"TXN_REF": f"T{tn:09d}", "ACCT_NO": "30" + f"{R.randint(9000000, 9999999):010d}", "TXN_DT": _ymd(dt.date(2025, 1, 1) + dt.timedelta(days=R.randint(0, 600))),
-                     "TXN_AMT": float(R.randint(5, 900)), "DR_CR_IND": R.choice("CD"), "TXN_CD": "FEE", "RUN_BAL": 0})
-    return cust, accts, txns
+        middle = None if r < .55 else "" if r < .61 else p["middle"]
+        r = R.random()
+        if r < .15: nin = None
+        else:
+            core = R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}"; suf = R.choice("ABCD"); r2 = R.random()
+            nin = (core + suf if r2 < .70 else f"{core[:2]} {core[2:4]} {core[4:6]} {core[6:]} {suf}" if r2 < .85 else core[:2] + "****" + core[6:] + suf if r2 < .95
+                   else "GB" + core[2:] + suf if r2 < .98 else "TN" + d.strftime("%d%m%y") + p["g"])
+        rec = {"party_id": p["party_id"], "title": title, "first_name": p["first"], "middle_name": middle, "last_name": p["last"], "date_of_birth": dob,
+               "gender": gender, "marital_status": mar, "national_insurance_number": nin}
+        rows["personalcustdetails"].append(rec)
+        if R.random() < .09: rows["personalcustdetails"] += [dict(rec) for _ in range(R.randint(1, 3))]          # exact repeats
+        elif R.random() < .012: rows["personalcustdetails"].append({**rec, "marital_status": "Married" if mar != "Married" else "Single"})  # conflicting version
+    # ets_idv_sample_file -------------------------------------------------------------------
+    for p in parties:
+        if R.random() < .12: continue
+        dec = R.choices(["PASS", "REFER", "FAIL", "", None], [.80, .10, .03, .04, .03])[0]
+        rows["ets_idv_sample_file"].append({"party_id": p["party_id"], "decision": dec})
+        if R.random() < .05: rows["ets_idv_sample_file"].append({"party_id": p["party_id"], "decision": R.choice(["PASS", "REFER", "FAIL"])})
+    for _ in range(8): rows["ets_idv_sample_file"].append({"party_id": f"{7200000000 + R.randint(1, 99999)}", "decision": "PASS"})
+    # prep_cust_details ---------------------------------------------------------------------
+    ets_ids = []
+    for p in parties:
+        if R.random() < .01: continue
+        ets = None if R.random() < .03 else (R.choice(ets_ids) if ets_ids and R.random() < .01 else f"ETS{R.randint(1000000, 9999999)}")
+        if ets: ets_ids.append(ets)
+        def ets_val(c): r = R.random(); return None if r < .02 else "" if r < .03 else R.choice(c[2])
+        def cdm_val(c, raw):
+            if raw in (None, "") or raw == "Republic of Ireland": return None
+            return "UK" if (c[0] == "GB" and R.random() < .01) else c[0]
+        e_cob = ets_val(p["cob"]); e_nat = ets_val(p["nat"]); e_nat2 = R.choice(p["nat2"][2]) if p["nat2"] else None
+        rec = {"ets_party_id": ets, "cdm_party_id": p["party_id"], "ets_country_of_birth": e_cob, "cdm_country_of_birth": cdm_val(p["cob"], e_cob),
+               "ets_country_of_nationality_1": e_nat, "cdm_nationality": cdm_val(p["nat"], e_nat),
+               "ets_country_of_nationality_2": e_nat2, "cdm_secondary_nationality": p["nat2"][0] if p["nat2"] else None}
+        rows["prep_cust_details"].append(rec)
+        if R.random() < .02: rows["prep_cust_details"].append(dict(rec))
+    # paf_address_cleansed ------------------------------------------------------------------
+    def address(p):
+        reg = p["region"]; area = R.choice(reg[2]); r = R.random()
+        hn = str(R.randint(1, 220))
+        hn = ("0" + str(R.randint(1, 9))) if r < .03 else (hn + R.choice("AB")) if r < .08 else "" if r < .12 else hn
+        out = f"{area}{R.randint(1, 20)}"; out = out.lower() if R.random() < .04 else out
+        r = R.random()
+        cntry = "GB" if r < .60 else "UK" if r < .80 else "United Kingdom" if r < .92 else "GBR" if r < .97 else None
+        town = R.choice(reg[3]); town = town.title() if R.random() < .04 else town
+        return {"party_id": p["party_id"], "m-ad-house-no": hn, "m-ad-bldg-nam": "" if R.random() < .88 else R.choice(["ROSE COURT", "THE MALTINGS", "KINGS HOUSE"]),
+                "m-ad-sub-bldg-nam": None if R.random() < .80 else f"FLAT {R.randint(1, 30)}", "m-ad-town": town,
+                "m-ad-county": reg[4] if R.random() < .70 else None, "m-ad-local-1": f"{town.upper()} {R.choice(['NORTH', 'SOUTH', 'CENTRAL', 'EAST'])}" if R.random() < .55 else None,
+                "m-ad-local-2": R.choice(["OLD TOWN", "PARK VIEW", "RIVERSIDE"]) if R.random() < .15 else None, "m-ad-cntry": cntry, "m-ad-pc-outer": out,
+                "m-ad-pc-inner": None if R.random() < .02 else f"{R.randint(1, 9)}{chr(65 + R.randint(0, 25))}{chr(65 + R.randint(0, 25))}",
+                "m-ad-paf-ind": R.choices(["Y", "N", ""], [.85, .08, .07])[0], "m-ad-dp-sfx": None if R.random() < .10 else f"{R.randint(1, 9)}{R.choice('ABCDEFGHJ')}",
+                "m-ad-po-box": f"PO BOX {R.randint(1, 900)}" if R.random() < .02 else None, "m-ad-bfpo-num": str(R.randint(100, 999)) if R.random() < .005 else None}
+    for p in parties:
+        a = address(p); rows["paf_address_cleansed"].append(a)
+        if R.random() < .12: rows["paf_address_cleansed"].append(address(p))       # second version, no effective dates
+        if R.random() < .06: rows["paf_address_cleansed"].append(dict(a))          # exact repeat load
+    for _ in range(10):
+        a = address(R.choice(parties)); a["party_id"] = f"{7300000000 + R.randint(1, 99999)}"; rows["paf_address_cleansed"].append(a)
+    return rows
 
 
-def build(db_path, csv_dir=None, seed=20261206):
-    db_path = pathlib.Path(db_path); db_path.parent.mkdir(parents=True, exist_ok=True)
-    if db_path.exists(): db_path.unlink()
-    cust, accts, txns = generate(seed)
-    con = sqlite3.connect(db_path)
-    con.executescript(LEGACY_DDL + TARGET_DDL)
-    for table, rows in (("CUST_MSTR", cust), ("SAV_ACCT", accts), ("SAV_TXN", txns)):
-        cols = [r[1] for r in con.execute(f"PRAGMA table_info({table})")]
-        con.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * len(cols))})", [[r[c] for c in cols] for r in rows])
-        if csv_dir:
-            pathlib.Path(csv_dir).mkdir(parents=True, exist_ok=True)
-            with open(pathlib.Path(csv_dir) / f"{table}.csv", "w", newline="") as fh:
-                w = csv.writer(fh); w.writerow(cols); w.writerows([[r[c] for c in cols] for r in rows])
+STREETS = ["HIGH STREET", "STATION ROAD", "CHURCH LANE", "MILL ROAD", "PARK AVENUE", "VICTORIA ROAD", "KINGS ROAD", "QUEENS DRIVE"]
+
+
+def baseline_rows(R, parties):
+    """Existing CIS-side snapshots: repeated keys, all-NULL / all-blank columns, exact address repeats."""
+    rows = {t: [] for t in BASELINE}
+    for p in parties:
+        if R.random() < .05: continue                                  # not yet a CIS customer
+        cat = R.choices(["R01", "P02", "S03", "X09"], [.80, .15, .035, .015])[0]
+        ba000 = {"CUSNBR": p["party_id"], "CUSCAT": cat, "IDCHKSTA": R.choices(["V", "P", "F"], [.9, .07, .03])[0],
+                 "INCIDENTAL_PAN": None, "LOAD_TIMESTAMP": "2026-09-23 02:14:00"}
+        rows["baseline_ba000"] += [dict(ba000) for _ in range(1 + (R.randint(1, 2) if R.random() < .3 else 0))]
+        mar = p["mar"] if R.random() < .97 else R.choice("SMDW")       # baseline slightly stale
+        ba001 = {"PARTY_ID": p["party_id"], "DTEBIR": int(p["dob"].strftime("%Y%m%d")), "NAMFST1": p["first"].upper(),
+                 "NAMFST2": p["middle"].upper() if R.random() < .4 else None, "NAMFST3": None, "NAMFAM1": p["last"].upper(),
+                 "NAMTTL": ("MR" if p["g"] == "M" else "MRS" if p["mar"] in "MW" else "MS"), "SEX": p["g"] if R.random() < .98 else "U",
+                 "MRTSTA": (mar if mar != "P" else "C") if R.random() < .25 else None,
+                 "NINNBR": (R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")) if R.random() < .12 else None,
+                 "COUBIRISO": p["cob"][0] if R.random() < .55 else None, "COUNAT1": None, "COUNAT2": None,
+                 "CUSINI": "", "DNPFACIND": "", "DNPINTIND": "", "NOTFAXIND": "", "NOTSMSMKT": ""}
+        rows["baseline_ba001"] += [dict(ba001) for _ in range(1 + (R.randint(1, 4) if R.random() < .4 else 0))]
+        if R.random() < .10: continue                                  # no address on file
+        reg = p["region"]
+        def bc():
+            return {"PARTY_ID": p["party_id"], "CMNPNTNBR": None, "OUTCDE": f"{R.choice(reg[2])}{R.randint(1, 20)}",
+                    "INNCDE": f"{R.randint(1, 9)}{chr(65 + R.randint(0, 25))}{chr(65 + R.randint(0, 25))}", "PAFIND": "Y", "ADRBFPNBR": None,
+                    "ADRBLDNAM": "", "ADRBLDNBR": R.randint(1, 220), "COUISOCDE": "GB", "ADRDPDTHF": None, "ADRTHF": R.choice(STREETS),
+                    "ADRTWN": R.choice(reg[3]), "SUBBLDNAM": f"FLAT {R.randint(1, 30)}" if R.random() < .2 else None,
+                    "DVYPNTSFX": f"{R.randint(1, 9)}{R.choice('ABCDEFGHJ')}", "GEOTYPCPP": None,
+                    "ADRDCT": reg[4] if R.random() < .12 else None, "ADRBOXNBR": None, "ADRDPDDCT": None}
+        a = bc(); rows["baseline_bc001"].append(a)
+        if R.random() < .25: rows["baseline_bc001"].append(dict(a))
+        if R.random() < .10: rows["baseline_bc001"].append(bc())
+    return rows
+
+
+def build(seed=20261206):
+    OUT.mkdir(exist_ok=True)
+    for p in DBS.values():
+        if p.exists(): p.unlink()
+    R = random.Random(seed)
+    parties = make_parties(R); rows = source_rows(R, parties); base = baseline_rows(R, parties)
+    con = connect()
+    for t, cols in SOURCE.items():
+        con.execute(f"CREATE TABLE customer_savings_source.{t} ({', '.join(q(c) + ' TEXT' for c in cols)})")
+        con.executemany(f"INSERT INTO customer_savings_source.{t} VALUES ({','.join('?' * len(cols))})", [[r[c] for c in cols] for r in rows[t]])
+        (OUT / "source_csv").mkdir(exist_ok=True)
+        with open(OUT / "source_csv" / f"{t}.csv", "w", newline="") as fh:
+            w = csv.writer(fh); w.writerow(cols); w.writerows([[r[c] for c in cols] for r in rows[t]])
+    for t, cols in BASELINE.items():
+        cl = cols.split()
+        con.execute(f"CREATE TABLE customer_savings_source.{t} ({', '.join(c + (' INTEGER' if c in ('DTEBIR', 'ADRBLDNBR') else ' TEXT') for c in cl)})")
+        con.executemany(f"INSERT INTO customer_savings_source.{t} VALUES ({','.join('?' * len(cl))})", [[r[c] for c in cl] for r in base[t]])
+    for t, cols in TARGET.items():
+        con.execute(f"CREATE TABLE customer_savings_l2.{t} ({', '.join(c + (' INTEGER' if c in ('DTEBIR', 'ADRBLDNBR') else ' TEXT') for c in cols.split())})")
+    con.execute("CREATE TABLE business_data_profiling.exception_queue (target_table TEXT, source_table TEXT, reason TEXT, action TEXT, rows INTEGER)")
+    con.commit()
     con.commit(); con.close()
-    return {"CUST_MSTR": len(cust), "SAV_ACCT": len(accts), "SAV_TXN": len(txns)}
+    return parties, {**{t: len(r) for t, r in rows.items()}, **{t: len(r) for t, r in base.items()}}
