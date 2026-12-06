@@ -1,0 +1,47 @@
+id = "S16"
+title = "Baseline snapshot repeats"
+persona = "Migration lead"
+status_label = "Observed risk"
+business_question = "Can the CIS baseline snapshots be used as a parallel-run control, or do repeated rows inflate the counts? (runbook §10)"
+
+[data]
+table = "customer_savings_source.baseline_ba000"
+
+[[data.steps]]
+inject = "exact_repeat_rows"
+rate = 0.30
+params = { min_copies = 1, max_copies = 2 }
+
+[[data.steps]]
+table = "customer_savings_source.baseline_ba001"
+inject = "exact_repeat_rows"
+rate = 0.40
+params = { min_copies = 1, max_copies = 4 }
+
+[[data.steps]]
+table = "customer_savings_source.baseline_bc001"
+inject = "exact_repeat_rows"
+rate = 0.25
+params = { min_copies = 1, max_copies = 1 }
+
+[profile]
+signal = "grain.exact_repeat_rows"
+expect = { equals_planted = true }
+
+[insight]
+text = "{table}: {rows} rows for {distinct_keys} keys; {affected_keys} keys repeat and {signal_value} rows are exact copies (up to {max_rows_per_key} rows per key). Counts must use distinct keys before any parallel-run comparison."
+decision_ask = "Confirm the baseline snapshots are de-duplicated on CUSNBR / PARTY_ID before they are used as the parallel-run control."
+owner = "Migration lead"
+
+[mapping]
+targets = ["BA000.CUSNBR", "BA001.PARTY_ID"]
+category = "Candidate / key review"
+
+[reconcile]
+outcome = "collapsed"
+expect = "equals_planted"
+
+[demo]
+order = 16
+prompt = "Profile the baseline snapshots. Can we use them as a control for the migrated BA000 / BA001?"
+ui = "profile/baseline_ba001"

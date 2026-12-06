@@ -275,3 +275,5 @@ Every planted record must land in exactly one bucket. Row level: `source rows = 
 | S13 | Consent flags not inferable | none | mapping.unmapped | n/a (open decision) |
 | S14 | Joint balances double-count (H1/H4) | none (segmentation) | hypothesis.h1 / h4 | attribution control |
 | S15 | Posted vs available (H2) | none (fixture) | hypothesis.h2 | fixture outcomes |
+| S16 | Baseline snapshot repeats (§10) | exact_repeat_rows on baseline_ba000/ba001/bc001 | grain.exact_repeat_rows | collapsed |
+| S17 | Address standardisation | code_variants m-ad-cntry, lowercase pc-outer, null pc-inner | crosswalk.unmapped | transformed |

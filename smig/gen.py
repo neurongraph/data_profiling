@@ -1,7 +1,7 @@
-"""Step 1 - simulated FDMP-style source data (VM-aligned customer_savings_source) and the empty
-CIS-aligned target (customer_savings_l2). Every value is synthetic and seeded; defects are planted
-deliberately to mirror the patterns found in the delivery profile (repeated keys, exact repeats,
-NULL vs blank, mixed date strings, ETS/CDM key and layer differences, address versions)."""
+"""Step 1 - simulated FDMP-style source data (VM-aligned customer_savings_source), CIS baseline
+snapshots, and the empty CIS-aligned target (customer_savings_l2). Every value is synthetic and seeded.
+The generator writes a CLEAN base; every defect the demo shows is planted afterwards by a scenario file
+(scenarios/*.toml) through smig/injectors.py, and recorded in out/scenario_manifest.json."""
 import random, sqlite3, csv, datetime as dt, pathlib
 
 AS_OF = dt.date(2026, 11, 30)
@@ -80,80 +80,34 @@ def make_parties(R):
 
 
 def source_rows(R, parties):
+    """CLEAN VM source rows: one row per party per table, valid formats, canonical codes.
+    Every defect shown in the demo is planted afterwards by a scenario (scenarios/*.toml)."""
     rows = {t: [] for t in SOURCE}
-    # personalcustdetails ---------------------------------------------------------------------
     for p in parties:
-        r = R.random(); d = p["dob"]
-        dob = (d.isoformat() if r < .60 else d.strftime("%d-%m-%Y") if r < .80 else d.strftime("%b-%d-%y") if r < .88 else d.strftime("%Y%m%d") if r < .95
-               else None if r < .97 else "1900-01-01" if r < .98 else "" if r < .99 else f"31-02-{d.year}")
-        r = R.random()
-        gcode = {"M": ("M", "Male", "1"), "F": ("F", "Female", "2")}[p["g"]]
-        gender = gcode[0] if r < .45 else gcode[1] if r < .75 else gcode[2] if r < .88 else "U" if r < .92 else "X" if r < .94 else None if r < .97 else ""
-        words = {"S": "Single", "M": "Married", "D": "Divorced", "W": "Widowed", "P": "Civil Partner"}
-        r = R.random()
-        mar = p["mar"] if r < .50 else words[p["mar"]] if r < .75 else "Separated" if r < .77 else None
         t = "MR" if p["g"] == "M" else ("MRS" if p["mar"] in "MW" else R.choice(["MS", "MISS"]))
         if R.random() < .04: t = "DR"
-        r = R.random()
-        title = t if r < .60 else t.title() if r < .80 else t.lower() + "." if r < .85 else None if r < .95 else ""
-        r = R.random()
-        middle = None if r < .55 else "" if r < .61 else p["middle"]
-        r = R.random()
-        if r < .15: nin = None
-        else:
-            core = R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}"; suf = R.choice("ABCD"); r2 = R.random()
-            nin = (core + suf if r2 < .70 else f"{core[:2]} {core[2:4]} {core[4:6]} {core[6:]} {suf}" if r2 < .85 else core[:2] + "****" + core[6:] + suf if r2 < .95
-                   else "GB" + core[2:] + suf if r2 < .98 else "TN" + d.strftime("%d%m%y") + p["g"])
-        rec = {"party_id": p["party_id"], "title": title, "first_name": p["first"], "middle_name": middle, "last_name": p["last"], "date_of_birth": dob,
-               "gender": gender, "marital_status": mar, "national_insurance_number": nin}
-        rows["personalcustdetails"].append(rec)
-        if R.random() < .09: rows["personalcustdetails"] += [dict(rec) for _ in range(R.randint(1, 3))]          # exact repeats
-        elif R.random() < .012: rows["personalcustdetails"].append({**rec, "marital_status": "Married" if mar != "Married" else "Single"})  # conflicting version
-    # ets_idv_sample_file -------------------------------------------------------------------
-    for p in parties:
-        if R.random() < .12: continue
-        dec = R.choices(["PASS", "REFER", "FAIL", "", None], [.80, .10, .03, .04, .03])[0]
-        rows["ets_idv_sample_file"].append({"party_id": p["party_id"], "decision": dec})
-        if R.random() < .05: rows["ets_idv_sample_file"].append({"party_id": p["party_id"], "decision": R.choice(["PASS", "REFER", "FAIL"])})
-    for _ in range(8): rows["ets_idv_sample_file"].append({"party_id": f"{7200000000 + R.randint(1, 99999)}", "decision": "PASS"})
-    # prep_cust_details ---------------------------------------------------------------------
-    ets_ids = []
-    for p in parties:
-        if R.random() < .01: continue
-        ets = None if R.random() < .03 else (R.choice(ets_ids) if ets_ids and R.random() < .01 else f"ETS{R.randint(1000000, 9999999)}")
-        if ets: ets_ids.append(ets)
-        def ets_val(c): r = R.random(); return None if r < .02 else "" if r < .03 else R.choice(c[2])
-        def cdm_val(c, raw):
-            if raw in (None, "") or raw == "Republic of Ireland": return None
-            return "UK" if (c[0] == "GB" and R.random() < .01) else c[0]
-        e_cob = ets_val(p["cob"]); e_nat = ets_val(p["nat"]); e_nat2 = R.choice(p["nat2"][2]) if p["nat2"] else None
-        rec = {"ets_party_id": ets, "cdm_party_id": p["party_id"], "ets_country_of_birth": e_cob, "cdm_country_of_birth": cdm_val(p["cob"], e_cob),
-               "ets_country_of_nationality_1": e_nat, "cdm_nationality": cdm_val(p["nat"], e_nat),
-               "ets_country_of_nationality_2": e_nat2, "cdm_secondary_nationality": p["nat2"][0] if p["nat2"] else None}
-        rows["prep_cust_details"].append(rec)
-        if R.random() < .02: rows["prep_cust_details"].append(dict(rec))
-    # paf_address_cleansed ------------------------------------------------------------------
-    def address(p):
-        reg = p["region"]; area = R.choice(reg[2]); r = R.random()
-        hn = str(R.randint(1, 220))
-        hn = ("0" + str(R.randint(1, 9))) if r < .03 else (hn + R.choice("AB")) if r < .08 else "" if r < .12 else hn
-        out = f"{area}{R.randint(1, 20)}"; out = out.lower() if R.random() < .04 else out
-        r = R.random()
-        cntry = "GB" if r < .60 else "UK" if r < .80 else "United Kingdom" if r < .92 else "GBR" if r < .97 else None
-        town = R.choice(reg[3]); town = town.title() if R.random() < .04 else town
-        return {"party_id": p["party_id"], "m-ad-house-no": hn, "m-ad-bldg-nam": "" if R.random() < .88 else R.choice(["ROSE COURT", "THE MALTINGS", "KINGS HOUSE"]),
-                "m-ad-sub-bldg-nam": None if R.random() < .80 else f"FLAT {R.randint(1, 30)}", "m-ad-town": town,
-                "m-ad-county": reg[4] if R.random() < .70 else None, "m-ad-local-1": f"{town.upper()} {R.choice(['NORTH', 'SOUTH', 'CENTRAL', 'EAST'])}" if R.random() < .55 else None,
-                "m-ad-local-2": R.choice(["OLD TOWN", "PARK VIEW", "RIVERSIDE"]) if R.random() < .15 else None, "m-ad-cntry": cntry, "m-ad-pc-outer": out,
-                "m-ad-pc-inner": None if R.random() < .02 else f"{R.randint(1, 9)}{chr(65 + R.randint(0, 25))}{chr(65 + R.randint(0, 25))}",
-                "m-ad-paf-ind": R.choices(["Y", "N", ""], [.85, .08, .07])[0], "m-ad-dp-sfx": None if R.random() < .10 else f"{R.randint(1, 9)}{R.choice('ABCDEFGHJ')}",
-                "m-ad-po-box": f"PO BOX {R.randint(1, 900)}" if R.random() < .02 else None, "m-ad-bfpo-num": str(R.randint(100, 999)) if R.random() < .005 else None}
-    for p in parties:
-        a = address(p); rows["paf_address_cleansed"].append(a)
-        if R.random() < .12: rows["paf_address_cleansed"].append(address(p))       # second version, no effective dates
-        if R.random() < .06: rows["paf_address_cleansed"].append(dict(a))          # exact repeat load
-    for _ in range(10):
-        a = address(R.choice(parties)); a["party_id"] = f"{7300000000 + R.randint(1, 99999)}"; rows["paf_address_cleansed"].append(a)
+        rows["personalcustdetails"].append({
+            "party_id": p["party_id"], "title": t, "first_name": p["first"], "middle_name": p["middle"], "last_name": p["last"],
+            "date_of_birth": p["dob"].isoformat(), "gender": p["g"], "marital_status": p["mar"],
+            "national_insurance_number": R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")})
+        if R.random() < .88:                                   # not every party has been through IDV (coverage, not a defect)
+            rows["ets_idv_sample_file"].append({"party_id": p["party_id"], "decision": R.choices(["PASS", "REFER", "FAIL"], [.86, .11, .03])[0]})
+        name = lambda c: c[2][0]                               # canonical English name in the raw (ETS) layer
+        rows["prep_cust_details"].append({
+            "ets_party_id": f"ETS{3000001 + int(p['party_id']) - 7100000001}", "cdm_party_id": p["party_id"],
+            "ets_country_of_birth": name(p["cob"]), "cdm_country_of_birth": p["cob"][0],
+            "ets_country_of_nationality_1": name(p["nat"]), "cdm_nationality": p["nat"][0],
+            "ets_country_of_nationality_2": name(p["nat2"]) if p["nat2"] else None, "cdm_secondary_nationality": p["nat2"][0] if p["nat2"] else None})
+        reg = p["region"]; town = R.choice(reg[3])
+        rows["paf_address_cleansed"].append({
+            "party_id": p["party_id"], "m-ad-house-no": str(R.randint(1, 220)), "m-ad-bldg-nam": R.choice(["ROSE COURT", "THE MALTINGS", "KINGS HOUSE"]),
+            "m-ad-sub-bldg-nam": f"FLAT {R.randint(1, 30)}" if R.random() < .2 else None, "m-ad-town": town,
+            "m-ad-county": reg[4] if R.random() < .70 else None,
+            "m-ad-local-1": f"{town} {R.choice(['NORTH', 'SOUTH', 'CENTRAL', 'EAST'])}" if R.random() < .55 else None,
+            "m-ad-local-2": R.choice(["OLD TOWN", "PARK VIEW", "RIVERSIDE"]) if R.random() < .15 else None, "m-ad-cntry": "GB",
+            "m-ad-pc-outer": f"{R.choice(reg[2])}{R.randint(1, 20)}", "m-ad-pc-inner": f"{R.randint(1, 9)}{chr(65 + R.randint(0, 25))}{chr(65 + R.randint(0, 25))}",
+            "m-ad-paf-ind": R.choices(["Y", "N"], [.92, .08])[0], "m-ad-dp-sfx": f"{R.randint(1, 9)}{R.choice('ABCDEFGHJ')}" if R.random() < .9 else None,
+            "m-ad-po-box": f"PO BOX {R.randint(1, 900)}" if R.random() < .02 else None, "m-ad-bfpo-num": str(R.randint(100, 999)) if R.random() < .005 else None})
     return rows
 
 
@@ -161,58 +115,60 @@ STREETS = ["HIGH STREET", "STATION ROAD", "CHURCH LANE", "MILL ROAD", "PARK AVEN
 
 
 def baseline_rows(R, parties):
-    """Existing CIS-side snapshots: repeated keys, all-NULL / all-blank columns, exact address repeats."""
+    """CLEAN CIS-side snapshots, one row per key. They keep the delivery's *shape* (single LOAD_TIMESTAMP,
+    INCIDENTAL_PAN / NAMFST3 / COUNAT unpopulated, indicator flags as empty strings, sparse optional fields);
+    repeated rows are planted by scenario S16."""
     rows = {t: [] for t in BASELINE}
     for p in parties:
         if R.random() < .05: continue                                  # not yet a CIS customer
-        cat = R.choices(["R01", "P02", "S03", "X09"], [.80, .15, .035, .015])[0]
-        ba000 = {"CUSNBR": p["party_id"], "CUSCAT": cat, "IDCHKSTA": R.choices(["V", "P", "F"], [.9, .07, .03])[0],
-                 "INCIDENTAL_PAN": None, "LOAD_TIMESTAMP": "2026-09-23 02:14:00"}
-        rows["baseline_ba000"] += [dict(ba000) for _ in range(1 + (R.randint(1, 2) if R.random() < .3 else 0))]
-        mar = p["mar"] if R.random() < .97 else R.choice("SMDW")       # baseline slightly stale
-        ba001 = {"PARTY_ID": p["party_id"], "DTEBIR": int(p["dob"].strftime("%Y%m%d")), "NAMFST1": p["first"].upper(),
-                 "NAMFST2": p["middle"].upper() if R.random() < .4 else None, "NAMFST3": None, "NAMFAM1": p["last"].upper(),
-                 "NAMTTL": ("MR" if p["g"] == "M" else "MRS" if p["mar"] in "MW" else "MS"), "SEX": p["g"] if R.random() < .98 else "U",
-                 "MRTSTA": (mar if mar != "P" else "C") if R.random() < .25 else None,
-                 "NINNBR": (R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")) if R.random() < .12 else None,
-                 "COUBIRISO": p["cob"][0] if R.random() < .55 else None, "COUNAT1": None, "COUNAT2": None,
-                 "CUSINI": "", "DNPFACIND": "", "DNPINTIND": "", "NOTFAXIND": "", "NOTSMSMKT": ""}
-        rows["baseline_ba001"] += [dict(ba001) for _ in range(1 + (R.randint(1, 4) if R.random() < .4 else 0))]
+        rows["baseline_ba000"].append({"CUSNBR": p["party_id"], "CUSCAT": R.choices(["R01", "P02", "S03", "X09"], [.80, .15, .035, .015])[0],
+                                       "IDCHKSTA": R.choices(["V", "P", "F"], [.9, .07, .03])[0], "INCIDENTAL_PAN": None, "LOAD_TIMESTAMP": "2026-09-23 02:14:00"})
+        rows["baseline_ba001"].append({"PARTY_ID": p["party_id"], "DTEBIR": int(p["dob"].strftime("%Y%m%d")), "NAMFST1": p["first"].upper(),
+            "NAMFST2": p["middle"].upper() if R.random() < .4 else None, "NAMFST3": None, "NAMFAM1": p["last"].upper(),
+            "NAMTTL": "MR" if p["g"] == "M" else "MRS" if p["mar"] in "MW" else "MS", "SEX": p["g"],
+            "MRTSTA": ("C" if p["mar"] == "P" else p["mar"]) if R.random() < .25 else None,
+            "NINNBR": (R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")) if R.random() < .12 else None,
+            "COUBIRISO": p["cob"][0] if R.random() < .55 else None, "COUNAT1": None, "COUNAT2": None,
+            "CUSINI": "", "DNPFACIND": "", "DNPINTIND": "", "NOTFAXIND": "", "NOTSMSMKT": ""})
         if R.random() < .10: continue                                  # no address on file
         reg = p["region"]
-        def bc():
-            return {"PARTY_ID": p["party_id"], "CMNPNTNBR": None, "OUTCDE": f"{R.choice(reg[2])}{R.randint(1, 20)}",
-                    "INNCDE": f"{R.randint(1, 9)}{chr(65 + R.randint(0, 25))}{chr(65 + R.randint(0, 25))}", "PAFIND": "Y", "ADRBFPNBR": None,
-                    "ADRBLDNAM": "", "ADRBLDNBR": R.randint(1, 220), "COUISOCDE": "GB", "ADRDPDTHF": None, "ADRTHF": R.choice(STREETS),
-                    "ADRTWN": R.choice(reg[3]), "SUBBLDNAM": f"FLAT {R.randint(1, 30)}" if R.random() < .2 else None,
-                    "DVYPNTSFX": f"{R.randint(1, 9)}{R.choice('ABCDEFGHJ')}", "GEOTYPCPP": None,
-                    "ADRDCT": reg[4] if R.random() < .12 else None, "ADRBOXNBR": None, "ADRDPDDCT": None}
-        a = bc(); rows["baseline_bc001"].append(a)
-        if R.random() < .25: rows["baseline_bc001"].append(dict(a))
-        if R.random() < .10: rows["baseline_bc001"].append(bc())
+        rows["baseline_bc001"].append({"PARTY_ID": p["party_id"], "CMNPNTNBR": None, "OUTCDE": f"{R.choice(reg[2])}{R.randint(1, 20)}",
+            "INNCDE": f"{R.randint(1, 9)}{chr(65 + R.randint(0, 25))}{chr(65 + R.randint(0, 25))}", "PAFIND": "Y", "ADRBFPNBR": None,
+            "ADRBLDNAM": "", "ADRBLDNBR": R.randint(1, 220), "COUISOCDE": "GB", "ADRDPDTHF": None, "ADRTHF": R.choice(STREETS),
+            "ADRTWN": R.choice(reg[3]), "SUBBLDNAM": f"FLAT {R.randint(1, 30)}" if R.random() < .2 else None,
+            "DVYPNTSFX": f"{R.randint(1, 9)}{R.choice('ABCDEFGHJ')}", "GEOTYPCPP": None,
+            "ADRDCT": reg[4] if R.random() < .12 else None, "ADRBOXNBR": None, "ADRDPDDCT": None})
     return rows
 
 
-def build(seed=20261206):
+def _write(con, schema, table, cols, rows, types=None):
+    types = types or {}
+    con.execute(f"CREATE TABLE {schema}.{table} ({', '.join(q(c) + ' ' + types.get(c, 'TEXT') for c in cols)})")
+    con.executemany(f"INSERT INTO {schema}.{table} VALUES ({','.join('?' * len(cols))})", [[r.get(c) for c in cols] for r in rows])
+
+
+def build(seed=20261206, scenario_dir=None):
+    """Clean base -> plant every scenario through the injector library -> write the three schemas.
+    Returns (parties, row counts, manifest). The manifest (ground truth) is also written to out/scenario_manifest.json."""
+    import json
+    from . import scenarios as sc
     OUT.mkdir(exist_ok=True)
     for p in DBS.values():
         if p.exists(): p.unlink()
     R = random.Random(seed)
-    parties = make_parties(R); rows = source_rows(R, parties); base = baseline_rows(R, parties)
-    con = connect()
-    for t, cols in SOURCE.items():
-        con.execute(f"CREATE TABLE customer_savings_source.{t} ({', '.join(q(c) + ' TEXT' for c in cols)})")
-        con.executemany(f"INSERT INTO customer_savings_source.{t} VALUES ({','.join('?' * len(cols))})", [[r[c] for c in cols] for r in rows[t]])
-        (OUT / "source_csv").mkdir(exist_ok=True)
+    parties = make_parties(R)
+    rows = {**source_rows(R, parties), **baseline_rows(R, parties)}
+    clean = {t: len(r) for t, r in rows.items()}
+    manifest = sc.apply(rows, sc.load(scenario_dir or sc.SCENARIO_DIR), seed)
+    (OUT / "scenario_manifest.json").write_text(json.dumps({"seed": seed, "clean_rows": clean, "steps": manifest}, indent=1, default=str))
+    con = connect(); (OUT / "source_csv").mkdir(exist_ok=True)
+    num = {"DTEBIR": "INTEGER", "ADRBLDNBR": "INTEGER"}
+    for t, rs in rows.items():
+        cols = SOURCE.get(t) or (BASELINE[t].split() if t in BASELINE else list(rs[0]))
+        _write(con, "customer_savings_source", t, cols, rs, num)
         with open(OUT / "source_csv" / f"{t}.csv", "w", newline="") as fh:
-            w = csv.writer(fh); w.writerow(cols); w.writerows([[r[c] for c in cols] for r in rows[t]])
-    for t, cols in BASELINE.items():
-        cl = cols.split()
-        con.execute(f"CREATE TABLE customer_savings_source.{t} ({', '.join(c + (' INTEGER' if c in ('DTEBIR', 'ADRBLDNBR') else ' TEXT') for c in cl)})")
-        con.executemany(f"INSERT INTO customer_savings_source.{t} VALUES ({','.join('?' * len(cl))})", [[r[c] for c in cl] for r in base[t]])
-    for t, cols in TARGET.items():
-        con.execute(f"CREATE TABLE customer_savings_l2.{t} ({', '.join(c + (' INTEGER' if c in ('DTEBIR', 'ADRBLDNBR') else ' TEXT') for c in cols.split())})")
+            w = csv.writer(fh); w.writerow(cols); w.writerows([[r.get(c) for c in cols] for r in rs])
+    for t, cols in TARGET.items(): _write(con, "customer_savings_l2", t, cols.split(), [], num)
     con.execute("CREATE TABLE business_data_profiling.exception_queue (target_table TEXT, source_table TEXT, reason TEXT, action TEXT, rows INTEGER)")
-    con.commit()
     con.commit(); con.close()
-    return parties, {**{t: len(r) for t, r in rows.items()}, **{t: len(r) for t, r in base.items()}}
+    return parties, {t: len(r) for t, r in rows.items()}, manifest

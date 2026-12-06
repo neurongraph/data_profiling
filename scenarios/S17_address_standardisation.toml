@@ -1,0 +1,44 @@
+id = "S17"
+title = "Address standardisation"
+persona = "Data steward"
+status_label = "Observed risk"
+business_question = "Do the address country and postcode values need standardising before they load to BC001?"
+
+[data]
+table = "customer_savings_source.paf_address_cleansed"
+
+[[data.steps]]
+inject = "code_variants"
+rate = 0.06
+params = { column = "m-ad-cntry", variants = { GB = ["UK", "United Kingdom", "GBR"] } }
+
+[[data.steps]]
+inject = "invalid_pattern"
+rate = 0.04
+params = { column = "m-ad-pc-outer", kind = "lowercase" }
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "m-ad-pc-inner", null_rate = 0.02 }
+
+[profile]
+signal = "crosswalk.unmapped"
+expect = { min = 1 }
+
+[insight]
+text = "{column} holds {distinct_codes} distinct values where one ISO code is expected; {variant_count} are spelling variants ({unmapped_rows} rows) that a crosswalk must map to GB."
+decision_ask = "Approve the country crosswalk (UK / United Kingdom / GBR -> GB) and upper-casing of postcode outward codes for BC001."
+owner = "Data steward"
+
+[mapping]
+targets = ["BC001.COUISOCDE", "BC001.OUTCDE"]
+category = "Code / type mapping"
+
+[reconcile]
+outcome = "transformed"
+expect = "accounted"
+
+[demo]
+order = 17
+prompt = "Are the address country and postcode values ready to load into BC001?"
+ui = "profile/paf_address_cleansed"

@@ -33,13 +33,13 @@ class StarterCatalogue(unittest.TestCase):
     def setUp(self):
         self.sc = sc.load()
 
-    def test_fifteen_valid(self):
+    def test_catalogue_valid(self):
         res = sc.check(self.sc)
-        self.assertEqual(len(res), 15)
+        self.assertEqual(len(res), len(self.sc))
         self.assertEqual({k: v for k, v in res.items() if v}, {})
 
     def test_demo_order_is_contiguous(self):
-        self.assertEqual(sorted(s["demo"]["order"] for s in self.sc), list(range(1, 16)))
+        self.assertEqual(sorted(s["demo"]["order"] for s in self.sc), list(range(1, len(self.sc) + 1)))
 
 
 class CheckCatchesMistakes(unittest.TestCase):

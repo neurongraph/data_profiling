@@ -20,6 +20,11 @@ table = "customer_savings_source.paf_address_cleansed"
 inject = "null_vs_blank"
 params = { column = "m-ad-bldg-nam", blank_rate = 0.88 }
 
+[[data.steps]]
+table = "customer_savings_source.paf_address_cleansed"
+inject = "null_vs_blank"
+params = { column = "m-ad-paf-ind", blank_rate = 0.07 }
+
 [profile]
 signal = "completeness.blank"
 expect = { min = 1 }
