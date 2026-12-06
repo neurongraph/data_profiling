@@ -14,8 +14,9 @@ TEMPLATE = ROOT / "docs" / "demo_script.template.md"
 OUTPUT = ROOT / "demo_script.md"
 REPORT_JS = ROOT / "report_data.js"
 # page tab key -> (label, run stage the tab needs); tests/validate_ui.js checks these against the page's own TABS
-TABS = {"setup": ("Setup", 0), "profile": ("Profile", 1), "mapping": ("Mapping & review", 2), "segmentation": ("Segmentation", 1),
-        "hypotheses": ("Hypotheses", 2), "reconcile": ("Load & reconcile", 4), "readout": ("Readout", 4), "scenarios": ("Scenario coverage", 1)}
+# stages: 0 new, 1 ready (connected, metadata read), 2 profiled, 3 proposed, 4 reviewed, 5 reconciled
+TABS = {"setup": ("Setup", 0), "profile": ("Profile", 2), "mapping": ("Mapping & review", 3), "segmentation": ("Segmentation", 2),
+        "hypotheses": ("Hypotheses", 3), "reconcile": ("Load & reconcile", 5), "readout": ("Readout", 5), "scenarios": ("Scenario coverage", 2)}
 PAST = {"accept": "accepted", "reject": "rejected", "defer": "deferred"}
 # cue forms the browser check walks, in order of appearance
 CUE = re.compile(r"\*\*([^*]+)\*\* tab|`([^`]+)` (button|checkbox)|`(#[a-z]+(?:/[^`]*)?)`")
@@ -38,7 +39,7 @@ def context(rep, scenarios):
         tab = f["ui"].split("/")[0]
         findings.append({**f, "tab_label": TABS[tab][0], "prompt": prompts[f["scenario"]],
                          "targets": join(f["mapping"].get("targets", [])) or "no target field", "category": f["mapping"].get("category") or "n/a"})
-    bad = [f["scenario"] for f in findings if TABS[f["ui"].split("/")[0]][1] > 2]
+    bad = [f["scenario"] for f in findings if TABS[f["ui"].split("/")[0]][1] > 3]
     if bad: raise ValueError(f"findings {bad} open on a tab that is locked until after the load; move their demo.ui")
     dec = k["decisions"]
     return {

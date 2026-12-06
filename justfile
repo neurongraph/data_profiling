@@ -42,6 +42,8 @@ check: test test-ui
 # Reference of every workflow step and what it writes to out/.
 pipeline:
     @echo "generate  clean base data, then the scenarios' injectors"
+    @echo "connect   connect the source, baseline and target schemas"
+    @echo "metadata  read the dictionaries, keys, reference data and rules"
     @echo "segment   segmentation inputs and derived profiles"
     @echo "profile   column profile, grain, join fan-out, checks C01-C18, findings"
     @echo "propose   mapping proposals"

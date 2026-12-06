@@ -18,10 +18,10 @@ Common commands are in the `justfile`: `just serve`, `just run-all`, `just test`
 ```bash
 uv run python -m smig.serve --reset
 ```
-Open http://127.0.0.1:8765/. The page opens on **Setup**:
+Open http://127.0.0.1:8765/. The page opens on **Setup** with nothing connected:
 
-1. **Connect:** the source (4 VM-aligned tables), the CIS baseline snapshots and the empty target.
-2. **Metadata:** what the profiler is given before it reads any data: source and target dictionaries, key roles, lineage scope, code crosswalks and value sets, validity and business rules, privacy classes and segmentation bands.
+1. **Connect:** press **Connect & read metadata**. It connects the source (4 VM-aligned tables), the CIS baseline snapshots and the empty target.
+2. **Metadata:** the same button then reads what the profiler is given before it reads any data: source and target dictionaries, key roles, lineage scope, code crosswalks and value sets, validity and business rules, privacy classes and segmentation bands.
 3. **Run:** press **Run profiling**, or copy the agent prompt into Claude Code, which uses the skills below.
 
 Then:
@@ -50,6 +50,8 @@ Stops at the steward gate (exit 3). Decide with `review --accept/--reject/--defe
 | Step | What it does | Writes to `out/` |
 |---|---|---|
 | `generate` | Clean base data, then the scenarios' injectors | the three databases, `scenario_manifest.json` |
+| `connect` | Connects the source, baseline and target schemas: tables, row counts, columns | `connection.json` |
+| `metadata` | Reads the dictionaries, key roles, reference data and rules, checked against the connected schemas | `metadata.json` |
 | `segment` | Segmentation inputs at the runbook grains and the derived profiles | `segmentation_checks.json` |
 | `profile` | Column profile, grain, join fan-out, business-rule checks C01–C18, findings | `profile.json`, `checks.json`, `signals.json` |
 | `propose` | Mapping proposals with category, confidence, rule and value outcomes | `mapping_proposed.json`, `mapping_spec.csv` |

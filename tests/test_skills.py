@@ -5,11 +5,11 @@ from smig import gen, workflow as wf, scenarios as sc
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILLS = sorted((ROOT / ".claude" / "skills").glob("*/SKILL.md"))
 EXPECTED = {"profile-source", "propose-mapping", "steward-review", "reconcile-load", "business-segmentation", "refresh-report", "design-scenario"}
-WORKFLOW_STEPS = {"generate", "segment", "profile", "propose", "hypotheses", "review", "load", "reconcile", "verify", "export", "report", "run-all"}
+WORKFLOW_STEPS = {"generate", "connect", "metadata", "segment", "profile", "propose", "hypotheses", "review", "load", "reconcile", "verify", "export", "report", "run-all"}
 WORKFLOW_FLAGS = {"--accept-all", "--accept", "--reject", "--defer", "--comment", "--by", "--reset", "--seed"}
 SCENARIO_CMDS = {"list", "check", "verify", "injectors", "signals"}
 MODULES = {"workflow", "scenarios", "serve", "segmentation", "hypotheses", "profiling", "rules"}
-OUT_FILES = {"profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv", "hypotheses.json", "decisions.json",
+OUT_FILES = {"connection.json", "metadata.json", "profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv", "hypotheses.json", "decisions.json",
              "audit.jsonl", "load_result.json", "reconciliation.json", "report.md", "segmentation_checks.json", "scenario_verify.json",
              "customer_savings_source.db", "customer_savings_l2.db", "business_data_profiling.db", "scenario_manifest.json"}
 STALE = ["CUST_MSTR", "SAV_ACCT", "SAV_TXN", "migration.db", "approve-auto", "EXCEPTION_QUEUE", "planted"]
@@ -70,7 +70,7 @@ class Skills(unittest.TestCase):
 
     def test_agent_prompts_have_a_skill(self):
         names = {p.parent.name for p in SKILLS}
-        for key, skill in {"profile": "profile-source", "review": "steward-review", "load": "reconcile-load"}.items():
+        for key, skill in {"connect": "profile-source", "profile": "profile-source", "review": "steward-review", "load": "reconcile-load"}.items():
             self.assertIn(key, wf.AGENT_PROMPTS); self.assertIn(skill, names)
 
     def test_scenario_cli_commands_run(self):

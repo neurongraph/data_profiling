@@ -96,20 +96,37 @@ async function run(mode, width, base, scan, canaries) {
   const eyebrows = await p.$$eval('#tab-setup .eyebrow', e => e.map(x => x.textContent.replace(/\d/g, '').trim()));
   check(`${tag} Setup has Connect, Metadata and Run`, JSON.stringify(eyebrows) === JSON.stringify(['CONNECT', 'METADATA', 'RUN']), JSON.stringify(eyebrows));
   check(`${tag} source, target and baseline cards`, (await p.$$('#tab-setup .card.db')).length === 3);
-  const tgtRows = await p.$$eval('#tab-setup .db.tgt summary span:last-child', s => s.map(x => x.textContent));
-  check(`${tag} target tables are empty before the load`, tgtRows.length === 3 && tgtRows.every(t => t.startsWith('0 rows')), tgtRows.join('; '));
-  check(`${tag} ten metadata items`, (await p.$$('#tab-setup .meta > div')).length === 10);
-  check(`${tag} copyable agent prompt for profiling`, /Profile the savings migration source/.test(await p.textContent('#prompt')) && !!(await p.$('#copy-prompt')));
-  check(`${tag} Load & reconcile disabled before the run`, await p.isDisabled('#run-load'));
-  await sweep('setup');
+  const notConnected = async () => {
+    const tags = await p.$$eval('#tab-setup .card.db .top .tag', t => t.map(x => x.textContent));
+    return tags.length === 3 && tags.every(t => t === 'Not connected') && !(await p.$('#tab-setup .tlist')) && (await p.$$('#tab-setup .meta > div')).length === 0;
+  };
+  check(`${tag} nothing is connected or read before the first step`, await notConnected());
+  check(`${tag} copyable agent prompt for connecting`, /Connect to the savings migration source/.test(await p.textContent('#prompt')) && !!(await p.$('#copy-prompt')));
+  check(`${tag} Run profiling and Load & reconcile disabled before connecting`, await p.isDisabled('#run-profile') && await p.isDisabled('#run-load'));
+  await sweep('setup before connecting');
   await p.click('#tabs a[data-tab=readout]');
   check(`${tag} a locked tab explains what to run`, /fills in after/.test(await p.textContent('#tab-readout h2')));
 
+  // ---------------------------------------------------------------- connect and read the metadata
+  await p.click('#go-run'); await p.click('#run-connect');
+  await p.waitForSelector('#tab-setup .meta > div', {timeout: 60000}); await p.waitForFunction(() => window.__bdp.idle(), null, {timeout: 60000});
+  const conTags = await p.$$eval('#tab-setup .card.db .top .tag', t => t.map(x => x.textContent));
+  check(`${tag} the three databases show as connected`, conTags.length === 3 && conTags.every(t => t !== 'Not connected'), conTags.join('; '));
+  const tgtRows = await p.$$eval('#tab-setup .db.tgt summary span:last-child', s => s.map(x => x.textContent));
+  check(`${tag} target tables are empty before the load`, tgtRows.length === 3 && tgtRows.every(t => t.startsWith('0 rows')), tgtRows.join('; '));
+  check(`${tag} ten metadata items`, (await p.$$('#tab-setup .meta > div')).length === 10);
+  const conSteps = await p.$$eval('.steps li', l => l.map(x => x.className.split(' ')[0]));
+  check(`${tag} connect and metadata done, the rest to run`, JSON.stringify(conSteps) === JSON.stringify(['done', 'done', 'todo', 'todo', 'todo', 'todo', 'todo']), conSteps.join(','));
+  check(`${tag} the connect button goes once done`, !(await p.$('#run-connect')));
+  check(`${tag} copyable agent prompt for profiling`, /Profile the savings migration source/.test(await p.textContent('#prompt')));
+  check(`${tag} Load & reconcile disabled before the run`, await p.isDisabled('#run-load'));
+  await sweep('setup');
+
   // ---------------------------------------------------------------- run profiling, stop at the gate
-  await p.click('#go-run'); await p.click('#run-profile');
+  await p.click('#run-profile');
   await p.waitForSelector('#run-accept', {timeout: 120000});
   const steps = await p.$$eval('.steps li', l => l.map(x => x.className.split(' ')[0]));
-  check(`${tag} profile and propose done, review waiting`, JSON.stringify(steps) === JSON.stringify(['done', 'done', 'wait', 'todo', 'todo']), steps.join(','));
+  check(`${tag} profile and propose done, review waiting`, JSON.stringify(steps) === JSON.stringify(['done', 'done', 'done', 'done', 'wait', 'todo', 'todo']), steps.join(','));
   check(`${tag} the gate keeps Load & reconcile disabled`, await p.isDisabled('#run-load'));
   check(`${tag} prompt moves on to the steward review`, /Walk me through the mapping proposals/.test(await p.textContent('#prompt')));
   await sweep('setup after profiling');
@@ -132,7 +149,7 @@ async function run(mode, width, base, scan, canaries) {
   // ---------------------------------------------------------------- load and reconcile
   await go('setup/run'); await p.click('#run-load');
   await p.waitForSelector('#run-readout', {timeout: 120000});
-  check(`${tag} all five steps done`, (await p.$$eval('.steps li.done', l => l.length)) === 5);
+  check(`${tag} all seven steps done`, (await p.$$eval('.steps li.done', l => l.length)) === 7);
   check(`${tag} target tables loaded`, (await p.$$eval('#tab-setup .db.tgt summary span:last-child', s => s.map(x => x.textContent))).every(t => !t.startsWith('0 rows')));
   await p.click('#run-readout'); await p.waitForSelector('#tab-readout h1');
   const h1 = await p.textContent('#tab-readout h1');
@@ -190,6 +207,7 @@ async function run(mode, width, base, scan, canaries) {
   await p.click('#gear'); await p.click('#pp-reset');
   await p.waitForFunction(() => document.querySelectorAll('#tabs a.locked').length === 6, null, {timeout: 120000}).catch(() => {});
   check(`${tag} reset returns to Setup with every later tab locked`, (await p.$$('#tabs a.locked')).length === 6 && (await p.evaluate(() => location.hash)) === '#setup');
+  check(`${tag} reset disconnects: nothing connected or read`, await notConnected());
 
   // ---------------------------------------------------------------- deep link (replay: opens straight onto the evidence)
   if (mode === 'replay') {
@@ -228,7 +246,7 @@ async function walkScript(browser, base, width) {
   const pageTabs = await p.evaluate(() => Object.fromEntries(window.__bdp.tabs.map(([k, l, n]) => [k, [l, n]])));
   check(`${tag} the generator's tab labels and stages match the page`, JSON.stringify(pageTabs) === JSON.stringify(Object.fromEntries(Object.keys(pageTabs).map(k => [k, pyTabs[k]]))), JSON.stringify(pyTabs));
   const byLabel = Object.fromEntries(Object.entries(pageTabs).map(([k, [l]]) => [l, k]));
-  const ADVANCE = new Set(['Run profiling', 'Review mappings', 'Accept remaining (demo)', 'Load & reconcile', 'Open the readout', 'Reset the demo']);
+  const ADVANCE = new Set(['Connect & read metadata', 'Run profiling', 'Review mappings', 'Accept remaining (demo)', 'Load & reconcile', 'Open the readout', 'Reset the demo']);
   const idle = async () => { await p.waitForTimeout(100); await p.waitForFunction(() => window.__bdp.idle(), null, {timeout: 120000}); await p.waitForTimeout(100); };
   const onTab = () => p.evaluate(() => document.querySelector('section.tab.on')?.id);
   const bad = [];

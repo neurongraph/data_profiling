@@ -6,7 +6,10 @@ description: Profile the customer savings migration source (customer_savings_sou
 
 Everything here is simulated data. Report counts and shares only: never quote a party ID, NIN, name, date of birth or full postcode, even from a sample.
 
-1. If `out/customer_savings_source.db` is missing, run `python -m smig.workflow generate`, then `python -m smig.workflow segment`.
+1. If `out/customer_savings_source.db` is missing, run `python -m smig.workflow generate`. If `out/connection.json` or `out/metadata.json`
+   is missing, run `python -m smig.workflow connect`, then `python -m smig.workflow metadata`: they list the connected tables with row
+   counts and the metadata sets with their gaps. If the user only asked to connect and read the metadata, report those and stop here.
+   Then run `python -m smig.workflow segment`.
 2. Run `python -m smig.workflow profile`. It writes:
    - `out/profile.json`: per table, `rows`, `grain` (distinct keys, exact repeat rows, conflicting keys) and `freshness`; per column, NULL vs blank, validity, distinct count, patterns, suppressed top values;
    - `out/checks.json`: business-rule checks C01–C18 (`rule`, `table`, `column`, `severity`, `count` of `denominator`, `status` pass | fail | review);

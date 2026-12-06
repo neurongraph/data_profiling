@@ -27,7 +27,7 @@ class DemoScript(unittest.TestCase):
     def test_flow_order_setup_run_findings_review_load(self):
         heads = re.findall(r"^## (\d)\.", self.text, re.M)
         self.assertEqual(heads, ["0", "1", "2", "3", "4", "5", "6", "7"])
-        pos = [self.text.index(x) for x in ("`Run profiling` button", "### 1.", "`Accept remaining (demo)` button", "`Load & reconcile` button", "`Open the readout` button", "`Reset the demo` button")]
+        pos = [self.text.index(x) for x in ("`Connect & read metadata` button", "`Run profiling` button", "### 1.", "`Accept remaining (demo)` button", "`Load & reconcile` button", "`Open the readout` button", "`Reset the demo` button")]
         self.assertEqual(pos, sorted(pos))
 
     def test_headline_and_controls_match_the_export(self):

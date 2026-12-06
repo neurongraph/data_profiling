@@ -880,6 +880,7 @@ window.REPORT_DATA = {
    }
   ],
   "prompts": {
+   "connect": "Connect to the savings migration source (customer_savings_source), its CIS baseline snapshots and the CIS-aligned target customer_savings_l2, and read the metadata in this repo: source and target data dictionaries, key roles, lineage scope, reference data, validity and business rules, privacy classes and segmentation bands. List the tables with row counts and any gaps in the metadata, then stop before profiling.",
    "profile": "Profile the savings migration source (customer_savings_source: personalcustdetails, prep_cust_details, ets_idv_sample_file, paf_address_cleansed) and the CIS baseline snapshots against the CIS-aligned target customer_savings_l2 (BA000, BA001, BC001). Use the source and target data dictionaries, key roles, reference data and business rules in this repo. Report grain, completeness, validity and join fan-out, then propose source-to-target mappings with evidence and confidence, and stop at the steward gate.",
    "review": "Walk me through the mapping proposals that still need a steward decision, one at a time, with the evidence for each.",
    "load": "Load the approved mappings into customer_savings_l2 and reconcile: every source row loaded, collapsed, held or rejected, every value set to NULL explained, and a parallel run against the CIS baseline."
@@ -891,6 +892,8 @@ window.REPORT_DATA = {
   }
  },
  "run": {
+  "connected": true,
+  "metadata": true,
   "profiled": true,
   "proposed": true,
   "reconciled": true,

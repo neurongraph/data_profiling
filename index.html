@@ -184,14 +184,14 @@ const link = (ui, text) => `<a href="#${esc(ui)}">${esc(text)}</a>`;
 const localStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
 
 /* ---------------------------------------------------------------- run state */
-const ORDER = ['ready', 'profiled', 'proposed', 'reviewed', 'reconciled'];
-const TABS = [['setup', 'Setup', 0], ['profile', 'Profile', 1], ['mapping', 'Mapping & review', 2], ['segmentation', 'Segmentation', 1],
-  ['hypotheses', 'Hypotheses', 2], ['reconcile', 'Load & reconcile', 4], ['readout', 'Readout', 4]];
-const PRES_TABS = [['scenarios', 'Scenario coverage', 1]];
+const ORDER = ['new', 'ready', 'profiled', 'proposed', 'reviewed', 'reconciled'];   // ready: connected and metadata read
+const TABS = [['setup', 'Setup', 0], ['profile', 'Profile', 2], ['mapping', 'Mapping & review', 3], ['segmentation', 'Segmentation', 2],
+  ['hypotheses', 'Hypotheses', 3], ['reconcile', 'Load & reconcile', 5], ['readout', 'Readout', 5]];
+const PRES_TABS = [['scenarios', 'Scenario coverage', 2]];
 const NEED = Object.fromEntries([...TABS, ...PRES_TABS].map(([k, , n]) => [k, n]));
 const LABEL = Object.fromEntries([...TABS, ...PRES_TABS].map(([k, l]) => [k, l]));
 const store = {get: (k, d) => { try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }};
-const R = store.get('bdp-replay', {stage: 'ready', decisions: {}});            // replay: how far the presenter has run, and their decisions
+const R = store.get('bdp-replay', {stage: 'new', decisions: {}});            // replay: how far the presenter has run, and their decisions
 let PRESENTER = (() => { try { return localStorage.getItem('bdp-presenter') === '1'; } catch { return false; } })();
 const ui = {running: null, busy: false, log: [], mpFilter: {table: 'All', cat: '', q: ''}, cx: {combo: '', q: '', size: 25, page: 0}, open: null, pfTable: 'personalcustdetails'};
 const saveR = () => store.set('bdp-replay', R);
@@ -209,9 +209,10 @@ function stage() {
 const at = n => ORDER.indexOf(stage()) >= n;
 const sid = s => PRESENTER ? `<span class="tag purple sid">${esc(s)}</span>` : '';
 function fastForward(n) {                                         // replay only: jump the recorded run forward to stage n
-  if (ORDER.indexOf(R.stage) < n) R.stage = ORDER[Math.min(n, 4)];
-  if (n >= 4) R.loaded = true;
-  if (n >= 3) for (const [t, d] of Object.entries(recorded())) if (!R.decisions[t]) R.decisions[t] = d;
+  if (ORDER.indexOf(R.stage) < n) R.stage = ORDER[Math.min(n, 5)];
+  if (n >= 1) R.connected = true;
+  if (n >= 5) R.loaded = true;
+  if (n >= 4) for (const [t, d] of Object.entries(recorded())) if (!R.decisions[t]) R.decisions[t] = d;
   saveR();
 }
 
@@ -230,22 +231,27 @@ async function api(path, body) {
 
 /* ---------------------------------------------------------------- run steps */
 const STEPS = [
-  {id: 'profile', name: 'Profile the source and baseline', who: 'agent', calls: ['segment', 'profile'], reach: 1,
+  {id: 'connect', name: 'Connect the source, baseline and target', who: 'agent', calls: ['connect'], reach: 1,
+   result: d => `${d.setup.source.length} source tables (${num(d.setup.source.reduce((a, t) => a + t.rows, 0))} rows), ${d.setup.baseline.length} baseline snapshots, ${d.setup.target.length} target tables (${d.setup.target.reduce((a, t) => a + t.fields.length, 0)} fields)`},
+  {id: 'metadata', name: 'Read the metadata', who: 'agent', calls: ['metadata'], reach: 1,
+   result: d => { const g = d.setup.metadata.reduce((a, m) => a + m.gaps.length, 0); return `${d.setup.metadata.length} metadata sets read; ${g ? `${g} gaps to close` : 'no gaps'}`; }},
+  {id: 'profile', name: 'Profile the source and baseline', who: 'agent', calls: ['segment', 'profile'], reach: 2,
    result: d => `${Object.keys(d.profile.tables).length} tables profiled; ${d.profile.checks.filter(c => c.status === 'fail').length} business-rule checks fail, ${d.profile.checks.filter(c => c.status === 'review').length} to review; ${d.findings.filter(f => f.detected).length} findings raised`},
-  {id: 'propose', name: 'Propose source-to-target mappings', who: 'agent', calls: ['propose', 'hypotheses'], reach: 2,
+  {id: 'propose', name: 'Propose source-to-target mappings', who: 'agent', calls: ['propose', 'hypotheses'], reach: 3,
    result: d => `${d.mapping.mappings.filter(m => m.source).length} of ${d.mapping.mappings.length} target fields have a candidate source; ${d.mapping.mappings.filter(m => m.status === 'needs_decision').length} need a steward decision`},
-  {id: 'review', name: 'Steward review', who: 'data steward', reach: 3,
+  {id: 'review', name: 'Steward review', who: 'data steward', reach: 4,
    result: d => `${Object.keys(decisions()).length} mappings decided; ${d.mapping.open_decisions.length} open with no source proposed`},
-  {id: 'load', name: 'Load the target', who: 'agent', calls: ['load'], reach: 4,
+  {id: 'load', name: 'Load the target', who: 'agent', calls: ['load'], reach: 5,
    result: d => { const rows = LIVE ? Object.fromEntries(d.setup.target.map(t => [t.table, t.rows])) : d.reconcile.target_rows; return `${num(rows.BA001)} parties to BA000 / BA001, ${num(rows.BC001)} addresses to BC001`; }},
-  {id: 'reconcile', name: 'Reconcile', who: 'agent', calls: ['reconcile'], reach: 4,
+  {id: 'reconcile', name: 'Reconcile', who: 'agent', calls: ['reconcile'], reach: 5,
    result: d => `${d.reconcile.summary.controls} controls: ${d.reconcile.summary.pass} pass, ${d.reconcile.summary.explained} explained, ${d.reconcile.summary.unexplained} unexplained`},
 ];
 function stepState(s) {
   if (ui.running === s.id) return 'run';
+  if (s.id === 'connect' && (LIVE ? D.run.connected : R.connected)) return 'done';
   if (s.id === 'load' && (LIVE ? D.setup.target.some(t => t.rows > 0) : R.loaded)) return 'done';
   if (at(s.reach)) return 'done';
-  if (s.id === 'review' && at(2)) return 'wait';
+  if (s.id === 'review' && at(3)) return 'wait';
   return 'todo';
 }
 async function runSteps(ids) {
@@ -253,7 +259,7 @@ async function runSteps(ids) {
     const s = STEPS.find(x => x.id === id); ui.running = id; route();
     try {
       if (LIVE) { for (const c of s.calls) await api('/api/run', {step: c}); }
-      else { await sleep(900); if (s.id === 'load') { R.loaded = true; saveR(); } else fastForward(s.reach); }
+      else { await sleep(900); if (s.id === 'load') { R.loaded = true; saveR(); } else if (s.id === 'connect') { R.connected = true; saveR(); } else fastForward(s.reach); }
     } catch { ui.running = null; route(); return false; }
     ui.running = null; ui.log.push(`${s.name}: ${s.result(LIVE ? D : FULL)}`); route();
   }
@@ -271,55 +277,62 @@ async function decide(target, decision, comment) {
 }
 async function resetDemo() {
   if (LIVE) { if (!confirm('Regenerate the data and clear every run output and steward decision?')) return; try { await api('/api/reset', {}); } catch {} }
-  else { R.stage = 'ready'; R.decisions = {}; R.loaded = false; saveR(); }
+  else { R.stage = 'new'; R.decisions = {}; R.loaded = false; R.connected = false; saveR(); }
   ui.log = []; if (location.hash.replace('#', '') !== 'setup') location.hash = 'setup'; else route();
 }
 async function skipToResults() {
-  if (LIVE) { if (!at(2) && !(await runSteps(['profile', 'propose']))) return; if (pending().length) await acceptRemaining(); if (!at(4)) await runSteps(['load', 'reconcile']); }
+  if (LIVE) { if (!at(1) && !(await runSteps(['connect', 'metadata']))) return; if (!at(3) && !(await runSteps(['profile', 'propose']))) return; if (pending().length) await acceptRemaining(); if (!at(5)) await runSteps(['load', 'reconcile']); }
   else { fastForward(4); route(); }
 }
 
 /* ---------------------------------------------------------------- setup */
 function setup() {
   const S = D.setup, srcRows = S.source.reduce((a, t) => a + t.rows, 0), fields = S.target.reduce((a, t) => a + t.fields.length, 0);
-  const loaded = LIVE ? S.target.some(t => t.rows > 0) : (R.loaded || at(4)), tgtRows = t => loaded ? t.rows : 0;
+  const loaded = LIVE ? S.target.some(t => t.rows > 0) : (R.loaded || at(5)), tgtRows = t => loaded ? t.rows : 0;
   const cols = c => `<div><span class="mono">${esc(c.name)}</span><span>${c.description ? esc(c.description) : '<span class="st-review">no description</span>'} <span class="note">${esc(c.type)}</span> ${c.pii ? tag(c.pii, 'flag') : ''}</span></div>`;
-  const next = !at(2) ? 'profile' : !at(3) ? 'review' : !at(4) ? 'load' : 'profile';
+  const conn = LIVE ? D.run.connected : (R.connected || at(1)), meta = at(1), connecting = ['connect', 'metadata'].includes(ui.running);
+  const dbTag = (ok, ro) => ui.running === 'connect' ? tag('Connecting…', 'blue') : !ok ? tag('Not connected') : ro ? tag('Read only', 'flag') : tag(LIVE ? 'Connected' : 'Connected · recorded', 'green');
+  const notYet = what => `<p class="note">Not connected. ${what} appear once connected.</p>`;
+  const next = !at(1) ? 'connect' : !at(3) ? 'profile' : !at(4) ? 'review' : !at(5) ? 'load' : 'profile';
+  const loadStep = STEPS.find(x => x.id === 'load');
   const firstTodo = STEPS.find(x => stepState(x) === 'todo');
-  const steps = STEPS.map(s => { const k = stepState(s), isNow = !ui.running && ((s.id === 'review' && k === 'wait') || (k === 'todo' && firstTodo === s && !(at(2) && !at(3))));
+  const steps = STEPS.map(s => { const k = stepState(s), isNow = !ui.running && ((s.id === 'review' && k === 'wait') || (k === 'todo' && firstTodo === s && !(at(3) && !at(4))));
     return `<li class="${k}${isNow ? ' now' : ''}"><span class="dot">${k === 'done' ? '✓' : k === 'wait' ? '!' : ''}</span><div><span class="who">${esc(s.who)}</span><b>${esc(s.name)}</b>
       <p>${k === 'done' ? esc(s.result(LIVE ? D : FULL)) : k === 'run' ? 'Running…' : k === 'wait' ? `${pending().length} proposals waiting for a decision. ${link('mapping', 'Review them')}` : 'Not run yet'}</p></div></li>`; }).join('');
   $('#tab-setup').innerHTML = `
   <h1>Connect the source and target, give the profiler its metadata, then run</h1>
-  <p class="lede">${S.source.length} VM-aligned source tables (${num(srcRows)} rows) and ${S.baseline.length} CIS baseline snapshots, profiled against the CIS-aligned target: ${fields} fields across BA000, BA001 and BC001. ${esc(D.meta.provenance.note)}</p>
+  <p class="lede">${conn ? `${S.source.length} VM-aligned source tables (${num(srcRows)} rows) and ${S.baseline.length} CIS baseline snapshots, profiled against the CIS-aligned target: ${fields} fields across BA000, BA001 and BC001.`
+    : `Nothing is connected yet. Connect the VM-aligned source, its CIS baseline snapshots and the CIS-aligned target, then read the metadata the profiler is given.`} ${esc(D.meta.provenance.note)}</p>
   <div class="eyebrow"><b>1</b>CONNECT</div>
+  ${meta ? '' : `<div class="ctl"><button type="button" id="run-connect" ${ui.busy || ui.running ? 'disabled' : ''}>Connect &amp; read metadata</button>
+    <span class="note">${connecting ? 'Connecting and reading the metadata…' : `Connects to ${esc(S.schemas.source)} and ${esc(S.schemas.target)}, then reads the dictionaries, keys, reference data and rules.`}</span></div>`}
   <div class="grid3">
-    <div class="card db"><div class="top"><h2>Source database</h2>${tag(LIVE ? 'Connected' : 'Connected · recorded', 'green')}</div><div class="schema">${esc(S.schemas.source)} · VM-aligned extract</div>
-      <div class="tlist">${S.source.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(t.rows)} rows · ${t.columns.length} cols</span></summary>
-        <div class="cols"><p class="note">Feeds ${t.feeds.map(esc).join(', ')}${t.key_roles.length ? ` · candidate keys: ${t.key_roles.map(esc).join(', ')}` : ''}</p>${t.columns.map(cols).join('')}</div></details>`).join('')}</div></div>
-    <div class="card db tgt"><div class="top"><h2>Target database</h2>${tag(LIVE ? 'Connected' : 'Connected · recorded', 'green')}</div><div class="schema">${esc(S.schemas.target)} · CIS-aligned</div>
-      <div class="tlist">${S.target.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(tgtRows(t))} rows · ${t.fields.length} fields</span></summary>
+    <div class="card db"><div class="top"><h2>Source database</h2>${dbTag(conn)}</div><div class="schema">${esc(S.schemas.source)} · VM-aligned extract</div>
+      ${!conn ? notYet('Tables, row counts and columns') : `<div class="tlist">${S.source.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(t.rows)} rows · ${t.columns.length} cols</span></summary>
+        <div class="cols"><p class="note">Feeds ${t.feeds.map(esc).join(', ')}${t.key_roles.length ? ` · candidate keys: ${t.key_roles.map(esc).join(', ')}` : ''}</p>${t.columns.map(cols).join('')}</div></details>`).join('')}</div>`}</div>
+    <div class="card db tgt"><div class="top"><h2>Target database</h2>${dbTag(conn)}</div><div class="schema">${esc(S.schemas.target)} · CIS-aligned</div>
+      ${!conn ? notYet('Target tables and fields') : `<div class="tlist">${S.target.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(tgtRows(t))} rows · ${t.fields.length} fields</span></summary>
         <div class="cols"><p class="note">Sources in scope: ${t.sources.map(esc).join(' + ')}</p>${t.fields.map(f => `<div><span class="mono">${esc(f.name)}</span><span>${esc(f.description)} <span class="note">${esc(f.type)}${f.kind !== 'business' ? ' · ' + esc(f.kind.replace('_', ' ')) : ''}</span></span></div>`).join('')}</div></details>`).join('')}</div>
-      <p class="note">${loaded ? 'Loaded by this run.' : 'Empty until the load step.'}</p></div>
-    <div class="card db base"><div class="top"><h2>CIS baseline snapshots</h2>${tag('Read only', 'flag')}</div><div class="schema">${esc(S.schemas.source)} · existing target-side data</div>
-      <div class="tlist">${S.baseline.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(t.rows)} rows · ${t.columns.length} cols</span></summary>
+      <p class="note">${loaded ? 'Loaded by this run.' : 'Empty until the load step.'}</p>`}</div>
+    <div class="card db base"><div class="top"><h2>CIS baseline snapshots</h2>${dbTag(conn, true)}</div><div class="schema">${esc(S.schemas.source)} · existing target-side data</div>
+      ${!conn ? notYet('Snapshots and row counts') : `<div class="tlist">${S.baseline.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(t.rows)} rows · ${t.columns.length} cols</span></summary>
         <div class="cols"><p class="note">${t.columns.map(c => `<span class="mono">${esc(c)}</span>`).join(', ')}</p></div></details>`).join('')}</div>
-      <p class="note">Used for the runbook §10 checks and the parallel run after the load.</p></div>
+      <p class="note">Used for the runbook §10 checks and the parallel run after the load.</p>`}</div>
   </div>
   <div class="eyebrow"><b>2</b>METADATA</div>
   <p class="sub">What the profiler is given before it reads a single row: dictionaries, keys, reference data and rules, all versioned in the repository.</p>
-  <div class="meta">${S.metadata.map(m => `<div><h3>${esc(m.name)}</h3><b>${num(m.count)}${m.of ? `<span class="note"> / ${num(m.of)}</span>` : ''}</b> <span class="note">${esc(m.unit)}</span>
+  ${!meta ? `<div class="card"><p class="note">${ui.running === 'metadata' ? 'Reading the metadata…' : 'Not read yet. It is read once the databases are connected, and checked against the connected schemas.'}</p></div>` : `<div class="meta">${S.metadata.map(m => `<div><h3>${esc(m.name)}</h3><b>${num(m.count)}${m.of ? `<span class="note"> / ${num(m.of)}</span>` : ''}</b> <span class="note">${esc(m.unit)}</span>
     <p>${esc(m.detail)}</p>${m.gaps.length ? `<p class="st-review">${m.gaps.length} gaps: ${m.gaps.map(esc).join(', ')}</p>` : ''}
-    ${m.items ? `<details><summary>Show the ${m.items.length} rules</summary><div class="mini" style="grid-template-columns:auto minmax(0,1fr)">${m.items.map(i => `<span class="mono">${esc(i.id)}</span><span>${esc(i.rule)}</span>`).join('')}</div></details>` : ''}</div>`).join('')}</div>
+    ${m.items ? `<details><summary>Show the ${m.items.length} rules</summary><div class="mini" style="grid-template-columns:auto minmax(0,1fr)">${m.items.map(i => `<span class="mono">${esc(i.id)}</span><span>${esc(i.rule)}</span>`).join('')}</div></details>` : ''}</div>`).join('')}</div>`}
   <div class="eyebrow" id="run"><b>3</b>RUN</div>
   <div class="grid2">
     <div class="card"><h2>Workflow</h2><p class="sub">${LIVE ? 'Live: each button runs the real workflow step on this machine.' : `Replay of the run recorded as of ${esc(D.meta.provenance.as_of)}. Start <code>python -m smig.serve</code> to run it live.`}</p>
       <ol class="steps">${steps}</ol>
       <div class="ctl" style="margin-top:16px">
-        <button type="button" id="run-profile" ${ui.busy || ui.running || at(2) ? 'disabled' : ''}>Run profiling</button>
-        ${at(2) && !at(3) ? `<button type="button" class="ghost" id="run-review">Review mappings</button><button type="button" class="ghost" id="run-accept" ${ui.busy || ui.running ? 'disabled' : ''}>Accept remaining (demo)</button>` : ''}
-        <button type="button" id="run-load" ${ui.busy || ui.running || !at(3) || at(4) ? 'disabled' : ''} data-loaded="${stepState(STEPS[3]) === 'done'}">Load &amp; reconcile</button>
-        ${at(4) ? '<button type="button" class="ghost" id="run-readout">Open the readout</button>' : ''}
+        <button type="button" id="run-profile" ${ui.busy || ui.running || !at(1) || at(3) ? 'disabled' : ''}>Run profiling</button>
+        ${at(3) && !at(4) ? `<button type="button" class="ghost" id="run-review">Review mappings</button><button type="button" class="ghost" id="run-accept" ${ui.busy || ui.running ? 'disabled' : ''}>Accept remaining (demo)</button>` : ''}
+        <button type="button" id="run-load" ${ui.busy || ui.running || !at(4) || at(5) ? 'disabled' : ''} data-loaded="${stepState(loadStep) === 'done'}">Load &amp; reconcile</button>
+        ${at(5) ? '<button type="button" class="ghost" id="run-readout">Open the readout</button>' : ''}
       </div>
       ${ui.log.length ? `<div class="log" id="run-log" aria-live="polite">${ui.log.map(esc).join('\n')}</div>` : ''}</div>
     <div class="card"><h2>Or ask the agent</h2><p class="sub">Paste into Claude Code in this repository. The agent runs the same steps through the project skills and stops at the steward gate.</p>
@@ -328,7 +341,8 @@ function setup() {
       <details><summary>All prompts</summary>${Object.entries(S.prompts).map(([k, v]) => `<h3>${esc(k[0].toUpperCase() + k.slice(1))}</h3><div class="prompt">${esc(v)}</div>`).join('')}</details></div>
   </div>`;
   $('#run-profile').onclick = () => runSteps(['profile', 'propose']);
-  $('#run-load').onclick = () => runSteps(stepState(STEPS[3]) === 'done' ? ['reconcile'] : ['load', 'reconcile']);
+  $('#run-load').onclick = () => runSteps(stepState(loadStep) === 'done' ? ['reconcile'] : ['load', 'reconcile']);
+  if ($('#run-connect')) $('#run-connect').onclick = () => runSteps(conn ? ['metadata'] : ['connect', 'metadata']);
   if ($('#run-accept')) $('#run-accept').onclick = acceptRemaining;
   if ($('#run-review')) $('#run-review').onclick = () => { location.hash = 'mapping'; };
   if ($('#run-readout')) $('#run-readout').onclick = () => { location.hash = 'readout'; };
@@ -428,7 +442,7 @@ function mapping(arg) {
   <p class="lede">Candidates are scored by meaning against the target data dictionary, then settled on profile evidence. A candidate mapping is not a claim of row-level equivalence.</p>
   ${pend ? `<div class="verdict info"><b>Steward gate:</b> ${Object.keys(dec).length} decided, ${pend} pending. The load stays blocked until every proposal with a source is accepted, rejected or deferred.
      <div class="ctl" style="margin:8px 0 0"><button type="button" id="mp-accept" class="ghost" ${ui.busy ? 'disabled' : ''}>Accept remaining (demo)</button></div></div>`
-    : `<div class="verdict ok"><b>Steward gate clear:</b> ${Object.keys(dec).length} decided. ${at(4) ? link('reconcile', 'See the load and reconciliation') : link('setup/run', 'Load and reconcile from Setup')}.</div>`}
+    : `<div class="verdict ok"><b>Steward gate clear:</b> ${Object.keys(dec).length} decided. ${at(5) ? link('reconcile', 'See the load and reconciliation') : link('setup/run', 'Load and reconcile from Setup')}.</div>`}
   <div class="card"><h2>Source → target</h2><div class="grid3">${['BA000', 'BA001', 'BC001'].map(tt => { const ms = M.filter(m => m.target_table === tt);
     const srcs = [...new Set(ms.filter(m => m.source).map(m => m.source.table))];
     return `<div><h3>${esc(srcs.join(' + ') || '-')} → ${tt}</h3><p class="note">${ms.length} fields</p>${Object.entries(ms.reduce((a, m) => (a[m.category] = (a[m.category] || 0) + 1, a), {})).map(([c, n]) => `${tag(c)} ${n}`).join(' ')}</div>`; }).join('')}</div></div>
@@ -581,7 +595,7 @@ function reconcile() {
 
 /* ---------------------------------------------------------------- scenarios (presenter) */
 function scenarios() {
-  const S = D.scenarios, V = at(4) ? D.verify : null;                // verification is shown once the run has reached reconcile
+  const S = D.scenarios, V = at(5) ? D.verify : null;                // verification is shown once the run has reached reconcile
   $('#tab-scenarios').innerHTML = `<p class="eyebrow">PRESENTER VIEW · NOT FOR THE AUDIENCE</p>
   <h1>${V ? `${V.verified} of ${V.scenarios} test scenarios verified: injected, detected, mapped and reconciled` : `${S.filter(s => s.detected).length} of ${S.length} test scenarios behind the findings were detected`}</h1>
   <p class="lede">Each finding is backed by a scenario file that injects a known defect into the clean synthetic base, names the signal the profiler must raise, and states the outcome the load must account for. The profiler never reads these files. This list is the demo script order.</p>
@@ -609,7 +623,7 @@ function nav(current) {
 function panel() {
   $('#panel').innerHTML = `<h2>Presenter settings</h2>
     <label class="chk"><input type="checkbox" id="pp-pres" ${PRESENTER ? 'checked' : ''}><span>Presenter mode<br><span class="note">Adds the Scenario coverage tab and shows scenario IDs on findings, mappings and hypotheses.</span></span></label>
-    <div class="row"><button type="button" class="ghost" id="pp-skip" ${ui.busy || ui.running || at(4) ? 'disabled' : ''}>Skip to results</button>
+    <div class="row"><button type="button" class="ghost" id="pp-skip" ${ui.busy || ui.running || at(5) ? 'disabled' : ''}>Skip to results</button>
     <button type="button" class="danger" id="pp-reset" ${ui.busy || ui.running ? 'disabled' : ''}>Reset the demo</button></div>
     <p class="note">${LIVE ? 'Live mode: connected to <code>python -m smig.serve</code>. Reset regenerates the data and clears every run output and decision.' : 'Replay mode: the recorded run. Reset returns to Setup with nothing run. For live runs start <code>python -m smig.serve</code> and open the page it serves.'}</p>`;
   $('#pp-pres').onchange = e => { PRESENTER = e.target.checked; try { localStorage.setItem('bdp-presenter', PRESENTER ? '1' : '0'); } catch {}
@@ -623,9 +637,9 @@ document.addEventListener('click', e => { if (!$('#panel').hidden && !$('#panel'
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { togglePanel(false); $('#gear').focus(); } });
 
 function lockedView(tab) {
-  const n = NEED[tab], after = n <= 1 ? 'profiling' : n === 2 ? 'mapping proposals' : 'the load and reconciliation';
+  const n = NEED[tab], after = n <= 2 ? 'profiling' : n === 3 ? 'mapping proposals' : 'the load and reconciliation';
   return `<div class="lockcard"><h2>${esc(LABEL[tab])} fills in after ${after}</h2>
-    <p>${n >= 3 ? 'Decide the pending mappings, then load and reconcile from Setup.' : 'Run profiling from Setup, or ask the agent with the prompt shown there.'}</p>
+    <p>${n >= 4 ? 'Decide the pending mappings, then load and reconcile from Setup.' : at(1) ? 'Run profiling from Setup, or ask the agent with the prompt shown there.' : 'Connect and read the metadata on Setup, then run profiling, or ask the agent with the prompt shown there.'}</p>
     <div class="ctl"><button type="button" id="go-run">Go to Run</button>${LIVE ? '' : `<button type="button" class="ghost" data-ff="${n}">Replay to here</button>`}</div></div>`;
 }
 const views = {setup, profile, mapping, segmentation, hypotheses, reconcile, readout, scenarios};

@@ -21,9 +21,17 @@ python3 -m smig.serve --reset
 Open http://127.0.0.1:8765/ (live: the buttons run the real pipeline). Without the server, open `index.html` as a file: it replays
 the recorded run. Presenter settings sit behind the gear icon, top right (section 7). Leave presenter mode off while the audience watches.
 
-## 1. Setup: what we connect
+## 1. Setup: connect and read the metadata
 
-Open the **Setup** tab.
+Open the **Setup** tab. Nothing is connected yet: the three database cards say "Not connected" and the metadata is not read.
+
+> Say: "We start from nothing. First we point the profiler at the databases and give it what we already know."
+
+Press the `Connect & read metadata` button. Or press the `Copy prompt` button and paste the prompt into Claude Code:
+
+> Connect to the savings migration source (customer_savings_source), its CIS baseline snapshots and the CIS-aligned target customer_savings_l2, and read the metadata in this repo: source and target data dictionaries, key roles, lineage scope, reference data, validity and business rules, privacy classes and segmentation bands. List the tables with row counts and any gaps in the metadata, then stop before profiling.
+
+The workflow ticks off two steps, connect and read the metadata, and the cards fill in.
 
 **Connect.** Three databases:
 

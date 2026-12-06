@@ -8,7 +8,7 @@ Every report the server returns is built by workflow.build_report and passes the
 Binds to 127.0.0.1 only: it runs code on request and is meant for a presenter's own machine.
 
     GET  /api/state                          run state + aggregate report
-    POST /api/run       {"step": "..."}      segment | profile | propose | hypotheses | load | reconcile
+    POST /api/run       {"step": "..."}      connect | metadata | segment | profile | propose | hypotheses | load | reconcile
     POST /api/decision  {"target", "decision", "comment", "by"}
     POST /api/accept-remaining               demo shortcut: accept what is pending (Low confidence is deferred)
     POST /api/reset                          regenerate the data and clear every run output and decision
@@ -17,7 +17,7 @@ import argparse, contextlib, functools, io, json, os, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from . import gen, workflow as wf
 
-DERIVED = ["segmentation_checks.json", "profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv",
+DERIVED = ["connection.json", "metadata.json", "segmentation_checks.json", "profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv",
            "hypotheses.json", "reconciliation.json", "scenario_verify.json", "report.md", "decisions.json"]
 DOWNSTREAM = ["reconciliation.json", "scenario_verify.json", "report.md"]               # stale once a decision changes
 LOCK = threading.Lock()                                         # one step at a time
@@ -43,7 +43,14 @@ def reset():
 
 
 def run_step(step):
-    if step == "segment": wf.step_segment()
+    st = wf.run_state()
+    if step == "connect": wf.step_connect()
+    elif step == "metadata":
+        if not st["connected"]: raise ValueError("connect to the databases first")
+        wf.step_metadata()
+    elif step in ("segment", "profile", "propose", "hypotheses", "load", "reconcile") and st["stage"] == "new":
+        raise ValueError("connect and read the metadata first")
+    elif step == "segment": wf.step_segment()
     elif step == "profile": wf.step_profile()
     elif step == "propose": wf.step_propose()
     elif step == "hypotheses": wf.step_hypotheses()

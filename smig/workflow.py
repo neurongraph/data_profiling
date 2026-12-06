@@ -1,6 +1,6 @@
 """Phase 7 - steward-gated migration workflow (SPEC §2.6, §2.9, §3.3).
 
-    python -m smig.workflow run-all [--accept-all]     generate -> segment -> profile -> propose -> hypotheses -> review (gate)
+    python -m smig.workflow run-all [--accept-all]     generate -> connect -> metadata -> segment -> profile -> propose -> hypotheses -> review (gate)
                                                        -> load -> reconcile -> verify -> export -> report
     python -m smig.workflow review                     list decisions still needed at the gate
     python -m smig.workflow review --accept BA001.SEX [--comment "..."] [--by name]   (also --reject, --defer; --reset)
@@ -25,7 +25,7 @@ GATE_EXIT = 3
 STALE = ["migration.db", "legacy_csv"]                          # artefacts of the earlier generic prototype
 # outputs of the previous run: regenerating the data makes them describe data that no longer exists (decisions and the audit
 # trail stay; a decision lapses by itself if its proposal changes)
-RUN_OUTPUTS = ["segmentation_checks.json", "profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv",
+RUN_OUTPUTS = ["connection.json", "metadata.json", "segmentation_checks.json", "profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv",
                "hypotheses.json", "load_result.json", "reconciliation.json", "scenario_verify.json", "report.md"]
 
 
@@ -359,18 +359,25 @@ def have(*names): return all((OUT / n).exists() for n in names)
 
 
 def run_state():
-    """Where the run has got to, from the files the steps write. stage: ready -> profiled -> proposed -> reviewed -> reconciled."""
-    st = {"profiled": have("profile.json", "checks.json", "signals.json", "segmentation_checks.json"),
+    """Where the run has got to, from the files the steps write.
+    stage: new -> ready (connected, metadata read) -> profiled -> proposed -> reviewed -> reconciled."""
+    st = {"connected": have("connection.json"), "metadata": have("metadata.json"),
+          "profiled": have("profile.json", "checks.json", "signals.json", "segmentation_checks.json"),
           "proposed": have("mapping_proposed.json", "hypotheses.json"), "reconciled": have("reconciliation.json")}
     st["pending"] = st["open"] = st["decided"] = None
     if st["proposed"]:
         pending, open_items, valid = gate_status(); st |= {"pending": len(pending), "open": len(open_items), "decided": len(valid)}
     st["stage"] = ("reconciled" if st["reconciled"] and st["proposed"] else "reviewed" if st["proposed"] and not st["pending"]
-                   else "proposed" if st["proposed"] else "profiled" if st["profiled"] else "ready")
+                   else "proposed" if st["proposed"] else "profiled" if st["profiled"]
+                   else "ready" if st["connected"] and st["metadata"] else "new")
     return st
 
 
 AGENT_PROMPTS = {
+    "connect": ("Connect to the savings migration source (customer_savings_source), its CIS baseline snapshots and the CIS-aligned target "
+                "customer_savings_l2, and read the metadata in this repo: source and target data dictionaries, key roles, lineage scope, "
+                "reference data, validity and business rules, privacy classes and segmentation bands. List the tables with row counts and "
+                "any gaps in the metadata, then stop before profiling."),
     "profile": ("Profile the savings migration source (customer_savings_source: personalcustdetails, prep_cust_details, ets_idv_sample_file, "
                 "paf_address_cleansed) and the CIS baseline snapshots against the CIS-aligned target customer_savings_l2 (BA000, BA001, BC001). "
                 "Use the source and target data dictionaries, key roles, reference data and business rules in this repo. Report grain, "
@@ -382,8 +389,8 @@ AGENT_PROMPTS = {
 }
 
 
-def build_setup(con):
-    """What the profiler is given before it reads any data: the connected schemas and the metadata. Names and counts only."""
+def build_connection(con):
+    """What connecting finds: the schemas, their tables, row counts and columns. Names and counts only."""
     cnt = lambda sch, t: con.execute(f'SELECT count(*) FROM {sch}."{t}"').fetchone()[0]
     cols = lambda sch, t: [(r[1], r[2] or "TEXT") for r in con.execute(f'PRAGMA {sch}.table_info("{t}")')]
     src = [{"table": t, "rows": cnt(SRC, t), "feeds": [tt for tt, ss in rules.TARGET_SOURCES.items() if t in ss], "key_roles": rules.KEY_ROLES.get(t, []),
@@ -393,10 +400,16 @@ def build_setup(con):
     tgt = [{"table": t, "rows": cnt(L2, t), "sources": rules.TARGET_SOURCES[t],
             "fields": [{"name": f, "type": d["type"], "kind": d["kind"], "description": d["description"], "crosswalk": d["crosswalk"]}
                        for f, d in rules.TARGETS[t].items()]} for t in gen.TARGET]
+    return {"source": src, "baseline": base, "target": tgt}
+
+
+def build_metadata(conn):
+    """What the profiler is given before it reads any data, checked against the connected schemas."""
+    src, tgt = conn["source"], conn["target"]
     src_cols = [(t["table"], c) for t in src for c in t["columns"]]
     undescribed = [f"{t}.{c['name']}" for t, c in src_cols if not c["description"]]
     kinds = Counter(f["kind"] for t in tgt for f in t["fields"])
-    meta = [
+    return [
         {"id": "source_dictionary", "name": "Source data dictionary", "count": len(src_cols) - len(undescribed), "of": len(src_cols),
          "unit": "source columns described", "detail": "Reviewed business descriptions; the mapping scores candidates against these.", "gaps": undescribed},
         {"id": "target_dictionary", "name": "Target data dictionary", "count": sum(len(t["fields"]) for t in tgt), "of": None,
@@ -421,8 +434,36 @@ def build_setup(con):
         {"id": "segmentation", "name": "Segmentation bands", "count": len(DIMENSIONS), "of": None, "unit": "dimensions with working thresholds",
          "detail": "Working thresholds pending approval: " + ", ".join(d.replace("_", " ") for d in DIMENSIONS) + ".", "gaps": []},
     ]
-    return {"source": src, "baseline": base, "target": tgt, "metadata": meta, "prompts": AGENT_PROMPTS,
-            "schemas": {"source": SRC, "target": L2, "profiling": BDP}}
+
+
+def build_setup(con):
+    """The Setup tab: what is connected and what metadata has been read so far. Before the connect step it holds no tables."""
+    st = run_state(); setup = {"source": [], "baseline": [], "target": [], "metadata": [], "prompts": AGENT_PROMPTS,
+                               "schemas": {"source": SRC, "target": L2, "profiling": BDP}}
+    if st["connected"]:
+        setup |= build_connection(con)
+        if st["metadata"]: setup["metadata"] = build_metadata(setup)
+    return setup
+
+
+def step_connect():
+    con = gen.connect(); conn = build_connection(con); con.close()
+    summary = {k: {t["table"]: t["rows"] for t in v} for k, v in conn.items()}
+    jdump("connection.json", {"schemas": {"source": SRC, "target": L2}, "tables": summary})
+    audit("connect", **{k: len(v) for k, v in summary.items()})
+    print(f"connected {SRC}: {len(conn['source'])} source tables ({sum(t['rows'] for t in conn['source']):,} rows), "
+          f"{len(conn['baseline'])} baseline snapshots; {L2}: {len(conn['target'])} target tables "
+          f"({sum(len(t['fields']) for t in conn['target'])} fields, {sum(t['rows'] for t in conn['target']):,} rows)")
+    return conn
+
+
+def step_metadata():
+    if not have("connection.json"): raise SystemExit("connect first: the metadata is checked against the connected schemas")
+    con = gen.connect(); meta = build_metadata(build_connection(con)); con.close()
+    jdump("metadata.json", {"metadata": [{k: m[k] for k in ("id", "name", "count", "of", "unit", "gaps")} for m in meta]})
+    gaps = sum(len(m["gaps"]) for m in meta)
+    audit("metadata", items=len(meta), gaps=gaps); print(f"read {len(meta)} metadata sets; {gaps} gaps")
+    return meta
 
 
 def build_report(con):
@@ -551,7 +592,7 @@ def step_report():
 
 # ==================================================================== CLI
 def run_all(accept_all=False, seed=20261206):
-    step_generate(seed); step_segment(); step_profile(); step_propose(); step_hypotheses()
+    step_generate(seed); step_connect(); step_metadata(); step_segment(); step_profile(); step_propose(); step_hypotheses()
     if step_review(accept_all=accept_all):
         print("stopped at the steward gate: decide the pending mappings (python -m smig.workflow review --accept/--reject/--defer) or rerun with --accept-all")
         return GATE_EXIT
@@ -564,7 +605,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "scenario": return sc._main(["smig.scenarios"] + argv[1:])
     ap = argparse.ArgumentParser(prog="python -m smig.workflow")
-    ap.add_argument("step", choices=["generate", "segment", "profile", "propose", "hypotheses", "review", "load", "reconcile", "verify", "export", "report", "run-all"])
+    ap.add_argument("step", choices=["generate", "connect", "metadata", "segment", "profile", "propose", "hypotheses", "review", "load", "reconcile", "verify", "export", "report", "run-all"])
     ap.add_argument("--accept-all", action="store_true", help="demo only: accept every proposal (Low confidence is deferred)")
     ap.add_argument("--accept", nargs="*", default=[], metavar="TARGET"); ap.add_argument("--reject", nargs="*", default=[], metavar="TARGET")
     ap.add_argument("--defer", nargs="*", default=[], metavar="TARGET"); ap.add_argument("--comment", default="")
@@ -574,7 +615,7 @@ def main(argv=None):
     if a.step == "run-all": return run_all(a.accept_all, a.seed)
     if a.step == "review":
         return GATE_EXIT if step_review(a.accept_all, a.by, a.accept, a.reject, a.defer, a.comment, a.reset) else 0
-    fn = {"generate": lambda: step_generate(a.seed), "segment": step_segment, "profile": step_profile, "propose": step_propose,
+    fn = {"generate": lambda: step_generate(a.seed), "connect": step_connect, "metadata": step_metadata, "segment": step_segment, "profile": step_profile, "propose": step_propose,
           "hypotheses": step_hypotheses, "load": step_load, "reconcile": step_reconcile, "verify": step_verify, "export": step_export,
           "report": step_report}[a.step]
     r = fn()

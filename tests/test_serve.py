@@ -27,7 +27,15 @@ class Live(unittest.TestCase):
 
     def test_stage_by_stage(self):
         code, j = self.call("/api/state"); self.assertEqual(code, 200)
-        self.assertEqual(j["report"]["run"]["stage"], "ready"); self.assertNotIn("profile", j["report"])
+        self.assertEqual(j["report"]["run"]["stage"], "new"); self.assertNotIn("profile", j["report"])
+        s = j["report"]["setup"]; self.assertEqual((s["source"], s["target"], s["metadata"]), ([], [], []))   # nothing read before connect
+        code, j = self.call("/api/run", {"step": "profile"}); self.assertEqual(code, 400)            # profiling needs a connection
+        code, j = self.call("/api/run", {"step": "metadata"}); self.assertEqual(code, 400)           # metadata is checked against the schemas
+        code, j = self.call("/api/run", {"step": "connect"}); self.assertEqual(code, 200, j)
+        self.assertEqual(j["report"]["run"]["stage"], "new"); self.assertEqual(len(j["report"]["setup"]["source"]), 4)
+        self.assertEqual(j["report"]["setup"]["metadata"], [])
+        code, j = self.call("/api/run", {"step": "metadata"}); self.assertEqual(code, 200, j)
+        self.assertEqual(j["report"]["run"]["stage"], "ready"); self.assertEqual(len(j["report"]["setup"]["metadata"]), 10)
         self.assertTrue(all(t["rows"] == 0 for t in j["report"]["setup"]["target"]))
         for step in ("segment", "profile"): code, j = self.call("/api/run", {"step": step}); self.assertEqual(code, 200, j)
         self.assertEqual(j["report"]["run"]["stage"], "profiled"); self.assertIn("profile", j["report"]); self.assertNotIn("mapping", j["report"])

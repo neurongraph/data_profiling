@@ -93,7 +93,7 @@ class FullRun(unittest.TestCase):
         ids = {m["id"] for m in s["metadata"]}
         self.assertTrue({"source_dictionary", "target_dictionary", "key_roles", "crosswalks", "business_rules"} <= ids)
         self.assertEqual(next(m for m in s["metadata"] if m["id"] == "business_rules")["count"], 18)
-        self.assertEqual(set(s["prompts"]), {"profile", "review", "load"})
+        self.assertEqual(set(s["prompts"]), {"connect", "profile", "review", "load"})
 
     def test_report_written(self):
         md = (gen.OUT / "report.md").read_text()
