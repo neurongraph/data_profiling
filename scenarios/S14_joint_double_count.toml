@@ -20,6 +20,7 @@ owner = "Finance + data owner"
 [reconcile]
 outcome = "control"
 expect = "accounted"
+controls = ["§11 customer attributed savings = account savings balance", "§11 relationship attributed balance = account balance", "naive sum over holder rows over-counts (H1 / H4 control, must not be used)"]
 
 [demo]
 order = 14

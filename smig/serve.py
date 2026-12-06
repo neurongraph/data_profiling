@@ -18,8 +18,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from . import gen, workflow as wf
 
 DERIVED = ["segmentation_checks.json", "profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv",
-           "hypotheses.json", "reconciliation.json", "report.md", "decisions.json"]
-DOWNSTREAM = ["reconciliation.json", "report.md"]               # stale once a decision changes
+           "hypotheses.json", "reconciliation.json", "scenario_verify.json", "report.md", "decisions.json"]
+DOWNSTREAM = ["reconciliation.json", "scenario_verify.json", "report.md"]               # stale once a decision changes
 LOCK = threading.Lock()                                         # one step at a time
 
 
@@ -49,7 +49,7 @@ def run_step(step):
     elif step == "hypotheses": wf.step_hypotheses()
     elif step == "load":
         if wf.step_load() is None: raise ValueError("the steward gate is not clear: decide every pending mapping first")
-    elif step == "reconcile": wf.step_reconcile(); wf.step_report()
+    elif step == "reconcile": wf.step_reconcile(); wf.step_verify(); wf.step_report()
     else: raise ValueError(f"unknown step {step}")
 
 

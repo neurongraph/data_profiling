@@ -1,7 +1,7 @@
 """Phase 7 - steward-gated migration workflow (SPEC §2.6, §2.9, §3.3).
 
     python -m smig.workflow run-all [--accept-all]     generate -> segment -> profile -> propose -> hypotheses -> review (gate)
-                                                       -> load -> reconcile -> export -> report
+                                                       -> load -> reconcile -> verify -> export -> report
     python -m smig.workflow review                     list decisions still needed at the gate
     python -m smig.workflow review --accept BA001.SEX [--comment "..."] [--by name]   (also --reject, --defer; --reset)
     python -m smig.workflow <step>                     run one step
@@ -12,7 +12,7 @@ Exit codes: 0 ok, 3 stopped at the steward gate, 1 a control or the PII scan fai
 """
 import argparse, datetime as dt, json, re, sys
 from collections import Counter, defaultdict
-from . import gen, segmentation as seg, profiling as pr, rules, hypotheses as hy, scenarios as sc, reference as ref
+from . import gen, segmentation as seg, profiling as pr, rules, hypotheses as hy, scenarios as sc, reference as ref, verify as vf
 from .reference import blank
 
 OUT = gen.OUT
@@ -463,7 +463,7 @@ def build_report(con):
     rep["segmentation"] = {"checks": segc, "dimensions": dims, "cross_dimension": cross, "segment_summary": summary,
                            "combinations": sorted({c["combination"] for c in cross})}
     rep["findings"] = sig_rows                                       # one finding + decision ask per detector; scenario ids are presenter-only
-    rep["scenarios"] = sig_rows
+    rep["scenarios"] = [dict(r) for r in sig_rows]
     if not st["proposed"]: return rep
     maps, hyp = jload("mapping_proposed.json"), jload("hypotheses.json"); _, open_items, valid = gate_status()
     rep["mapping"] = {"mappings": [{k: m[k] for k in ("target", "target_table", "target_field", "description", "target_type", "source", "candidates", "category",
@@ -477,6 +477,10 @@ def build_report(con):
     rep["hypotheses"], rep["status_labels"] = hyp["hypotheses"], hyp["status_labels"]
     if st["stage"] != "reconciled": return rep
     rec = jload("reconciliation.json")
+    if have("scenario_verify.json"):                                  # presenter view: each scenario injected -> detected -> mapped -> reconciled
+        ver = jload("scenario_verify.json"); by = {v["scenario"]: v for v in ver["scenarios"]}
+        rep["verify"] = ver["summary"]
+        for r in rep["scenarios"]: r["verify"] = {k: by[r["scenario"]][k] for k in ("stages", "verified")} if r["scenario"] in by else None
     rep["reconcile"] = {k: rec[k] for k in ("summary", "controls", "row_buckets", "value_outcomes", "parallel_run", "target_rows")}
     rep["readout"] = {"kpis": {"parties": prof["tables"]["personalcustdetails"]["grain"]["distinct_keys"], "source_tables": len(gen.SOURCE),
                                "baseline_tables": len(gen.BASELINE), "target_fields": len(maps["mappings"]),
@@ -502,6 +506,12 @@ def step_export():
     return report
 
 
+def step_verify():
+    doc = vf.run(); sm = doc["summary"]
+    audit("verify", **sm); print(f"scenario verify: {sm['verified']}/{sm['scenarios']} verified (injected -> detected -> mapped -> reconciled)")
+    return doc
+
+
 # ==================================================================== report
 def step_report():
     prof, chks, sigs, maps, hyp, rec = (jload(n) for n in ("profile.json", "checks.json", "signals.json", "mapping_proposed.json", "hypotheses.json", "reconciliation.json"))
@@ -513,8 +523,12 @@ def step_report():
           f"- {sum(x['detected'] for x in sigs['signals'])} findings raised by the profiler, each with a decision ask.",
           f"- {sum(c['status'] == 'fail' for c in chks['checks'])} business-rule checks fail and {sum(c['status'] == 'review' for c in chks['checks'])} need review.",
           f"- Loaded {rec['target_rows']['BA001']:,} parties (BA000 / BA001) and {rec['target_rows']['BC001']:,} addresses (BC001).",
-          f"- Reconciliation: {s['controls']} controls, {s['pass']} pass, {s['explained']} explained, **{s['unexplained']} unexplained**.", "",
+          f"- Reconciliation: {s['controls']} controls, {s['pass']} pass, {s['explained']} explained, **{s['unexplained']} unexplained**.",
+          "",
           "## Decision asks", ""]
+    if have("scenario_verify.json"):
+        v = jload("scenario_verify.json")["summary"]
+        L[L.index("## Decision asks") - 1:L.index("## Decision asks") - 1] = [f"- Scenario verify (presenter): {v['verified']}/{v['scenarios']} scenarios injected, detected, mapped and reconciled."]
     for x in sigs["signals"]: L += [f"**{x['scenario']} {x['title']}** ({x['status_label']}, owner: {x['owner']})", "", f"{x['insight']}", "", f"> {x['decision_ask']}", ""]
     L += ["## Mapping", "", "| Category | Fields |", "|---|---|"] + [f"| {k} | {v} |" for k, v in sorted(maps["summary"].items())]
     L += ["", f"Steward decisions: {dict(Counter(d['decision'] for d in valid.values()))}; open (no source proposed): {', '.join(m['target'] for m in open_items) or 'none'}.", "",
@@ -533,15 +547,15 @@ def run_all(accept_all=False, seed=20261206):
         print("stopped at the steward gate: decide the pending mappings (python -m smig.workflow review --accept/--reject/--defer) or rerun with --accept-all")
         return GATE_EXIT
     if step_load() is None: return GATE_EXIT
-    rec = step_reconcile(); step_export(); step_report()
-    return 1 if rec["summary"]["unexplained"] else 0
+    rec = step_reconcile(); ver = step_verify(); step_export(); step_report()
+    return 1 if rec["summary"]["unexplained"] or ver["summary"]["verified"] < ver["summary"]["scenarios"] else 0
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "scenario": return sc._main(["smig.scenarios"] + argv[1:])
     ap = argparse.ArgumentParser(prog="python -m smig.workflow")
-    ap.add_argument("step", choices=["generate", "segment", "profile", "propose", "hypotheses", "review", "load", "reconcile", "export", "report", "run-all"])
+    ap.add_argument("step", choices=["generate", "segment", "profile", "propose", "hypotheses", "review", "load", "reconcile", "verify", "export", "report", "run-all"])
     ap.add_argument("--accept-all", action="store_true", help="demo only: accept every proposal (Low confidence is deferred)")
     ap.add_argument("--accept", nargs="*", default=[], metavar="TARGET"); ap.add_argument("--reject", nargs="*", default=[], metavar="TARGET")
     ap.add_argument("--defer", nargs="*", default=[], metavar="TARGET"); ap.add_argument("--comment", default="")
@@ -552,10 +566,12 @@ def main(argv=None):
     if a.step == "review":
         return GATE_EXIT if step_review(a.accept_all, a.by, a.accept, a.reject, a.defer, a.comment, a.reset) else 0
     fn = {"generate": lambda: step_generate(a.seed), "segment": step_segment, "profile": step_profile, "propose": step_propose,
-          "hypotheses": step_hypotheses, "load": step_load, "reconcile": step_reconcile, "export": step_export, "report": step_report}[a.step]
+          "hypotheses": step_hypotheses, "load": step_load, "reconcile": step_reconcile, "verify": step_verify, "export": step_export,
+          "report": step_report}[a.step]
     r = fn()
     if a.step == "load" and r is None: return GATE_EXIT
     if a.step == "reconcile" and r["summary"]["unexplained"]: return 1
+    if a.step == "verify" and r["summary"]["verified"] < r["summary"]["scenarios"]: return 1
     return 0
 
 

@@ -573,14 +573,22 @@ function reconcile() {
 function scenarios() {
   const S = D.scenarios;
   $('#tab-scenarios').innerHTML = `<p class="eyebrow">PRESENTER VIEW · NOT FOR THE AUDIENCE</p>
-  <h1>${S.filter(s => s.detected).length} of ${S.length} test scenarios behind the findings were detected</h1>
+  <h1>${D.verify ? `${D.verify.verified} of ${D.verify.scenarios} test scenarios verified: injected, detected, mapped and reconciled` : `${S.filter(s => s.detected).length} of ${S.length} test scenarios behind the findings were detected`}</h1>
   <p class="lede">Each finding is backed by a scenario file that injects a known defect into the clean synthetic base, names the signal the profiler must raise, and states the outcome the load must account for. The profiler never reads these files. This list is the demo script order.</p>
-  <div class="card flush">${table(['#', 'Scenario', 'Status', 'Injected into the data', 'Detected', 'Mapping', 'Expected outcome', 'Show'],
+  ${D.verify ? `<div class="kpis"><div class="kpi ${D.verify.verified === D.verify.scenarios ? 'ok' : 'alert'}"><b>${D.verify.verified}/${D.verify.scenarios}</b><small>scenarios verified end to end</small></div>
+    <div class="kpi"><b>${D.verify.detection_rate_injected}%</b><small>detection rate on the ${D.verify.injected_scenarios} scenarios with injected data</small></div></div>`
+    : '<p class="verdict info">Verification appears once the run is loaded and reconciled.</p>'}
+  <div class="card flush">${table(['#', 'Scenario', 'Status', 'Injected into the data', 'Detected', 'Mapping', 'Expected outcome', 'Verified', 'Show'],
     S.map(s => [String(s.order), `<b>${esc(s.scenario)} ${esc(s.title)}</b><br><span class="note">${esc(s.business_question)}</span>`, tag(s.status_label),
       s.steps.length ? s.steps.map(x => `<span class="mono">${esc(x)}</span>`).join('<br>') : '<span class="note">existing data</span>',
       `${s.detected ? '<span class="st-pass">detected</span>' : '<span class="st-fail">missed</span>'}<br><span class="mono note">${esc(s.signal)} = ${num(s.signal_value)}</span>`,
       s.mapping && s.mapping.category ? tag(s.mapping.category) + '<br>' + (s.mapping.targets || []).map(t => `<span class="mono note">${esc(t)}</span>`).join(' ') : '-',
-      esc([].concat(s.reconcile.outcome || []).join(' + ')), link(s.ui, 'Open')]), 'stack')}</div>`;
+      esc([].concat(s.reconcile.outcome || []).join(' + ')),
+      s.verify ? `<span class="${s.verify.verified ? 'st-pass' : 'st-fail'}">${s.verify.verified ? 'verified' : 'failed'}</span>` +
+        Object.entries(s.verify.stages).map(([k, v]) => `<br><span class="note ${v.ok ? '' : 'st-fail'}" title="${esc(v.detail)}">${v.ok ? '✓' : '✗'} ${esc(k)}</span>`).join('') : '<span class="note">after reconcile</span>',
+      link(s.ui, 'Open')]), 'stack')}</div>
+  ${S.some(s => s.verify) ? `<details><summary>Verification detail per stage</summary>${table(['Scenario', 'Stage', 'Result', 'Detail'],
+    S.filter(s => s.verify).flatMap(s => Object.entries(s.verify.stages).map(([k, v]) => [esc(s.scenario), esc(k), st(v.ok ? 'pass' : 'fail'), esc(v.detail)])), 'stack')}</details>` : ''}`;
 }
 
 /* ---------------------------------------------------------------- shell: tabs, presenter panel, routing */

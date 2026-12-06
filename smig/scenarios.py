@@ -1,9 +1,10 @@
 """Scenario framework (SPEC §3): load scenarios/*.toml, validate them (`check`), and plant their data
-through the injector library (`apply`). `verify` (planted -> detected -> reconciled) arrives with the
-profiler and loader in later phases; the SIGNALS table below is the contract those phases implement.
+through the injector library (`apply`). `verify` (injected -> detected -> mapped -> reconciled) lives in smig/verify.py;
+the SIGNALS table below is the contract the profiler implements.
 
     python -m smig.scenarios list
     python -m smig.scenarios check
+    python -m smig.scenarios verify      (after run-all)
 """
 import json, pathlib, string, sys, tomllib
 from . import injectors as inj
@@ -117,6 +118,8 @@ def check(scenarios):
         for o in (oc if isinstance(oc, list) else [oc]):
             if o not in OUTCOMES: p.append(f"reconcile.outcome '{o}' must be in {OUTCOMES}")
         if rc.get("expect") not in EXPECT: p.append(f"reconcile.expect must be one of {EXPECT}")
+        if "control" in (oc if isinstance(oc, list) else [oc]) and not all(isinstance(c, str) for c in rc.get("controls") or [None]):
+            p.append("reconcile.controls must name the reconciliation controls that prove a 'control' outcome")
         dm = s.get("demo", {})
         if not isinstance(dm.get("order"), int): p.append("demo.order must be an integer")
         elif dm["order"] in orders: p.append(f"demo.order {dm['order']} already used by {orders[dm['order']]}")
@@ -162,10 +165,13 @@ def _main(argv):
         for n, (_, ph, unit, req, opt, desc) in inj.INJECTORS.items():
             print(f"{n:34} phase {ph}  per {unit:4}  params: {', '.join(req) + (' [' + ', '.join(opt) + ']' if opt else '')}\n{'':34} {desc}")
         return 0
+    if cmd == "verify":
+        from . import verify
+        return verify.main()
     if cmd == "signals":
         for k, v in SIGNALS.items(): print(f"{k:32} {', '.join(COMMON + v)}")
         return 0
-    print("usage: python -m smig.scenarios [list|check|injectors|signals]"); return 2
+    print("usage: python -m smig.scenarios [list|check|verify|injectors|signals]"); return 2
 
 
 if __name__ == "__main__": sys.exit(_main(sys.argv))

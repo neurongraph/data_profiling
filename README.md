@@ -35,4 +35,5 @@ Python 3.11+, standard library only.
 ```bash
 python3 -m unittest discover -s tests   # pipeline, scenarios, export and live server
 node tests/validate_ui.js               # browser checks (runbook §14 + demo flow), replay and live, 1440px and 375px
+python3 -m smig.scenarios verify        # each scenario: injected -> detected -> mapped -> reconciled (after run-all)
 ```

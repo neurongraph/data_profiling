@@ -20,6 +20,7 @@ owner = "Product owner"
 [reconcile]
 outcome = "control"
 expect = "accounted"
+controls = ["H2 fixture outcomes"]
 
 [demo]
 order = 15

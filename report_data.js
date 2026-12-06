@@ -11506,7 +11506,12 @@ window.REPORT_DATA = {
    "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
    "reconcile": {
     "outcome": "control",
-    "expect": "accounted"
+    "expect": "accounted",
+    "controls": [
+     "§11 customer attributed savings = account savings balance",
+     "§11 relationship attributed balance = account balance",
+     "naive sum over holder rows over-counts (H1 / H4 control, must not be used)"
+    ]
    },
    "steps": []
   },
@@ -11528,7 +11533,10 @@ window.REPORT_DATA = {
    "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
    "reconcile": {
     "outcome": "control",
-    "expect": "accounted"
+    "expect": "accounted",
+    "controls": [
+     "H2 fixture outcomes"
+    ]
    },
    "steps": []
   },
@@ -11626,7 +11634,28 @@ window.REPORT_DATA = {
    },
    "steps": [
     "exact_repeat_rows"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "1 step(s), 200 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "grain.exact_repeat_rows = 200 vs 200 injected"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Candidate / key review on BA001.PARTY_ID, BA000.CUSNBR"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "collapsed personalcustdetails: 200 vs 200 expected"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S02",
@@ -11655,7 +11684,28 @@ window.REPORT_DATA = {
    },
    "steps": [
     "conflicting_version"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "1 step(s), 12 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "grain.conflicting_keys = 12 vs 12 injected"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Candidate / key review on BA001.MRTSTA"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "held personalcustdetails: 24 vs 24 expected"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S03",
@@ -11688,7 +11738,28 @@ window.REPORT_DATA = {
    "steps": [
     "multi_version_no_effective_date",
     "exact_repeat_rows"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "2 step(s), 173 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "grain.multi_version_keys = 120 vs 120 injected"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Candidate / key review on BC001.PARTY_ID"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "collapsed paf_address_cleansed: 53 vs 53 expected; held paf_address_cleansed: 240 vs 240 expected"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S04",
@@ -11721,7 +11792,28 @@ window.REPORT_DATA = {
    "steps": [
     "null_vs_blank",
     "mixed_date_formats"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "2 step(s), 982 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "validity.strict_vs_aware = 436 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Type conversion on BA001.DTEBIR"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.DTEBIR: 988 of 988 accounted; transformed occurs; nullified occurs"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S05",
@@ -11757,7 +11849,28 @@ window.REPORT_DATA = {
     "masked_values",
     "invalid_pattern",
     "invalid_pattern"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "5 step(s), 383 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "validity.pattern = 267 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Semantic candidate on BA001.NINNBR"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.NINNBR: 988 of 988 accounted; transformed occurs; nullified occurs"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S06",
@@ -11793,7 +11906,28 @@ window.REPORT_DATA = {
     "code_variants",
     "null_vs_blank",
     "code_variants"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "4 step(s), 1,141 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "crosswalk.unmapped = 641 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Code / type mapping on BA001.SEX, BA001.MRTSTA"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.SEX: 988 of 988 accounted; BA001.MRTSTA: 988 of 988 accounted; transformed occurs; nullified occurs"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S07",
@@ -11823,7 +11957,28 @@ window.REPORT_DATA = {
    "steps": [
     "missing_key",
     "key_collision"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "2 step(s), 40 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "join.key_match = 40 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Key role decision on BA001.PARTY_ID"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.PARTY_ID: 988 of 988 accounted; prep_cust_details row identity pass"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S08",
@@ -11854,7 +12009,28 @@ window.REPORT_DATA = {
    "steps": [
     "layer_divergence",
     "layer_divergence"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "2 step(s), 1,249 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "mapping.layer_tiebreak = 99.1 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Layer / code review on BA001.COUBIRISO, BA001.COUNAT1"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.COUBIRISO: 988 of 988 accounted; BA001.COUNAT1: 988 of 988 accounted; transformed occurs"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S09",
@@ -11887,7 +12063,28 @@ window.REPORT_DATA = {
     "null_vs_blank",
     "null_vs_blank",
     "null_vs_blank"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "4 step(s), 1,710 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "completeness.blank = 71 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Semantic candidate on BA001.NAMFST2, BC001.ADRBLDNAM"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.NAMFST2: 988 of 988 accounted; BC001.ADRBLDNAM: 868 of 868 accounted; personalcustdetails row identity pass"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S10",
@@ -11921,7 +12118,28 @@ window.REPORT_DATA = {
     "null_vs_blank",
     "conflicting_version",
     "orphan_keys"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "3 step(s), 111 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "join.orphans = 8 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Low confidence on BA000.IDCHKSTA"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "held ets_idv_sample_file: 86 vs 86 expected; rejected ets_idv_sample_file: 8 vs 8 expected"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S11",
@@ -11953,7 +12171,28 @@ window.REPORT_DATA = {
    },
    "steps": [
     "type_risk"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "1 step(s), 120 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "validity.type = 96 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Type conversion on BC001.ADRBLDNBR"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BC001.ADRBLDNBR: 868 of 868 accounted; transformed occurs; nullified occurs"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S12",
@@ -11977,7 +12216,28 @@ window.REPORT_DATA = {
    },
    "steps": [
     "value_set_gap"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "1 step(s), 20 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "refdata.symmetric_diff = 1 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "no target field (n/a)"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "nullified demo_region_code_map: 1 vs 1 expected"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S13",
@@ -12007,7 +12267,28 @@ window.REPORT_DATA = {
     "outcome": "n/a",
     "expect": "n/a"
    },
-   "steps": []
+   "steps": [],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "existing data (no injection)"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "mapping.unmapped = 4 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Unmapped on BA001.DNPFACIND, BA001.DNPINTIND, BA001.NOTFAXIND, BA001.NOTSMSMKT"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.DNPFACIND: 988 of 988 accounted, all unmapped; BA001.DNPINTIND: 988 of 988 accounted, all unmapped; BA001.NOTFAXIND: 988 of 988 accounted, all unmapped; BA001.NOTSMSMKT: 988 of 988 accounted, all unmapped"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S14",
@@ -12027,9 +12308,35 @@ window.REPORT_DATA = {
    "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
    "reconcile": {
     "outcome": "control",
-    "expect": "accounted"
+    "expect": "accounted",
+    "controls": [
+     "§11 customer attributed savings = account savings balance",
+     "§11 relationship attributed balance = account balance",
+     "naive sum over holder rows over-counts (H1 / H4 control, must not be used)"
+    ]
    },
-   "steps": []
+   "steps": [],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "existing data (no injection)"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "hypothesis.joint_double_count = 1,556,101.28 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "no target field (n/a)"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "control '§11 customer attributed savings = account savings balance' pass; control '§11 relationship attributed balance = account balance' pass; control 'naive sum over holder rows over-counts (H1 / H4 control, must not be used)' pass"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S15",
@@ -12049,9 +12356,33 @@ window.REPORT_DATA = {
    "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
    "reconcile": {
     "outcome": "control",
-    "expect": "accounted"
+    "expect": "accounted",
+    "controls": [
+     "H2 fixture outcomes"
+    ]
    },
-   "steps": []
+   "steps": [],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "existing data (no injection)"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "hypothesis.h2_fixture = 2 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "no target field (n/a)"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "control 'H2 fixture outcomes' pass"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S16",
@@ -12083,7 +12414,28 @@ window.REPORT_DATA = {
     "exact_repeat_rows",
     "exact_repeat_rows",
     "exact_repeat_rows"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "3 step(s), 1,597 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "grain.exact_repeat_rows = 435 vs 435 injected"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Candidate / key review on BA000.CUSNBR, BA001.PARTY_ID"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "collapsed baseline_ba000: 435 vs 435 expected; collapsed baseline_ba001: 947 vs 947 expected; collapsed baseline_bc001: 215 vs 215 expected"
+     }
+    },
+    "verified": true
+   }
   },
   {
    "scenario": "S17",
@@ -12115,7 +12467,28 @@ window.REPORT_DATA = {
     "code_variants",
     "invalid_pattern",
     "null_vs_blank"
-   ]
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "3 step(s), 120 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "crosswalk.unmapped = 72 (min 1)"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Code / type mapping on BC001.COUISOCDE, BC001.OUTCDE"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BC001.COUISOCDE: 868 of 868 accounted; BC001.OUTCDE: 868 of 868 accounted; transformed occurs"
+     }
+    },
+    "verified": true
+   }
   }
  ],
  "mapping": {
@@ -14140,6 +14513,13 @@ window.REPORT_DATA = {
   "Scenario tested · source open": "Proven on the segmentation scenario; source has no field to test it on",
   "Fixture tested": "Proven on a controlled fixture only",
   "Observed risk": "Seen in the profiled source"
+ },
+ "verify": {
+  "scenarios": 17,
+  "verified": 17,
+  "detected": 17,
+  "detection_rate_injected": 100.0,
+  "injected_scenarios": 14
  },
  "reconcile": {
   "summary": {

@@ -57,7 +57,7 @@ class FullRun(unittest.TestCase):
         self.assertEqual(cols, ["target_table", "source_table", "reason", "action", "rows"]); con.close()
 
     def test_export_sections_and_suppression(self):
-        self.assertEqual(set(self.rep), {"meta", "setup", "run", "readout", "profile", "findings", "mapping", "segmentation", "hypotheses", "status_labels", "reconcile", "scenarios"})
+        self.assertEqual(set(self.rep), {"meta", "setup", "run", "readout", "profile", "findings", "mapping", "segmentation", "hypotheses", "status_labels", "reconcile", "scenarios", "verify"})
         self.assertEqual(self.rep["run"]["stage"], "reconciled")
         cross = self.rep["segmentation"]["cross_dimension"]
         self.assertEqual(len(self.rep["segmentation"]["combinations"]), 8)

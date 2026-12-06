@@ -275,6 +275,26 @@ Every planted record must land in exactly one bucket. Row level: `source rows = 
 - **Detection rate:** "the profiler found 14/14 planted issues" becomes a demo talking point and a regression test.
 - **Demo script:** `demo_script.md` is rendered from the scenario files in `demo.order`, with the insight text filled from the run. It never drifts.
 
+### 3.4b Verify (as built, phase 9b)
+`smig/verify.py` is the only reader of the manifest next to the pipeline outputs. It checks four stages per scenario:
+1. **Injected:** the manifest holds the scenario's steps, or the scenario uses existing data.
+2. **Detected:** the signal is raised and meets `profile.expect`.
+3. **Mapped:** every target carries the expected category, as its category or as an evidence flag.
+4. **Reconciled**, according to `reconcile.expect`:
+   - `equals_planted`:
+     - collapsed rows equal the exact repeats injected;
+     - held rows equal every distinct row of the conflicted keys;
+     - rejected rows equal the orphans injected;
+     - nullified labels equal the reference gap.
+   - `accounted`:
+     - field outcomes add up to the target rows, and every NULL has an exception;
+     - each listed outcome occurs;
+     - `loaded` needs the table's row identity control;
+     - `control` needs the controls named in `reconcile.controls`.
+   - `n/a`: every target value is unmapped.
+
+Row buckets are per table, so scenarios that plant the same defect in one table are compared on the table total.
+
 ### 3.5 UI and skills
 - **UI:**
   - Readout: a **Decision asks** panel (one card per scenario: insight, owner, ask, status).

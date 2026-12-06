@@ -176,8 +176,10 @@ async function run(mode, width, base, scan, canaries) {
   await p.click('#gear'); await p.check('#pp-pres'); await p.keyboard.press('Escape');
   check(`${tag} presenter mode adds Scenario coverage`, !!(await p.$('#tabs a[data-tab=scenarios]')));
   await p.click('#tabs a[data-tab=scenarios]'); await p.waitForSelector('#tab-scenarios table');
-  const scen = await p.$$eval('#tab-scenarios tbody tr', r => r.length);
+  const scen = await p.$$eval('#tab-scenarios .card tbody tr', r => r.length);
   check(`${tag} scenario coverage lists every scenario`, scen === 17, String(scen));
+  const ver = await p.$$eval('#tab-scenarios .card tbody td[data-l=Verified]', c => c.map(x => x.textContent.startsWith('verified')));
+  check(`${tag} every scenario verified: injected, detected, mapped, reconciled`, ver.length === 17 && ver.every(Boolean), `${ver.filter(Boolean).length}/17`);
   await sweep('scenarios');
   await go('readout');
   check(`${tag} presenter mode shows scenario ids on findings`, (await p.$$('#tab-readout .sid')).length > 0);
