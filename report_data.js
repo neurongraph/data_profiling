@@ -286,7 +286,15 @@ window.REPORT_DATA = {
      "category": "Candidate / key review"
     },
     "ui": "profile/personalcustdetails",
-    "planted_steps": 1
+    "planted_steps": 1,
+    "business_question": "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key? (H5)",
+    "reconcile": {
+     "outcome": "collapsed",
+     "expect": "equals_planted"
+    },
+    "steps": [
+     "exact_repeat_rows"
+    ]
    },
    {
     "scenario": "S02",
@@ -307,7 +315,15 @@ window.REPORT_DATA = {
      "category": "Candidate / key review"
     },
     "ui": "profile/personalcustdetails",
-    "planted_steps": 1
+    "planted_steps": 1,
+    "business_question": "When a party key repeats, do the repeated rows agree on business attributes?",
+    "reconcile": {
+     "outcome": "held",
+     "expect": "equals_planted"
+    },
+    "steps": [
+     "conflicting_version"
+    ]
    },
    {
     "scenario": "S03",
@@ -328,7 +344,19 @@ window.REPORT_DATA = {
      "category": "Candidate / key review"
     },
     "ui": "profile/paf_address_cleansed",
-    "planted_steps": 2
+    "planted_steps": 2,
+    "business_question": "Are repeated address rows separate versions or duplicate loads? (H6)",
+    "reconcile": {
+     "outcome": [
+      "collapsed",
+      "held"
+     ],
+     "expect": "equals_planted"
+    },
+    "steps": [
+     "multi_version_no_effective_date",
+     "exact_repeat_rows"
+    ]
    },
    {
     "scenario": "S04",
@@ -349,7 +377,19 @@ window.REPORT_DATA = {
      "category": "Type conversion"
     },
     "ui": "mapping/BA001.DTEBIR",
-    "planted_steps": 2
+    "planted_steps": 2,
+    "business_question": "Can date_of_birth be converted to the 8-digit numeric DTEBIR without losing records?",
+    "reconcile": {
+     "outcome": [
+      "transformed",
+      "nullified"
+     ],
+     "expect": "accounted"
+    },
+    "steps": [
+     "null_vs_blank",
+     "mixed_date_formats"
+    ]
    },
    {
     "scenario": "S05",
@@ -370,7 +410,22 @@ window.REPORT_DATA = {
      "category": "Semantic candidate"
     },
     "ui": "mapping/BA001.NINNBR",
-    "planted_steps": 5
+    "planted_steps": 5,
+    "business_question": "How many NIN values pass the UK screening pattern, and why do the rest fail?",
+    "reconcile": {
+     "outcome": [
+      "transformed",
+      "nullified"
+     ],
+     "expect": "accounted"
+    },
+    "steps": [
+     "null_vs_blank",
+     "invalid_pattern",
+     "masked_values",
+     "invalid_pattern",
+     "invalid_pattern"
+    ]
    },
    {
     "scenario": "S06",
@@ -392,7 +447,21 @@ window.REPORT_DATA = {
      "category": "Code / type mapping"
     },
     "ui": "mapping/BA001.SEX",
-    "planted_steps": 4
+    "planted_steps": 4,
+    "business_question": "Do gender and marital_status values all have an agreed SEX / MRTSTA code?",
+    "reconcile": {
+     "outcome": [
+      "transformed",
+      "nullified"
+     ],
+     "expect": "accounted"
+    },
+    "steps": [
+     "null_vs_blank",
+     "code_variants",
+     "null_vs_blank",
+     "code_variants"
+    ]
    },
    {
     "scenario": "S07",
@@ -413,7 +482,16 @@ window.REPORT_DATA = {
      "category": "Key role decision"
     },
     "ui": "profile/prep_cust_details",
-    "planted_steps": 2
+    "planted_steps": 2,
+    "business_question": "Which prep_cust_details key should link to BA001.PARTY_ID: ets_party_id or cdm_party_id?",
+    "reconcile": {
+     "outcome": "loaded",
+     "expect": "accounted"
+    },
+    "steps": [
+     "missing_key",
+     "key_collision"
+    ]
    },
    {
     "scenario": "S08",
@@ -435,7 +513,16 @@ window.REPORT_DATA = {
      "category": "Layer / code review"
     },
     "ui": "mapping/BA001.COUBIRISO",
-    "planted_steps": 2
+    "planted_steps": 2,
+    "business_question": "Should COUBIRISO and COUNAT1 come from the ETS input or the CDM-normalised layer?",
+    "reconcile": {
+     "outcome": "transformed",
+     "expect": "accounted"
+    },
+    "steps": [
+     "layer_divergence",
+     "layer_divergence"
+    ]
    },
    {
     "scenario": "S09",
@@ -457,7 +544,18 @@ window.REPORT_DATA = {
      "category": "Semantic candidate"
     },
     "ui": "profile/personalcustdetails",
-    "planted_steps": 4
+    "planted_steps": 4,
+    "business_question": "Are missing values NULL or empty strings, and does the target need them kept apart?",
+    "reconcile": {
+     "outcome": "loaded",
+     "expect": "accounted"
+    },
+    "steps": [
+     "null_vs_blank",
+     "null_vs_blank",
+     "null_vs_blank",
+     "null_vs_blank"
+    ]
    },
    {
     "scenario": "S10",
@@ -478,7 +576,20 @@ window.REPORT_DATA = {
      "category": "Low confidence"
     },
     "ui": "mapping/BA000.IDCHKSTA",
-    "planted_steps": 3
+    "planted_steps": 3,
+    "business_question": "Can ets_idv_sample_file.decision populate BA000.IDCHKSTA?",
+    "reconcile": {
+     "outcome": [
+      "held",
+      "rejected"
+     ],
+     "expect": "equals_planted"
+    },
+    "steps": [
+     "null_vs_blank",
+     "conflicting_version",
+     "orphan_keys"
+    ]
    },
    {
     "scenario": "S11",
@@ -499,7 +610,18 @@ window.REPORT_DATA = {
      "category": "Type conversion"
     },
     "ui": "mapping/BC001.ADRBLDNBR",
-    "planted_steps": 1
+    "planted_steps": 1,
+    "business_question": "Can m-ad-house-no be cast to the numeric ADRBLDNBR without losing meaning?",
+    "reconcile": {
+     "outcome": [
+      "transformed",
+      "nullified"
+     ],
+     "expect": "accounted"
+    },
+    "steps": [
+     "type_risk"
+    ]
    },
    {
     "scenario": "S12",
@@ -515,7 +637,15 @@ window.REPORT_DATA = {
     "owner": "Reference data owner",
     "mapping": {},
     "ui": "mapping/refdata",
-    "planted_steps": 1
+    "planted_steps": 1,
+    "business_question": "Do source region labels and target region codes describe the same value set?",
+    "reconcile": {
+     "outcome": "nullified",
+     "expect": "equals_planted"
+    },
+    "steps": [
+     "value_set_gap"
+    ]
    },
    {
     "scenario": "S13",
@@ -539,7 +669,13 @@ window.REPORT_DATA = {
      "category": "Unmapped"
     },
     "ui": "mapping/unmapped",
-    "planted_steps": 0
+    "planted_steps": 0,
+    "business_question": "Is there a source for the BA001 consent and contact-preference indicators?",
+    "reconcile": {
+     "outcome": "n/a",
+     "expect": "n/a"
+    },
+    "steps": []
    },
    {
     "scenario": "S14",
@@ -555,7 +691,13 @@ window.REPORT_DATA = {
     "owner": "Finance + data owner",
     "mapping": {},
     "ui": "hypotheses/H1",
-    "planted_steps": 0
+    "planted_steps": 0,
+    "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
+    "reconcile": {
+     "outcome": "control",
+     "expect": "accounted"
+    },
+    "steps": []
    },
    {
     "scenario": "S15",
@@ -571,7 +713,13 @@ window.REPORT_DATA = {
     "owner": "Product owner",
     "mapping": {},
     "ui": "hypotheses/H2",
-    "planted_steps": 0
+    "planted_steps": 0,
+    "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
+    "reconcile": {
+     "outcome": "control",
+     "expect": "accounted"
+    },
+    "steps": []
    },
    {
     "scenario": "S16",
@@ -593,7 +741,17 @@ window.REPORT_DATA = {
      "category": "Candidate / key review"
     },
     "ui": "profile/baseline_ba001",
-    "planted_steps": 3
+    "planted_steps": 3,
+    "business_question": "Can the CIS baseline snapshots be used as a parallel-run control, or do repeated rows inflate the counts? (runbook §10)",
+    "reconcile": {
+     "outcome": "collapsed",
+     "expect": "equals_planted"
+    },
+    "steps": [
+     "exact_repeat_rows",
+     "exact_repeat_rows",
+     "exact_repeat_rows"
+    ]
    },
    {
     "scenario": "S17",
@@ -615,7 +773,17 @@ window.REPORT_DATA = {
      "category": "Code / type mapping"
     },
     "ui": "profile/paf_address_cleansed",
-    "planted_steps": 3
+    "planted_steps": 3,
+    "business_question": "Do the address country and postcode values need standardising before they load to BC001?",
+    "reconcile": {
+     "outcome": "transformed",
+     "expect": "accounted"
+    },
+    "steps": [
+     "code_variants",
+     "invalid_pattern",
+     "null_vs_blank"
+    ]
    }
   ]
  },
@@ -13726,7 +13894,15 @@ window.REPORT_DATA = {
     "category": "Candidate / key review"
    },
    "ui": "profile/personalcustdetails",
-   "planted_steps": 1
+   "planted_steps": 1,
+   "business_question": "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key? (H5)",
+   "reconcile": {
+    "outcome": "collapsed",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "exact_repeat_rows"
+   ]
   },
   {
    "scenario": "S02",
@@ -13747,7 +13923,15 @@ window.REPORT_DATA = {
     "category": "Candidate / key review"
    },
    "ui": "profile/personalcustdetails",
-   "planted_steps": 1
+   "planted_steps": 1,
+   "business_question": "When a party key repeats, do the repeated rows agree on business attributes?",
+   "reconcile": {
+    "outcome": "held",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "conflicting_version"
+   ]
   },
   {
    "scenario": "S03",
@@ -13768,7 +13952,19 @@ window.REPORT_DATA = {
     "category": "Candidate / key review"
    },
    "ui": "profile/paf_address_cleansed",
-   "planted_steps": 2
+   "planted_steps": 2,
+   "business_question": "Are repeated address rows separate versions or duplicate loads? (H6)",
+   "reconcile": {
+    "outcome": [
+     "collapsed",
+     "held"
+    ],
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "multi_version_no_effective_date",
+    "exact_repeat_rows"
+   ]
   },
   {
    "scenario": "S04",
@@ -13789,7 +13985,19 @@ window.REPORT_DATA = {
     "category": "Type conversion"
    },
    "ui": "mapping/BA001.DTEBIR",
-   "planted_steps": 2
+   "planted_steps": 2,
+   "business_question": "Can date_of_birth be converted to the 8-digit numeric DTEBIR without losing records?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "mixed_date_formats"
+   ]
   },
   {
    "scenario": "S05",
@@ -13810,7 +14018,22 @@ window.REPORT_DATA = {
     "category": "Semantic candidate"
    },
    "ui": "mapping/BA001.NINNBR",
-   "planted_steps": 5
+   "planted_steps": 5,
+   "business_question": "How many NIN values pass the UK screening pattern, and why do the rest fail?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "invalid_pattern",
+    "masked_values",
+    "invalid_pattern",
+    "invalid_pattern"
+   ]
   },
   {
    "scenario": "S06",
@@ -13832,7 +14055,21 @@ window.REPORT_DATA = {
     "category": "Code / type mapping"
    },
    "ui": "mapping/BA001.SEX",
-   "planted_steps": 4
+   "planted_steps": 4,
+   "business_question": "Do gender and marital_status values all have an agreed SEX / MRTSTA code?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "code_variants",
+    "null_vs_blank",
+    "code_variants"
+   ]
   },
   {
    "scenario": "S07",
@@ -13853,7 +14090,16 @@ window.REPORT_DATA = {
     "category": "Key role decision"
    },
    "ui": "profile/prep_cust_details",
-   "planted_steps": 2
+   "planted_steps": 2,
+   "business_question": "Which prep_cust_details key should link to BA001.PARTY_ID: ets_party_id or cdm_party_id?",
+   "reconcile": {
+    "outcome": "loaded",
+    "expect": "accounted"
+   },
+   "steps": [
+    "missing_key",
+    "key_collision"
+   ]
   },
   {
    "scenario": "S08",
@@ -13875,7 +14121,16 @@ window.REPORT_DATA = {
     "category": "Layer / code review"
    },
    "ui": "mapping/BA001.COUBIRISO",
-   "planted_steps": 2
+   "planted_steps": 2,
+   "business_question": "Should COUBIRISO and COUNAT1 come from the ETS input or the CDM-normalised layer?",
+   "reconcile": {
+    "outcome": "transformed",
+    "expect": "accounted"
+   },
+   "steps": [
+    "layer_divergence",
+    "layer_divergence"
+   ]
   },
   {
    "scenario": "S09",
@@ -13897,7 +14152,18 @@ window.REPORT_DATA = {
     "category": "Semantic candidate"
    },
    "ui": "profile/personalcustdetails",
-   "planted_steps": 4
+   "planted_steps": 4,
+   "business_question": "Are missing values NULL or empty strings, and does the target need them kept apart?",
+   "reconcile": {
+    "outcome": "loaded",
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "null_vs_blank",
+    "null_vs_blank",
+    "null_vs_blank"
+   ]
   },
   {
    "scenario": "S10",
@@ -13918,7 +14184,20 @@ window.REPORT_DATA = {
     "category": "Low confidence"
    },
    "ui": "mapping/BA000.IDCHKSTA",
-   "planted_steps": 3
+   "planted_steps": 3,
+   "business_question": "Can ets_idv_sample_file.decision populate BA000.IDCHKSTA?",
+   "reconcile": {
+    "outcome": [
+     "held",
+     "rejected"
+    ],
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "conflicting_version",
+    "orphan_keys"
+   ]
   },
   {
    "scenario": "S11",
@@ -13939,7 +14218,18 @@ window.REPORT_DATA = {
     "category": "Type conversion"
    },
    "ui": "mapping/BC001.ADRBLDNBR",
-   "planted_steps": 1
+   "planted_steps": 1,
+   "business_question": "Can m-ad-house-no be cast to the numeric ADRBLDNBR without losing meaning?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "type_risk"
+   ]
   },
   {
    "scenario": "S12",
@@ -13955,7 +14245,15 @@ window.REPORT_DATA = {
    "owner": "Reference data owner",
    "mapping": {},
    "ui": "mapping/refdata",
-   "planted_steps": 1
+   "planted_steps": 1,
+   "business_question": "Do source region labels and target region codes describe the same value set?",
+   "reconcile": {
+    "outcome": "nullified",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "value_set_gap"
+   ]
   },
   {
    "scenario": "S13",
@@ -13979,7 +14277,13 @@ window.REPORT_DATA = {
     "category": "Unmapped"
    },
    "ui": "mapping/unmapped",
-   "planted_steps": 0
+   "planted_steps": 0,
+   "business_question": "Is there a source for the BA001 consent and contact-preference indicators?",
+   "reconcile": {
+    "outcome": "n/a",
+    "expect": "n/a"
+   },
+   "steps": []
   },
   {
    "scenario": "S14",
@@ -13995,7 +14299,13 @@ window.REPORT_DATA = {
    "owner": "Finance + data owner",
    "mapping": {},
    "ui": "hypotheses/H1",
-   "planted_steps": 0
+   "planted_steps": 0,
+   "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
+   "reconcile": {
+    "outcome": "control",
+    "expect": "accounted"
+   },
+   "steps": []
   },
   {
    "scenario": "S15",
@@ -14011,7 +14321,13 @@ window.REPORT_DATA = {
    "owner": "Product owner",
    "mapping": {},
    "ui": "hypotheses/H2",
-   "planted_steps": 0
+   "planted_steps": 0,
+   "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
+   "reconcile": {
+    "outcome": "control",
+    "expect": "accounted"
+   },
+   "steps": []
   },
   {
    "scenario": "S16",
@@ -14033,7 +14349,17 @@ window.REPORT_DATA = {
     "category": "Candidate / key review"
    },
    "ui": "profile/baseline_ba001",
-   "planted_steps": 3
+   "planted_steps": 3,
+   "business_question": "Can the CIS baseline snapshots be used as a parallel-run control, or do repeated rows inflate the counts? (runbook §10)",
+   "reconcile": {
+    "outcome": "collapsed",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "exact_repeat_rows",
+    "exact_repeat_rows",
+    "exact_repeat_rows"
+   ]
   },
   {
    "scenario": "S17",
@@ -14055,7 +14381,17 @@ window.REPORT_DATA = {
     "category": "Code / type mapping"
    },
    "ui": "profile/paf_address_cleansed",
-   "planted_steps": 3
+   "planted_steps": 3,
+   "business_question": "Do the address country and postcode values need standardising before they load to BC001?",
+   "reconcile": {
+    "outcome": "transformed",
+    "expect": "accounted"
+   },
+   "steps": [
+    "code_variants",
+    "invalid_pattern",
+    "null_vs_blank"
+   ]
   }
  ]
 };

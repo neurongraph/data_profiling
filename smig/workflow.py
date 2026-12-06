@@ -375,9 +375,12 @@ def build_report(con):
     summary = [{"customer_category_code": r[0], "age_band": r[1], "customer_count": r[2], "suppressed": bool(r[3])}
                for r in q(f"SELECT customer_category_code, age_band, customer_count, suppressed FROM {BDP}.customer_segment_summary ORDER BY 1, 2")]
     decided = Counter(d["decision"] for d in valid.values())
-    scen = sc.load(); manifest_steps = Counter(m["scenario"] for m in jload("scenario_manifest.json")["steps"])
+    scen = sc.load(); by_id = {x["id"]: x for x in scen}; manifest_steps = Counter(m["scenario"] for m in jload("scenario_manifest.json")["steps"])
     sig_rows = [{k: s[k] for k in ("scenario", "order", "title", "persona", "status_label", "signal", "signal_value", "detected", "insight",
-                                   "decision_ask", "owner", "mapping", "ui")} | {"planted_steps": manifest_steps.get(s["scenario"], 0)}
+                                   "decision_ask", "owner", "mapping", "ui")}
+                | {"planted_steps": manifest_steps.get(s["scenario"], 0), "business_question": by_id[s["scenario"]]["business_question"],
+                   "reconcile": by_id[s["scenario"]].get("reconcile", {}),
+                   "steps": [st["inject"] for st in by_id[s["scenario"]]["data"].get("steps", [])]}
                 for s in sigs["signals"]]
     findings = [c for c in chks["checks"] if c["status"] != "pass"]
     kpis = {"parties": prof["tables"]["personalcustdetails"]["grain"]["distinct_keys"], "source_tables": 4, "baseline_tables": 3,

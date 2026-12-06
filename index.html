@@ -3,582 +3,406 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Savings Migration · Data Profiling & Source-to-Target Mapping Demo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<title>Savings Migration Profiling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;600&display=swap">
 <style>
-/* IBM Carbon design tokens (Gray 10 theme): https://carbondesignsystem.com */
-:root{--bg:#f4f4f4;--card:#ffffff;--ink:#161616;--mute:#525252;--line:#e0e0e0;--strong:#8d8d8d;--acc:#0f62fe;--acc2:#edf5ff;--good:#198038;--goodbg:#defbe6;--warn:#8e6a00;--warnbg:#fcf4d6;--bad:#da1e28;--badbg:#fff1f1;--info:#0043ce;--infobg:#d0e2ff;--hover:#e8e8e8;
---s1:.5rem;--s2:1rem;--s3:1.5rem;--s4:2rem}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/18px 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;letter-spacing:.16px}
-header{background:#161616;color:#f4f4f4;padding:0;border-bottom:1px solid #393939}
-.hd-in{max-width:1584px;margin:0 auto;padding:var(--s3) var(--s3) var(--s2)}
-header h1{margin:0;font-size:28px;line-height:36px;font-weight:300;letter-spacing:0}
-header p{margin:var(--s1) 0 0;color:#c6c6c6;font-size:14px;line-height:20px;max-width:900px}
-.badge-demo{display:inline-block;background:#393939;color:#f4f4f4;border-radius:24px;padding:2px 8px;font-size:12px;line-height:16px;margin-left:var(--s1);vertical-align:middle;font-weight:400}
-nav{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:0 var(--s3);flex-wrap:wrap}
-nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:0 var(--s2);height:48px;font:400 14px 'IBM Plex Sans',sans-serif;letter-spacing:.16px;cursor:pointer}
-nav button:hover{color:var(--ink);background:var(--hover)}
-nav button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
-nav button:focus-visible,.btn:focus-visible,.chip:focus-visible,tr.row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-nav button span{display:inline-block;color:var(--mute);margin-right:var(--s1);font-family:'IBM Plex Mono',monospace;font-size:12px}
-main{padding:var(--s3);max-width:1584px;margin:0 auto}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;background:var(--line);margin-bottom:var(--s3);border:1px solid var(--line)}
-.kpi{background:var(--card);padding:var(--s2)}
-.kpi b{display:block;font-size:32px;line-height:40px;font-weight:300;letter-spacing:0}
-.kpi small{color:var(--mute);font-size:12px;line-height:16px;letter-spacing:.32px}
-.card{background:var(--card);padding:var(--s2) var(--s3) var(--s3);margin-bottom:var(--s2)}
-.card h2{margin:0 0 var(--s1);font-size:20px;line-height:28px;font-weight:400;letter-spacing:0}
-.card h3{margin:var(--s3) 0 var(--s1);font-size:12px;line-height:16px;font-weight:600;color:var(--mute);letter-spacing:.32px;text-transform:uppercase}
-.sub{color:var(--mute);margin:0 0 var(--s2);font-size:14px;line-height:20px;max-width:900px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s2);margin-bottom:var(--s2)}
-.step{background:var(--card);padding:var(--s2);border-top:3px solid var(--acc)}
-.step b{display:block;margin-bottom:var(--s1);font-weight:600}.step span{color:var(--mute);font-size:14px;line-height:20px}
-table{border-collapse:collapse;width:100%}
-th{font-size:14px;font-weight:600;text-align:left;color:var(--ink);padding:0 var(--s2);height:40px;background:#e0e0e0;white-space:nowrap;position:sticky;top:0;border-bottom:1px solid var(--strong)}
-td{padding:var(--s1) var(--s2);border-bottom:1px solid var(--line);vertical-align:top;background:#fff}
-tr.row{cursor:pointer}tr.row:hover td{background:var(--hover)}
-tr.sel td{background:#e0e0e0!important}tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
-.mono,code{font-family:'IBM Plex Mono',Menlo,monospace;font-size:12px;line-height:16px;letter-spacing:0}
-.tabs{display:flex;gap:0;margin-bottom:var(--s2);flex-wrap:wrap;align-items:center}
-.chip{border:0;border-right:1px solid var(--strong);background:#e0e0e0;padding:0 var(--s2);height:40px;cursor:pointer;font:400 14px 'IBM Plex Sans',sans-serif;color:var(--ink)}
-.chip:hover{background:#d1d1d1}.chip.on{background:#393939;color:#fff}
-.tag{display:inline-block;border-radius:24px;padding:2px 8px;font-size:12px;line-height:16px;font-weight:400;white-space:nowrap;letter-spacing:.32px}
-.t-good{background:var(--goodbg);color:#0e6027}.t-warn{background:var(--warnbg);color:#684e00}.t-bad{background:#ffd7d9;color:#a2191f}.t-info{background:var(--infobg);color:var(--info)}.t-mute{background:#e0e0e0;color:#161616}
-.bar{display:inline-block;width:72px;height:4px;background:#e0e0e0;vertical-align:middle;overflow:hidden;margin-right:var(--s1)}
-.bar i{display:block;height:100%;background:var(--acc)}
-.bar.g i{background:#24a148}.bar.w i{background:#f1c21b}.bar.r i{background:#da1e28}
-.hb{display:flex;align-items:center;gap:var(--s1);margin:6px 0}
-.hb .lbl{width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'IBM Plex Mono',monospace;font-size:12px}
-.hb .tr{flex:1;height:8px;background:#e0e0e0;min-width:60px}.hb .tr i{display:block;height:100%;background:var(--acc)}
-.hb .n{width:92px;text-align:right;color:var(--mute);font-size:12px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
-@media(max-width:900px){.grid2{grid-template-columns:1fr}main{padding:var(--s2)}}
-.btn{border:1px solid transparent;background:#e0e0e0;padding:0 var(--s2);height:32px;font:400 14px 'IBM Plex Sans',sans-serif;cursor:pointer;color:var(--ink);border-radius:0}
-.btn:hover{background:#d1d1d1}.btn.pri{background:var(--acc);color:#fff;height:40px}.btn.pri:hover{background:#0050e6}
-.btn.ok{background:#fff;border-color:var(--strong)}.btn.no{background:#fff;border-color:var(--strong)}
-.btn.ok.on{background:#198038;border-color:#198038;color:#fff}.btn.no.on{background:#da1e28;border-color:#da1e28;color:#fff}
-pre{background:#262626;color:#f4f4f4;padding:var(--s2);overflow:auto;margin:var(--s1) 0;font:12px/18px 'IBM Plex Mono',monospace}
-.scroll{overflow:auto;max-height:560px;border:1px solid var(--line)}
-.detail td{background:#f4f4f4;padding:var(--s3)}
-.arrow{color:var(--acc);font-weight:600}
-.issue{border-left:4px solid var(--strong)}
-.issue.critical{border-color:#da1e28}.issue.high{border-color:#ff832b}.issue.medium{border-color:#0f62fe}.issue.info{border-color:#a8a8a8}
-.issue .hd{display:flex;gap:var(--s2);align-items:baseline;flex-wrap:wrap}
-.issue .cnt{font-size:32px;line-height:40px;font-weight:300}
-.note{font-size:12px;line-height:16px;color:var(--mute);letter-spacing:.32px}
-.fl{display:flex;gap:var(--s1);flex-wrap:wrap}
-textarea{width:100%;height:160px;font:12px 'IBM Plex Mono',monospace;border:0;border-bottom:1px solid var(--strong);background:#f4f4f4;padding:var(--s1)}
+/* VOICE work: a migration readout for leads and data stewards
+   IDEA an IBM Carbon product screen (UI shell, tabs, data tables, tags) for a steward-gated migration
+   PICTURE "where every source row went": one stacked bar per source table, loaded / collapsed / held / rejected
+   COLOUR Carbon g10 by day, g100 by night; blue 60 leads, purple, yellow and red mark the row buckets
+   TYPE IBM Plex Sans (300 for figures) + IBM Plex Mono for codes and SQL
+   LAYOUT laptop: finding title + KPI row, then the bucket chart beside the decision asks; phone: title, chart, KPIs, asks */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f4,#161616);--layer:light-dark(#ffffff,#262626);--layer2:light-dark(#e8e8e8,#393939);--ink:light-dark(#161616,#f4f4f4);
+--mute:light-dark(#525252,#c6c6c6);--line:light-dark(#e0e0e0,#393939);--strong:light-dark(#8d8d8d,#6f6f6f);--acc:light-dark(#0f62fe,#78a9ff);
+--accbg:light-dark(#edf5ff,#001d6c);--good:light-dark(#198038,#42be65);--goodbg:light-dark(#defbe6,#044317);--warn:light-dark(#8e6a00,#f1c21b);
+--warnbg:light-dark(#fcf4d6,#3d3200);--bad:light-dark(#da1e28,#fa4d56);--badbg:light-dark(#fff1f1,#520408);--purple:light-dark(#8a3ffc,#be95ff);
+--yellow:#f1c21b;--shell:#161616;--shellink:#f4f4f4;
+--t-blue:light-dark(#d0e2ff,#0043ce);--t-blue-i:light-dark(#0043ce,#d0e2ff);--t-purple:light-dark(#e8daff,#6929c4);--t-purple-i:light-dark(#6929c4,#e8daff);
+--t-magenta:light-dark(#ffd6e8,#9f1853);--t-magenta-i:light-dark(#9f1853,#ffd6e8);--t-cyan:light-dark(#bae6ff,#00539a);--t-cyan-i:light-dark(#00539a,#bae6ff);
+--t-teal:light-dark(#9ef0f0,#005d5d);--t-teal-i:light-dark(#005d5d,#9ef0f0);--t-green:light-dark(#a7f0ba,#0e6027);--t-green-i:light-dark(#0e6027,#a7f0ba);
+--t-red:light-dark(#ffd7d9,#a2191f);--t-red-i:light-dark(#a2191f,#ffd7d9);--t-gray:light-dark(#e0e0e0,#525252);--t-gray-i:light-dark(#393939,#e0e0e0);
+--t-warm:light-dark(#fcf4d6,#684e00);--t-warm-i:light-dark(#684e00,#fcf4d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;letter-spacing:.16px;overflow-x:clip}
+code,pre,.mono{font-family:'IBM Plex Mono',Menlo,Consolas,monospace;font-size:13px}
+header{background:var(--shell);color:var(--shellink);border-bottom:1px solid #393939}
+.shell{display:flex;align-items:center;gap:12px;height:48px;padding:0 max(16px,2vw);font-size:14px}
+.shell b{font-weight:600}.shell span{color:#c6c6c6}.shell .prov{margin-left:auto;font-size:12px;color:#c6c6c6;white-space:nowrap}
+nav{background:var(--layer);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav .in{display:flex;padding:0 max(16px,2vw);width:max-content}
+nav a{display:block;padding:0 16px;line-height:46px;border-bottom:3px solid transparent;color:var(--mute);text-decoration:none;white-space:nowrap}
+nav a:hover{background:var(--layer2);color:var(--ink)}nav a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+main{padding:24px max(16px,2vw) 48px;max-width:1584px;margin:0 auto}
+section.tab{display:none}section.tab.on{display:block}
+h1{font-size:clamp(26px,3.2vw,40px);line-height:1.12;font-weight:300;letter-spacing:-.01em;margin:0 0 8px;max-width:30ch}
+h2{font-size:20px;line-height:1.3;font-weight:400;margin:0 0 4px}h3{font-size:16px;font-weight:600;margin:20px 0 8px}
+.lede{color:var(--mute);font-size:16px;margin:0 0 20px;max-width:75ch}
+.sub{color:var(--mute);margin:0 0 16px;max-width:80ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:24px}
+.kpi{background:var(--layer);padding:14px 16px}.kpi b{display:block;font-size:clamp(26px,2.6vw,34px);font-weight:300;line-height:1.15;white-space:nowrap}
+.kpi small{color:var(--mute);font-size:13px}.kpi.alert b{color:var(--bad)}.kpi.ok b{color:var(--good)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--layer);padding:16px 20px 20px;margin-bottom:16px}
+.card.flush{padding:0}.card.flush>.hd{padding:16px 20px 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;text-align:left;padding:10px 12px;background:var(--layer2);white-space:nowrap;border-bottom:1px solid var(--strong)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--layer2)}tr.open td{background:var(--accbg)}
+tr.detail>td{background:var(--bg);padding:16px 20px}
+.tag{display:inline-block;border-radius:24px;padding:2px 9px;font-size:12px;line-height:18px;white-space:nowrap;margin:1px 4px 1px 0;background:var(--t-gray);color:var(--t-gray-i)}
+.tag.blue{background:var(--t-blue);color:var(--t-blue-i)}.tag.purple{background:var(--t-purple);color:var(--t-purple-i)}
+.tag.magenta{background:var(--t-magenta);color:var(--t-magenta-i)}.tag.cyan{background:var(--t-cyan);color:var(--t-cyan-i)}
+.tag.teal{background:var(--t-teal);color:var(--t-teal-i)}.tag.green{background:var(--t-green);color:var(--t-green-i)}
+.tag.red{background:var(--t-red);color:var(--t-red-i)}.tag.warm{background:var(--t-warm);color:var(--t-warm-i)}
+.tag.flag{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1px var(--strong)}
+.st-pass{color:var(--good)}.st-fail{color:var(--bad)}.st-explained,.st-review,.st-note{color:var(--warn)}
+.flow{display:grid;gap:18px}
+.flow .row{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) auto;gap:12px;align-items:center}
+.flow .lbl{font-weight:600;overflow-wrap:anywhere}.flow .lbl small{display:block;font-weight:400;color:var(--mute)}
+.bar{display:flex;height:30px;background:var(--layer2)}
+.bar i{display:block;height:100%;position:relative}.bar i span{position:absolute;left:6px;top:5px;font-size:12px;font-style:normal;color:#fff;white-space:nowrap}
+.b-loaded{background:var(--acc)}.b-collapsed{background:var(--purple)}.b-held{background:var(--yellow)}.b-held span{color:#161616!important}.b-rejected{background:var(--bad)}
+.b-transformed{background:#009d9a}.b-nullified{background:var(--bad)}.b-unmapped{background:var(--strong)}.b-no_source_row{background:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:14px}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.mini{display:grid;grid-template-columns:minmax(90px,max-content) minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px}
+.mini .tr{height:14px;background:var(--layer2)}.mini .tr i{display:block;height:100%;background:var(--acc)}
+.ask{border-left:3px solid var(--acc);background:var(--layer);padding:12px 16px;margin-bottom:8px}
+.ask .t{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin-bottom:4px}.ask .t b{font-weight:600;margin-right:4px}
+.ask p{margin:4px 0}.ask .q{color:var(--mute)}.ask a{color:var(--acc);font-size:13px}
+.asks{max-height:620px;overflow-y:auto;padding-right:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+.ctl label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+select,input[type=search],input[type=text]{font:14px 'IBM Plex Sans',sans-serif;height:40px;padding:0 12px;background:var(--layer);color:var(--ink);border:0;border-bottom:1px solid var(--strong);min-width:150px}
+select:focus,input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+button{font:14px 'IBM Plex Sans',sans-serif;height:40px;padding:0 16px;border:0;cursor:pointer;background:var(--acc);color:#fff}
+button.ghost{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}button.sec{background:#393939;color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;flex-wrap:wrap}.seg button{background:var(--layer);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+pre{background:var(--layer);padding:12px;overflow-x:auto;margin:6px 0;white-space:pre}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:8px 0 12px}
+.kv div{background:var(--layer);padding:10px 12px}.kv b{display:block;font-size:22px;font-weight:300}.kv small{color:var(--mute);font-size:12px}
+.verdict{padding:10px 14px;background:var(--warnbg);color:var(--ink);border-left:3px solid var(--warn);margin:8px 0}
+.verdict.ok{background:var(--goodbg);border-color:var(--good)}
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}
+.note{font-size:13px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--acc);margin:8px 0}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.asks{max-height:none}}
+@media(max-width:600px){.shell .prov{display:none}table{font-size:13px}th,td{padding:6px 6px}.flow .row{grid-template-columns:minmax(0,1fr) auto}.flow .bar{grid-column:1/-1;grid-row:2}
+.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 8px;text-align:right}
+.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;font-weight:600}.stack td.n{white-space:normal}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
 </style>
 </head>
 <body>
-<header><div class="hd-in">
-  <h1>Savings Customer Migration · Profiling &amp; Source-to-Target Mapping <span class="badge-demo">DEMO · synthetic data</span></h1>
-  <p>Legacy core-banking savings extract → new savings platform. Profile the source, let the profile drive mapping suggestions, surface data-quality blockers, then reconcile a simulated load. No real customer data is used; all records are generated in your browser.</p></div></header>
-<nav id="nav" role="tablist"></nav>
-<main id="app"></main>
-
+<header><div class="shell"><b>Business Data Profiling</b><span>customer savings · VM-aligned source → CIS-aligned target</span><span class="prov" id="prov"></span></div></header>
+<nav aria-label="Report sections"><div class="in" id="tabs">
+<a href="#readout" data-tab="readout">Executive readout</a><a href="#profile" data-tab="profile">Classic DQ profile</a>
+<a href="#mapping" data-tab="mapping">Source → target lineage</a><a href="#segmentation" data-tab="segmentation">Segmentation</a>
+<a href="#hypotheses" data-tab="hypotheses">Hypotheses</a><a href="#reconcile" data-tab="reconcile">Load &amp; reconciliation</a><a href="#scenarios" data-tab="scenarios">Scenarios</a>
+</div></nav>
+<main>
+<div id="nodata" class="empty" hidden>report_data.js was not found. Run <code>python -m smig.workflow run-all --accept-all</code> next to this page.</div>
+<section class="tab" id="tab-readout"></section>
+<section class="tab" id="tab-profile"></section>
+<section class="tab" id="tab-mapping"></section>
+<section class="tab" id="tab-segmentation"></section>
+<section class="tab" id="tab-hypotheses"></section>
+<section class="tab" id="tab-reconcile"></section>
+<section class="tab" id="tab-scenarios"></section>
+</main>
+<script src="report_data.js"></script>
 <script>
-/* ============================ helpers ============================ */
-const $=(s,e=document)=>e.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pad=(n,l=2)=>String(n).padStart(l,'0');
-const fmt=n=>Number(n).toLocaleString('en-GB');
-const money=n=>Number(n).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
-const pct=(a,b,d=1)=>b?(100*a/b).toFixed(d)+'%':'–';
-const blank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
-function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const R=mulberry(20261206);
-const pick=a=>a[Math.floor(R()*a.length)];
-const chance=p=>R()<p;
-const int=(a,b)=>a+Math.floor(R()*(b-a+1));
-const wpick=a=>{let r=R(),s=0;for(const x of a){s+=x[1];if(r<s)return x}return a[a.length-1]};
-const iso=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
-const toD=s=>new Date(s+'T00:00:00Z');
-const addDays=(s,n)=>{const d=toD(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
-const daysBetween=(a,b)=>Math.round((toD(b)-toD(a))/864e5);
-const ymd=s=>s.replace(/-/g,'');
-const AS_OF='2026-11-30';
+{
+const D = window.REPORT_DATA;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => v === null || v === undefined ? 'n<10' : typeof v === 'number' ? v.toLocaleString('en-GB') : esc(v);
+const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
+const money = v => '£' + Number(v).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const CAT = {'Candidate / key review':'purple','Key role decision':'magenta','Type conversion':'cyan','Semantic candidate':'green','Code / type mapping':'teal',
+  'Layer / code review':'blue','Low confidence':'warm','Ambiguous':'red','Unmapped':'red','Open mapping':'gray'};
+const STATUS = {'Observed risk':'red','Scenario tested · source open':'blue','Fixture tested':'teal'};
+const tag = (t, cls) => `<span class="tag ${cls || CAT[t] || STATUS[t] || ''}">${esc(t)}</span>`;
+const st = s => `<span class="st-${esc(s)}">${esc(s)}</span>`;
+const BK = ['loaded','collapsed','held','rejected'];
+const bar = (parts, total, labels = true) => `<div class="bar" role="img" aria-label="${esc(parts.map(([k, n]) => k + ' ' + n).join(', '))}">` +
+  parts.filter(([, n]) => n > 0).map(([k, n]) => `<i class="b-${k}" style="width:${pct(n, total)}%" title="${esc(k)}: ${num(n)}">${labels && pct(n, total) > 9 ? `<span>${num(n)}</span>` : ''}</i>`).join('') + '</div>';
+const table = (heads, rows, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${heads.map(h => `<th class="${h.n ? 'n' : ''}">${esc(h.t ?? h)}</th>`).join('')}</tr></thead><tbody>${
+  rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(heads[i].t ?? heads[i])}" class="${heads[i].n ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const link = (ui, text) => `<a href="#${esc(ui)}">${esc(text)}</a>`;
+const state = {decisions: {}, mpFilter: {table: 'All', cat: '', q: ''}, cx: {combo: '', q: '', size: 25, page: 0}, open: null, pfTable: 'personalcustdetails'};
 
-function parseDate(s){
-  if(s==null||typeof s!=='string')return null; s=s.trim(); let x,y,m,d;
-  if((x=/^(\d{4})(\d{2})(\d{2})$/.exec(s))){y=+x[1];m=+x[2];d=+x[3];if(y<1900||y>2100)return null}
-  else if((x=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s))){d=+x[1];m=+x[2];y=+x[3]}
-  else if((x=/^(\d{2})(\d{2})(\d{2})$/.exec(s))){y=+x[1];m=+x[2];d=+x[3];y+=y>26?1900:2000}
-  else return null;
-  if(m<1||m>12||d<1||d>31)return null;
-  if(new Date(Date.UTC(y,m-1,d)).getUTCMonth()!==m-1)return null;
-  return iso(y,m,d);
-}
-const mask=(s,collapse)=>{let m=String(s).replace(/[A-Z]/g,'A').replace(/[a-z]/g,'a').replace(/[0-9]/g,'9');if(collapse)m=m.replace(/(.)\1+/g,'$1+');return m.length>28?m.slice(0,28)+'…':m};
+if (!D) { $('#nodata').hidden = false; }
+else {
+$('#prov').textContent = `${D.meta.provenance.data_status} · as of ${D.meta.provenance.as_of} · aggregate-only, n<${D.meta.suppress_below} suppressed`;
+for (const m of D.mapping.mappings) if (m.decision) state.decisions[m.target] = {decision: m.decision, comment: m.decision_comment || '', by: 'pipeline run', at: ''};
+const K = D.readout.kpis, R = D.reconcile;
 
-/* ============================ synthetic legacy data ============================ */
-const FM=['JAMES','OLIVER','WILLIAM','HENRY','GEORGE','THOMAS','ARTHUR','DANIEL','SAMUEL','RAJESH','MOHAMMED','LIAM','NOAH','OWEN','ETHAN','CALLUM','HUGO','ISAAC','FINLEY','ADAM'];
-const FF=['OLIVIA','AMELIA','ISLA','EMILY','POPPY','SOPHIE','GRACE','CHLOE','PRIYA','FATIMA','LUCY','ELLA','HANNAH','MAYA','ZARA','IMOGEN','HOLLY','NIAMH','AISHA','ROSE'];
-const LAST=['SMITH','JONES','TAYLOR','BROWN','WILLIAMS','WILSON','JOHNSON','DAVIES','PATEL','ROBINSON','WRIGHT','THOMPSON','EVANS','WALKER','WHITE','ROBERTS','GREEN','HALL','WOOD','JACKSON',"O'BRIEN",'KHAN','SINGH','CLARKE','HUGHES','EDWARDS','COLLINS','MORGAN','BELL','KELLY'];
-const DOMS=['example.com','mail.example','demo.example.org'];
-const L=()=>String.fromCharCode(65+int(0,25));
-const usedNatl=new Set();
-const natl=()=>{let s;do{s=L()+L()+pad(int(0,999999),6)+L()}while(usedNatl.has(s));usedNatl.add(s);return s};
-const titleCase=s=>s.toLowerCase().replace(/(^|[\s'-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
-
-const cust=[],accts=[],txns=[];
-const NC=1500;
-function fmtDob(d){const r=R(),[y,m,dd]=d.split('-');
-  if(r<.70)return ymd(d);if(r<.90)return `${dd}/${m}/${y}`;if(r<.96)return y.slice(2)+m+dd;if(r<.975)return null;if(r<.99)return '00000000';return '99991231'}
-function fmtName(l,f){const r=R();if(r<.86)return `${l}, ${f}`;if(r<.94)return `${f} ${l}`;if(r<.97)return `${l}, ${f}`.toLowerCase();return `${l}, ${f}  `}
-function mkCust(i,base){
-  const g=base?base._g:(chance(.5)?'M':'F'),f=base?base._f:pick(g==='M'?FM:FF),l=base?base._l:pick(LAST);
-  const dob=base?base._dob:iso(int(1940,2008),int(1,12),int(1,28));
-  let oy=int(1999,2026),om=int(1,12);if(oy===2026&&om>11)om=int(1,11);
-  const open=base?base._open:iso(oy,om,int(1,28));
-  const r=R(),sx=g==='M'?['M','1']:['F','2'];
-  const sex=r<.55?sx[0]:r<.90?sx[1]:r<.94?'U':r<.97?null:sx[0].toLowerCase();
-  const ph=(()=>{const d='77'+pad(int(0,99999999),8),r=R();if(r<.05)return null;if(r<.08)return 'N/A';if(r<.55)return `0${d.slice(0,4)} ${d.slice(4)}`;if(r<.85)return `+44 ${d.slice(0,4)} ${d.slice(4)}`;return d})();
-  const em=(()=>{const r=R();if(r<.12)return null;const e=`${f.toLowerCase()}.${l.toLowerCase().replace(/[^a-z]/g,'')}${int(1,99)}@${pick(DOMS)}`;return r<.15?e.replace('@',''):e})();
-  const pc=(()=>{const r=R();if(r<.04)return null;let p=`${L()}${L()}${int(1,9)} ${int(1,9)}${L()}${L()}`;if(r<.10)p=p.toLowerCase();else if(r<.15)p=p.replace(' ','');return p})();
-  const st=wpick([['A',.86],['I',.07],['C',.04],['D',.01],['S',.02]])[0];
-  const kyc=wpick([['Y',.85],['N',.06],['P',.06],[null,.03]])[0];
-  const ctry=wpick([['GB',.78],['GBR',.07],['UK',.08],['US',.03],['IE',.02],[null,.02]])[0];
-  let nid=base?base.NATL_ID:(chance(.02)?null:natl());if(!base&&nid&&chance(.02))nid=nid.slice(0,7)+nid[8];
-  return {CUST_NO:String(1000000+i).padStart(10,'0'),CUST_NM:fmtName(l,f),DOB:fmtDob(dob),SEX_CD:sex,NATL_ID:nid,PH_NO:ph,EMAIL_ADDR:em,POST_CD:pc,CUST_STAT:st,OPN_DT:ymd(open),KYC_FLG:kyc,TAX_RES_CTRY:ctry,_g:g,_f:f,_l:l,_dob:dob,_open:open};
-}
-for(let i=0;i<NC;i++)cust.push(mkCust(i));
-for(let k=0;k<30;k++){const b=pick(cust.slice(0,NC));cust.push(mkCust(NC+k,b))} // duplicate persons
-
-const PRODS=[['SAV01',.35,1.5],['SAV02',.15,2.8],['ISA01',.2,3.4],['FXD12',.1,4.6],['NOT90',.08,3.9],['JNR01',.05,3.0],['SV1',.07,1.2]];
-const BRANCHES=['0101','0112','0207','0310','0455','0521','0638','0702','0815','0933','1004','1120'];
-let an=0,tn=0;
-for(const c of cust.slice(0,NC)){
-  const na=chance(.1)?0:(chance(.65)?1:(chance(.7)?2:3));
-  for(let a=0;a<na;a++){
-    const prod=wpick(PRODS),rate=prod[2]+R()*.8;
-    let closed=c.CUST_STAT==='C'||chance(.06);
-    let open=addDays(c._open,chance(.02)?-int(30,400):int(0,900));if(open>'2026-10-31')open=c._open>'2026-10-31'?'2026-10-15':c._open;
-    if(closed&&addDays(open,40)>AS_OF)closed=false;
-    const frozen=!closed&&chance(.012),xstat=!closed&&!frozen&&chance(.02);
-    const dormant=!closed&&chance(.12)&&open<addDays(AS_OF,-1000);
-    let end=closed?addDays(open,int(30,1500)):AS_OF;if(end>AS_OF)end=AS_OF;
-    if(dormant)end=addDays(open,int(10,Math.max(11,daysBetween(open,addDays(AS_OF,-760)))));
-    const ccy=wpick([['GBP',.9],['EUR',.06],['USD',.04]])[0];
-    const acctNo='30'+pad(++an,10);
-    const nT=int(2,9),span=Math.max(1,daysBetween(open,end));
-    const dts=Array.from({length:nT},()=>addDays(open,int(0,span))).sort();
-    let bal=0;const mine=[];
-    dts.forEach((dt,k)=>{
-      const credit=k===0||bal<300||chance(.5);let amt;
-      if(credit)amt=int(100,800000);else amt=int(100,bal);
-      bal+=credit?amt:-amt;
-      mine.push({TXN_REF:'T'+pad(++tn,9),ACCT_NO:acctNo,TXN_DT:ymd(dt),TXN_AMT:amt/100,DR_CR_IND:credit?'C':'D',TXN_CD:credit?pick(['CSHD','TFRI','INT']):pick(['CHQD','TFRO','FEE','STO']),RUN_BAL:bal/100});
-    });
-    if(closed&&!chance(.05)&&bal>0){mine.push({TXN_REF:'T'+pad(++tn,9),ACCT_NO:acctNo,TXN_DT:ymd(end),TXN_AMT:bal/100,DR_CR_IND:'D',TXN_CD:'TFRO',RUN_BAL:0});bal=0}
-    txns.push(...mine);
-    let cur=bal/100;if(chance(.06))cur=Math.round(bal+int(-5000,5000))/100;if(chance(.01))cur=-Math.abs(cur||12.5);
-    const last=dts[dts.length-1];const stale=daysBetween(last,AS_OF)>730;
-    let dorm=stale?'Y':'N';if(chance(.03))dorm=dorm==='Y'?'N':'Y';if(chance(.01))dorm=null;
-    let irt=+(rate).toFixed(2);if(chance(.12))irt=+(rate/100).toFixed(4);
-    accts.push({ACCT_NO:acctNo,CUST_NO:chance(.01)?'99'+int(10000000,99999999):c.CUST_NO,PROD_CD:prod[0],
-      ACCT_STAT:closed?'C':frozen?'F':xstat?'X':(stale&&chance(.7))?'D':'A',OPN_DT:ymd(open),
-      CLS_DT:closed&&!chance(.12)?ymd(end):null,CUR_BAL:cur,CCY:ccy,INT_RT:irt,
-      ACCR_INT:closed?0:+(bal/100*rate/100*int(1,300)/365).toFixed(2),LST_TXN_DT:ymd(last),
-      JOINT_FLG:chance(.12)?'Y':'N',DORM_FLG:dorm,BRANCH_CD:pick(BRANCHES),_ccy:ccy});
-  }
-}
-for(let k=0;k<25;k++)txns.push({TXN_REF:'T'+pad(++tn,9),ACCT_NO:'30'+pad(int(9000000,9999999),10),TXN_DT:ymd(addDays('2025-01-01',int(0,600))),TXN_AMT:int(5,900),DR_CR_IND:chance(.5)?'C':'D',TXN_CD:'FEE',RUN_BAL:0});
-
-const custSet=new Set(cust.map(c=>c.CUST_NO)),acctSet=new Set(accts.map(a=>a.ACCT_NO));
-const custMap=new Map(cust.map(c=>[c.CUST_NO,c]));
-
-/* ============================ source schema + validators ============================ */
-const isNum=v=>typeof v==='number'&&isFinite(v);
-const SRC={
- CUST_MSTR:{desc:'Customer master',rows:cust,cols:[
-  {n:'CUST_NO',decl:'CHAR(10)',req:1,valid:v=>/^\d{10}$/.test(v)},
-  {n:'CUST_NM',decl:'CHAR(40)',req:1,collapse:1,valid:v=>/^[A-Z'\- ]+, [A-Z'\- ]+$/.test(v),why:'Not "SURNAME, FIRST" upper-case'},
-  {n:'DOB',decl:'CHAR(10)',req:1,valid:v=>{const d=parseDate(v);if(!d)return false;const a=daysBetween(d,AS_OF)/365.25;return a>=0&&a<=110},why:'Unparseable date / placeholder'},
-  {n:'SEX_CD',decl:'CHAR(1)',valid:v=>['M','F','1','2'].includes(v),why:'Not in documented domain'},
-  {n:'NATL_ID',decl:'CHAR(9)',valid:v=>/^[A-Z]{2}\d{6}[A-Z]$/.test(v),why:'Malformed national ID'},
-  {n:'PH_NO',decl:'CHAR(18)',valid:v=>/^(\+44 ?\d{4} ?\d{6}|0\d{4} ?\d{6}|\d{10})$/.test(v),why:'Not a phone number'},
-  {n:'EMAIL_ADDR',decl:'CHAR(60)',collapse:1,valid:v=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v),why:'Malformed e-mail'},
-  {n:'POST_CD',decl:'CHAR(8)',valid:v=>/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/.test(v),why:'Case / spacing'},
-  {n:'CUST_STAT',decl:'CHAR(1)',req:1,valid:v=>['A','I','C','D','S'].includes(v)},
-  {n:'OPN_DT',decl:'CHAR(8)',req:1,valid:v=>!!parseDate(v)},
-  {n:'KYC_FLG',decl:'CHAR(1)',valid:v=>['Y','N','P'].includes(v)},
-  {n:'TAX_RES_CTRY',decl:'CHAR(3)',valid:v=>/^[A-Z]{2}$/.test(v)&&v!=='UK',why:'Not ISO alpha-2'}]},
- SAV_ACCT:{desc:'Savings account master',rows:accts,cols:[
-  {n:'ACCT_NO',decl:'CHAR(12)',req:1,valid:v=>/^\d{12}$/.test(v)},
-  {n:'CUST_NO',decl:'CHAR(10)',req:1,valid:v=>custSet.has(v),why:'No matching customer (orphan)'},
-  {n:'PROD_CD',decl:'CHAR(5)',req:1,valid:v=>PRODS.slice(0,6).some(p=>p[0]===v),why:'Legacy product code'},
-  {n:'ACCT_STAT',decl:'CHAR(1)',req:1,valid:v=>['A','C','D','F'].includes(v),why:'Undocumented status'},
-  {n:'OPN_DT',decl:'CHAR(8)',req:1,valid:v=>!!parseDate(v)},
-  {n:'CLS_DT',decl:'CHAR(8)',valid:v=>!!parseDate(v)},
-  {n:'CUR_BAL',decl:'NUM(15,2)',req:1,valid:v=>isNum(v)&&v>=0,why:'Negative balance on savings'},
-  {n:'CCY',decl:'CHAR(3)',req:1,valid:v=>['GBP','EUR','USD'].includes(v)},
-  {n:'INT_RT',decl:'NUM(7,4)',valid:v=>isNum(v)&&(v===0||v>=1)&&v<15,why:'Stored as fraction, not %'},
-  {n:'ACCR_INT',decl:'NUM(13,2)',valid:v=>isNum(v)&&v>=0},
-  {n:'LST_TXN_DT',decl:'CHAR(8)',valid:v=>!!parseDate(v)},
-  {n:'JOINT_FLG',decl:'CHAR(1)',valid:v=>v==='Y'||v==='N'},
-  {n:'DORM_FLG',decl:'CHAR(1)',valid:v=>v==='Y'||v==='N'},
-  {n:'BRANCH_CD',decl:'CHAR(4)',req:1,valid:v=>/^\d{4}$/.test(v)}]},
- SAV_TXN:{desc:'Savings transaction history',rows:txns,cols:[
-  {n:'TXN_REF',decl:'CHAR(10)',req:1,valid:v=>/^T\d{9}$/.test(v)},
-  {n:'ACCT_NO',decl:'CHAR(12)',req:1,valid:v=>acctSet.has(v),why:'No matching account (orphan)'},
-  {n:'TXN_DT',decl:'CHAR(8)',req:1,valid:v=>!!parseDate(v)},
-  {n:'TXN_AMT',decl:'NUM(15,2)',req:1,valid:v=>isNum(v)&&v>0},
-  {n:'DR_CR_IND',decl:'CHAR(1)',req:1,valid:v=>v==='D'||v==='C'},
-  {n:'TXN_CD',decl:'CHAR(4)',req:1,valid:v=>['CSHD','TFRI','INT','CHQD','TFRO','FEE','STO'].includes(v)},
-  {n:'RUN_BAL',decl:'NUM(15,2)',valid:v=>isNum(v)}]}
-};
-
-/* ============================ profiling engine ============================ */
-function profileCol(rows,col){
-  const n=rows.length;let nulls=0,nonnull=0,valid=0,numeric=0,dateish=0,lmin=1e9,lmax=0,nmin=Infinity,nmax=-Infinity,dmin=null,dmax=null;
-  const freq=new Map(),pats=new Map(),bad=[];
-  for(const r of rows){
-    const v=r[col.n];if(blank(v)){nulls++;continue}nonnull++;
-    const s=String(v);freq.set(s,(freq.get(s)||0)+1);
-    const m=mask(s,col.collapse);pats.set(m,(pats.get(m)||0)+1);
-    if(s.length<lmin)lmin=s.length;if(s.length>lmax)lmax=s.length;
-    if(col.valid(v,r))valid++;else if(bad.length<5&&!bad.includes(s))bad.push(s);
-    if(typeof v==='number'){numeric++;if(v<nmin)nmin=v;if(v>nmax)nmax=v}
-    else{const d=parseDate(s);if(d){dateish++;if(!dmin||d<dmin)dmin=d;if(!dmax||d>dmax)dmax=d}}
-  }
-  const distinct=freq.size;let inf;
-  if(nonnull&&dateish/nonnull>.8)inf='date';else if(nonnull&&numeric/nonnull>.95)inf='numeric';
-  else if(distinct<=3)inf='flag';else if(distinct<=14)inf='code';else if(distinct/Math.max(1,nonnull)>=.9)inf='identifier';else inf='text';
-  const sort=m=>[...m.entries()].sort((a,b)=>b[1]-a[1]);
-  return {col,n,nulls,nonnull,distinct,valid,inf,len:[lmin,lmax],nrange:numeric?[nmin,nmax]:null,drange:dmin?[dmin,dmax]:null,
-    top:sort(freq).slice(0,10),pats:sort(pats).slice(0,5),nPats:pats.size,bad,freq,
-    comp:nonnull/n,validPct:nonnull?valid/nonnull:1};
-}
-const PROF={};
-for(const [t,def] of Object.entries(SRC)){
-  const cols=def.cols.map(c=>profileCol(def.rows,c));
-  let clean=0;
-  for(const r of def.rows){let ok=true;for(const c of def.cols){const v=r[c.n];if(blank(v)){if(c.req){ok=false;break}}else if(!c.valid(v,r)){ok=false;break}}if(ok)clean++}
-  PROF[t]={cols,rows:def.rows.length,clean,byName:Object.fromEntries(cols.map(p=>[p.col.n,p]))};
+/* ---------------------------------------------------------------- readout */
+function readout() {
+  const pending = D.mapping.mappings.filter(m => m.source && !state.decisions[m.target]).length;
+  const rb = R.row_buckets;
+  $('#tab-readout').innerHTML = `
+  <h1>${K.scenarios_detected} of ${K.scenarios} planted issues found; every source row accounted for, ${R.summary.unexplained} unexplained</h1>
+  <p class="lede">${esc(D.meta.provenance.note)} ${num(K.parties)} parties across ${K.source_tables} VM-aligned source tables and ${K.baseline_tables} CIS baseline snapshots, mapped to ${K.target_fields} BA000 / BA001 / BC001 fields.</p>
+  <div class="kpis">
+    <div class="kpi ok"><b>${K.scenarios_detected}/${K.scenarios}</b><small>scenarios detected by the profiler</small></div>
+    <div class="kpi alert"><b>${K.checks_failing}</b><small>business-rule checks failing (${K.checks_review} to review)</small></div>
+    <div class="kpi"><b>${D.mapping.mappings.filter(m => m.status === 'needs_decision').length}</b><small>mappings needing a steward decision</small></div>
+    <div class="kpi"><b>${num(R.target_rows.BA001)}</b><small>parties loaded to BA000 / BA001</small></div>
+    <div class="kpi"><b>${num(R.target_rows.BC001)}</b><small>addresses loaded to BC001</small></div>
+    <div class="kpi ${R.summary.unexplained ? 'alert' : 'ok'}"><b>${R.summary.unexplained}</b><small>unexplained of ${R.summary.controls} reconciliation controls</small></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Where every source row went</h2><p class="sub">Each source table splits into loaded, collapsed (exact repeats), held (needs a decision) and rejected (cannot load). Every bar adds up to its source rows.</p>
+      <div class="flow">${Object.entries(rb).map(([t, b]) => `<div class="row"><div class="lbl">${esc(t)}<small>${num(b.source_rows)} source rows</small></div>${bar(BK.map(k => [k, b[k]]), b.source_rows)}<div class="note">${b.held + b.rejected ? `${num(b.held + b.rejected)} to act on` : 'all loaded or collapsed'}</div></div>`).join('')}</div>
+      <div class="legend">${BK.map(k => `<span><i class="b-${k}"></i>${k}</span>`).join('')}</div>
+      <h3>Dataset grain</h3>${table(['Object', 'Layer', {t: 'Rows', n: 1}, {t: 'Distinct keys', n: 1}, 'Verdict'],
+        D.readout.grains.map(g => [esc(g.object), esc(g.layer), num(g.rows), num(g.distinct_keys), esc(g.verdict)]), 'stack')}
+      <p class="note">Steward gate: ${Object.keys(state.decisions).length} decided, ${pending} pending, ${K.open_decisions} open with no source proposed.</p>
+    </div>
+    <div><h2>Decision asks</h2><p class="sub">One per demo scenario, with the figure from this run and the owner who decides.</p>
+      <div class="asks">${D.readout.decision_asks.map(a => `<div class="ask"><div class="t"><b>${esc(a.scenario)} ${esc(a.title)}</b>${tag(a.status_label)}</div>
+        <p>${esc(a.insight)}</p><p class="q">${esc(a.decision_ask)} <i>Owner: ${esc(a.owner)}.</i></p>${link(a.ui, 'Show the evidence')}</div>`).join('')}</div>
+    </div>
+  </div>
+  <div class="card flush"><div class="hd"><h2>What matters now</h2><p class="sub">Business-rule checks that fail or need review. Counts only; no keys are shown.</p></div>
+    ${table(['Check', 'Rule', 'Table', {t: 'Count', n: 1}, {t: 'Of', n: 1}, 'Severity', 'Status'],
+      D.readout.findings.map(c => [esc(c.id), esc(c.rule), link('profile/' + c.table, c.table), num(c.count), num(c.denominator), esc(c.severity), st(c.status)]), 'stack')}</div>`;
 }
 
-/* ============================ target model + transformation rules ============================ */
-const MAPS={
- gender:{M:'MALE',m:'MALE','1':'MALE',F:'FEMALE',f:'FEMALE','2':'FEMALE',U:'UNSPECIFIED'},
- party_status:{A:'ACTIVE',I:'INACTIVE',C:'CLOSED',D:'DECEASED',S:'SUSPENDED'},
- kyc:{Y:'VERIFIED',N:'NOT_VERIFIED',P:'PENDING'},
- ctry:{GB:'GB',GBR:'GB',UK:'GB',US:'US',IE:'IE'},
- prod:{SAV01:'SAV-STD',SV1:'SAV-STD',SAV02:'SAV-PREMIUM',ISA01:'ISA-CASH',FXD12:'FIXED-12M',NOT90:'NOTICE-90D',JNR01:'SAV-JUNIOR'},
- acct_status:{A:'ACTIVE',C:'CLOSED',D:'DORMANT',F:'FROZEN'},
- ccy:{GBP:'GBP',EUR:'EUR',USD:'USD'},
- yn:{Y:true,N:false},
- dir:{D:'DEBIT',C:'CREDIT'},
- txn:{CSHD:'CASH_DEPOSIT',TFRI:'TRANSFER_IN',INT:'INTEREST_CREDIT',CHQD:'CHEQUE_DEBIT',TFRO:'TRANSFER_OUT',FEE:'FEE',STO:'STANDING_ORDER'}
-};
-const lk=(m,v)=>blank(v)?null:(m[String(v).trim()]??null);
-function splitName(s){
-  if(blank(s))return null;s=s.trim().replace(/\s+/g,' ');let fam,giv;
-  if(s.includes(',')){[fam,giv]=s.split(',').map(x=>x.trim())}else{const p=s.split(' ');fam=p.pop();giv=p.join(' ')}
-  if(!fam||!giv)return null;return {given:titleCase(giv),family:titleCase(fam)};
-}
-const TG=[];
-const add=(table,name,type,req,aka,rule)=>TG.push({table,name,type,req,aka,rule,key:table+'.'+name});
-const P='PARTY',A='SAVINGS_ACCOUNT',X='ACCOUNT_TXN';
-add(P,'party_id','id',1,'customer number',{src:'CUST_NO',summary:'Carry legacy customer number as party key (retained for traceability)',sql:'TRIM(cust_no)',fn:r=>blank(r.CUST_NO)?null:String(r.CUST_NO).trim()});
-add(P,'full_name','string',1,'customer name',{src:'CUST_NM',summary:'Re-order "SURNAME, FIRST" and apply proper case',sql:"INITCAP(TRIM(SUBSTR(cust_nm, INSTR(cust_nm,',')+1)) || ' ' || TRIM(SUBSTR(cust_nm,1,INSTR(cust_nm,',')-1)))",fn:r=>{const s=splitName(r.CUST_NM);return s?s.given+' '+s.family:null}});
-add(P,'given_name','string',1,'customer name first',{src:'CUST_NM',summary:'Split on comma; if no comma, last token is surname',sql:"INITCAP(TRIM(SUBSTR(cust_nm, INSTR(cust_nm,',')+1)))",fn:r=>splitName(r.CUST_NM)?.given??null});
-add(P,'family_name','string',1,'customer name surname',{src:'CUST_NM',summary:'Split on comma; if no comma, last token is surname',sql:"INITCAP(TRIM(SUBSTR(cust_nm,1,INSTR(cust_nm,',')-1)))",fn:r=>splitName(r.CUST_NM)?.family??null});
-add(P,'date_of_birth','date',1,'birth date',{src:'DOB',summary:'Three source formats → ISO date; 00000000 / 99999999 sentinels → NULL; 2-digit year pivot at 26',sql:"CASE WHEN dob IN ('00000000','99991231') THEN NULL\n     WHEN dob LIKE '__/__/____' THEN TO_DATE(dob,'DD/MM/YYYY')\n     WHEN LENGTH(dob)=6 THEN TO_DATE(CASE WHEN SUBSTR(dob,1,2)>'26' THEN '19' ELSE '20' END||dob,'YYYYMMDD')\n     ELSE TO_DATE(dob,'YYYYMMDD') END",fn:r=>parseDate(r.DOB)});
-add(P,'gender','enum',0,'sex code',{src:'SEX_CD',summary:'Numeric and letter codes → MALE / FEMALE / UNSPECIFIED',sql:"CASE UPPER(sex_cd) WHEN 'M' THEN 'MALE' WHEN '1' THEN 'MALE'\n     WHEN 'F' THEN 'FEMALE' WHEN '2' THEN 'FEMALE' WHEN 'U' THEN 'UNSPECIFIED' END",map:MAPS.gender,fn:r=>lk(MAPS.gender,r.SEX_CD)});
-add(P,'national_id','id',0,'national id',{src:'NATL_ID',summary:'Upper-case; reject values failing AA999999A pattern to exception queue',sql:"CASE WHEN REGEXP_LIKE(UPPER(natl_id),'^[A-Z]{2}[0-9]{6}[A-Z]$') THEN UPPER(natl_id) END",fn:r=>blank(r.NATL_ID)?null:(/^[A-Z]{2}\d{6}[A-Z]$/.test(r.NATL_ID.trim().toUpperCase())?r.NATL_ID.trim().toUpperCase():null)});
-add(P,'mobile_e164','string',0,'phone number',{src:'PH_NO',summary:'Normalise to E.164 (+44…); non-numeric junk → NULL',sql:"CASE WHEN digits LIKE '+44__________' THEN digits\n     WHEN digits LIKE '0__________' THEN '+44'||SUBSTR(digits,2)\n     WHEN digits LIKE '7_________' THEN '+44'||digits END  -- digits = strip spaces/()-",fn:r=>{if(blank(r.PH_NO))return null;const d=String(r.PH_NO).replace(/[\s()-]/g,'');if(/^\+44\d{10}$/.test(d))return d;if(/^0\d{10}$/.test(d))return '+44'+d.slice(1);if(/^7\d{9}$/.test(d))return '+44'+d;return null}});
-add(P,'email_address','string',0,'email address',{src:'EMAIL_ADDR',summary:'Trim, lower-case, syntactic validation',sql:"CASE WHEN REGEXP_LIKE(TRIM(email_addr),'^[^@ ]+@[^@ ]+\\.[^@ ]+$') THEN LOWER(TRIM(email_addr)) END",fn:r=>{if(blank(r.EMAIL_ADDR))return null;const e=r.EMAIL_ADDR.trim().toLowerCase();return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)?e:null}});
-add(P,'postal_code','string',0,'post code',{src:'POST_CD',summary:'Upper-case and enforce single space before inward code',sql:"REGEXP_REPLACE(UPPER(REPLACE(post_cd,' ','')),'(.{3})$',' \\1')",fn:r=>{if(blank(r.POST_CD))return null;const p=r.POST_CD.replace(/\s/g,'').toUpperCase(),o=p.slice(0,-3)+' '+p.slice(-3);return /^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/.test(o)?o:null}});
-add(P,'party_status','enum',1,'customer status',{src:'CUST_STAT',summary:'Status code lookup',sql:"CASE cust_stat WHEN 'A' THEN 'ACTIVE' WHEN 'I' THEN 'INACTIVE' WHEN 'C' THEN 'CLOSED'\n     WHEN 'D' THEN 'DECEASED' WHEN 'S' THEN 'SUSPENDED' END",map:MAPS.party_status,fn:r=>lk(MAPS.party_status,r.CUST_STAT)});
-add(P,'onboarding_date','date',1,'customer open date',{src:'OPN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(opn_dt,'YYYYMMDD')",fn:r=>parseDate(r.OPN_DT)});
-add(P,'kyc_status','enum',0,'kyc flag',{src:'KYC_FLG',summary:'Flag lookup; blank → NULL (steward to decide default)',sql:"CASE kyc_flg WHEN 'Y' THEN 'VERIFIED' WHEN 'N' THEN 'NOT_VERIFIED' WHEN 'P' THEN 'PENDING' END",map:MAPS.kyc,fn:r=>lk(MAPS.kyc,r.KYC_FLG)});
-add(P,'tax_residency_country','string',0,'tax residency country',{src:'TAX_RES_CTRY',summary:'Normalise alpha-3 / non-standard "UK" to ISO 3166 alpha-2',sql:"CASE tax_res_ctry WHEN 'GBR' THEN 'GB' WHEN 'UK' THEN 'GB' WHEN 'GB' THEN 'GB' ... END",map:MAPS.ctry,fn:r=>lk(MAPS.ctry,r.TAX_RES_CTRY)});
-add(P,'risk_rating','enum',0,'customer risk score band',null);
-add(P,'fatca_status','enum',0,'fatca self certification',null);
-add(P,'marketing_consent','boolean',0,'marketing preference opt',null);
-add(A,'account_id','id',1,'account number',{src:'ACCT_NO',summary:'Carry legacy account number',sql:'TRIM(acct_no)',fn:r=>blank(r.ACCT_NO)?null:String(r.ACCT_NO).trim()});
-add(A,'party_id','id',1,'customer number',{src:'CUST_NO',summary:'FK to PARTY; accounts with no matching customer are rejected',sql:'SELECT cust_no FROM cust_mstr c WHERE c.cust_no = a.cust_no  -- inner join',fn:(r,c)=>c.custSet.has(r.CUST_NO)?r.CUST_NO:null});
-add(A,'product_code','enum',1,'product code',{src:'PROD_CD',summary:'Product crosswalk (legacy SV1 folds into SAV-STD)',sql:"CASE prod_cd WHEN 'SAV01' THEN 'SAV-STD' WHEN 'SV1' THEN 'SAV-STD' WHEN 'SAV02' THEN 'SAV-PREMIUM' ... END",map:MAPS.prod,fn:r=>lk(MAPS.prod,r.PROD_CD)});
-add(A,'account_status','enum',1,'account status',{src:'ACCT_STAT',summary:'Status lookup; undocumented code X has no agreed target (steward decision)',sql:"CASE acct_stat WHEN 'A' THEN 'ACTIVE' WHEN 'C' THEN 'CLOSED' WHEN 'D' THEN 'DORMANT' WHEN 'F' THEN 'FROZEN' END",map:MAPS.acct_status,fn:r=>lk(MAPS.acct_status,r.ACCT_STAT)});
-add(A,'open_date','date',1,'account open date',{src:'OPN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(opn_dt,'YYYYMMDD')",fn:r=>parseDate(r.OPN_DT)});
-add(A,'close_date','date',0,'close date',{src:'CLS_DT',summary:'YYYYMMDD → ISO date; closed accounts missing a date are flagged',sql:"TO_DATE(cls_dt,'YYYYMMDD')",fn:r=>parseDate(r.CLS_DT)});
-add(A,'current_balance','decimal',1,'current balance',{src:'CUR_BAL',summary:'Carry as DECIMAL(15,2); ledger reconciliation required',sql:'CAST(cur_bal AS DECIMAL(15,2))',fn:r=>isNum(r.CUR_BAL)?Math.round(r.CUR_BAL*100)/100:null});
-add(A,'currency_code','enum',1,'currency',{src:'CCY',summary:'ISO 4217 pass-through with domain check',sql:"CASE WHEN ccy IN ('GBP','EUR','USD') THEN ccy END",map:MAPS.ccy,fn:r=>lk(MAPS.ccy,r.CCY)});
-add(A,'interest_rate_pct','decimal',0,'interest rate',{src:'INT_RT',summary:'Detect scale: values < 1 are fractions → ×100',sql:'CASE WHEN int_rt > 0 AND int_rt < 1 THEN int_rt*100 ELSE int_rt END',fn:r=>isNum(r.INT_RT)?+((r.INT_RT>0&&r.INT_RT<1)?r.INT_RT*100:r.INT_RT).toFixed(4):null});
-add(A,'accrued_interest','decimal',0,'accrued interest',{src:'ACCR_INT',summary:'Carry as DECIMAL(13,2)',sql:'CAST(accr_int AS DECIMAL(13,2))',fn:r=>isNum(r.ACCR_INT)?r.ACCR_INT:null});
-add(A,'last_activity_date','date',0,'last transaction date',{src:'LST_TXN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(lst_txn_dt,'YYYYMMDD')",fn:r=>parseDate(r.LST_TXN_DT)});
-add(A,'is_joint','boolean',0,'joint flag',{src:'JOINT_FLG',summary:'Y/N → boolean',sql:"joint_flg = 'Y'",map:MAPS.yn,fn:r=>lk(MAPS.yn,r.JOINT_FLG)});
-add(A,'is_dormant','boolean',0,'dormant flag',{src:'DORM_FLG',summary:'Y/N → boolean; re-derive from last activity after load',sql:"dorm_flg = 'Y'",map:MAPS.yn,fn:r=>lk(MAPS.yn,r.DORM_FLG)});
-add(A,'branch_id','id',1,'branch code',{src:'BRANCH_CD',summary:'Left-pad 4-digit branch to 6-digit sort-code prefix',sql:"LPAD(branch_cd,6,'0')",fn:r=>blank(r.BRANCH_CD)?null:String(r.BRANCH_CD).padStart(6,'0')});
-add(A,'fscs_eligible','boolean',0,'deposit guarantee eligibility',null);
-add(X,'txn_id','id',1,'transaction reference',{src:'TXN_REF',summary:'Carry legacy reference',sql:'TRIM(txn_ref)',fn:r=>blank(r.TXN_REF)?null:r.TXN_REF});
-add(X,'account_id','id',1,'account number',{src:'ACCT_NO',summary:'FK to SAVINGS_ACCOUNT; orphans rejected',sql:'SELECT acct_no FROM sav_acct s WHERE s.acct_no = t.acct_no',fn:(r,c)=>c.acctSet.has(r.ACCT_NO)?r.ACCT_NO:null});
-add(X,'posting_date','date',1,'transaction date',{src:'TXN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(txn_dt,'YYYYMMDD')",fn:r=>parseDate(r.TXN_DT)});
-add(X,'amount','decimal',1,'transaction amount',{src:'TXN_AMT',summary:'Sign the amount using DR_CR_IND (debit negative)',sql:"CASE dr_cr_ind WHEN 'D' THEN -txn_amt WHEN 'C' THEN txn_amt END",fn:r=>isNum(r.TXN_AMT)&&(r.DR_CR_IND==='D'||r.DR_CR_IND==='C')?(r.DR_CR_IND==='D'?-r.TXN_AMT:r.TXN_AMT):null});
-add(X,'direction','enum',1,'debit credit indicator',{src:'DR_CR_IND',summary:'D/C → DEBIT/CREDIT',sql:"CASE dr_cr_ind WHEN 'D' THEN 'DEBIT' WHEN 'C' THEN 'CREDIT' END",map:MAPS.dir,fn:r=>lk(MAPS.dir,r.DR_CR_IND)});
-add(X,'txn_type','enum',1,'transaction code',{src:'TXN_CD',summary:'Transaction code crosswalk',sql:"CASE txn_cd WHEN 'CSHD' THEN 'CASH_DEPOSIT' WHEN 'TFRI' THEN 'TRANSFER_IN' ... END",map:MAPS.txn,fn:r=>lk(MAPS.txn,r.TXN_CD)});
-add(X,'balance_after','decimal',0,'running balance',{src:'RUN_BAL',summary:'Carry running balance; recompute post-load as control',sql:'CAST(run_bal AS DECIMAL(15,2))',fn:r=>isNum(r.RUN_BAL)?r.RUN_BAL:null});
-add(X,'channel','enum',0,'origination channel',null);
-const TABLE_SRC={PARTY:'CUST_MSTR',SAVINGS_ACCOUNT:'SAV_ACCT',ACCOUNT_TXN:'SAV_TXN'};
-
-/* ============================ mapping suggestion engine ============================ */
-const ABBR={CUST:'customer',NM:'name',NO:'number',DT:'date',ACCT:'account',STAT:'status',BAL:'balance',CCY:'currency',INT:'interest',RT:'rate',CLS:'close',OPN:'open',PH:'phone',ADDR:'address',NATL:'national',CTRY:'country',TXN:'transaction',IND:'indicator',CD:'code',MSTR:'master',LST:'last',CUR:'current',ACCR:'accrued',DORM:'dormant',FLG:'flag',PROD:'product',RES:'residency',DOB:'date birth',DR:'debit',CR:'credit',REF:'reference',RUN:'running',AMT:'amount',POST:'post'};
-const CANON={gender:'sex',postal:'post',no:'number'};
-const STOP=new Set(['of','is','pct']);
-const toks=s=>{const o=new Set();String(s).split(/[_\s]+/).filter(Boolean).forEach(w=>{const e=ABBR[w.toUpperCase()]||w;e.split(' ').forEach(x=>{x=x.toLowerCase();x=CANON[x]||x;if(!STOP.has(x))o.add(x)})});return o};
-const dice=(a,b)=>{if(!a.size||!b.size)return 0;let i=0;a.forEach(x=>{if(b.has(x))i++});return 2*i/(a.size+b.size)};
-const TYPE_COMPAT={date:{date:1},decimal:{numeric:1},boolean:{flag:1,code:.5},enum:{code:1,flag:.8,text:.2,identifier:.2},id:{identifier:1,code:.4,text:.5},string:{text:1,identifier:.8,code:.7,flag:.5,date:.3,numeric:.3}};
-const typeScore=(tt,inf)=>(TYPE_COMPAT[tt]||{})[inf]??.1;
-const CTX={custSet,acctSet};
-const EVAL={};
-function evalTarget(t){
-  if(EVAL[t.key])return EVAL[t.key];
-  const rule=t.rule,rows=SRC[TABLE_SRC[t.table]].rows;let attempted=0,ok=0,nulls=0,unmapped=0;
-  for(const r of rows){
-    const o=rule.fn(r,CTX);if(o===null||o===undefined)nulls++;
-    if(!blank(r[rule.src])){attempted++;if(o!==null&&o!==undefined)ok++;else if(rule.map)unmapped++}
-  }
-  return EVAL[t.key]={yield:attempted?ok/attempted:1,nulls,unmapped,attempted,ok};
-}
-const DECISION={};
-function suggest(t){
-  const prof=PROF[TABLE_SRC[t.table]];
-  const tn=toks(t.name),ta=toks(t.aka);
-  const cands=prof.cols.map(p=>{const s=toks(p.col.n);const nm=Math.max(dice(s,tn),dice(s,ta));const ty=typeScore(t.type,p.inf);return {p,name:nm,type:ty,pre:(.4*nm+.2*ty)/.6}}).sort((a,b)=>b.pre-a.pre);
-  const best=cands[0];
-  if(!t.rule||best.name<.5)return {t,gap:true,best,alts:cands.slice(0,2),conf:0,status:'gap'};
-  const ev=evalTarget(t),val=best.p.validPct;
-  const conf=.4*best.name+.2*best.type+.25*ev.yield+.15*val;
-  const mismatch=best.p.col.n!==t.rule.src;
-  let status='review';
-  if(!mismatch&&conf>=.9&&ev.yield>=.97&&val>=.95&&ev.unmapped===0)status='auto';
-  return {t,best,alts:cands.slice(1,3),ev,val,conf,status,mismatch,parts:{name:best.name,type:best.type,yield:ev.yield,valid:val}};
-}
-const SUG=TG.map(suggest);
-const finalStatus=s=>DECISION[s.t.key]||(s.status==='auto'?'auto':s.status);
-
-/* ============================ cross-field checks ============================ */
-const ledger={};for(const x of txns){ledger[x.ACCT_NO]=(ledger[x.ACCT_NO]||0)+(x.DR_CR_IND==='C'?1:-1)*Math.round(x.TXN_AMT*100)}
-const CHECKS=(()=>{
-  const out=[];const ids=a=>a.slice(0,5).map(x=>x);
-  const natGroups={};cust.forEach(c=>{if(c.NATL_ID&&/^[A-Z]{2}\d{6}[A-Z]$/.test(c.NATL_ID))(natGroups[c.NATL_ID]=natGroups[c.NATL_ID]||[]).push(c.CUST_NO)});
-  const dups=Object.values(natGroups).filter(g=>g.length>1);
-  const orphA=accts.filter(a=>!custSet.has(a.CUST_NO));
-  const orphT=txns.filter(x=>!acctSet.has(x.ACCT_NO));
-  const decA=accts.filter(a=>custMap.get(a.CUST_NO)?.CUST_STAT==='D'&&a.ACCT_STAT==='A');
-  const mism=accts.filter(a=>ledger[a.ACCT_NO]!==undefined&&Math.abs(ledger[a.ACCT_NO]-Math.round(a.CUR_BAL*100))>0);
-  const neg=accts.filter(a=>a.CUR_BAL<0);
-  const cNoDt=accts.filter(a=>a.ACCT_STAT==='C'&&blank(a.CLS_DT));
-  const cBal=accts.filter(a=>a.ACCT_STAT==='C'&&a.CUR_BAL!==0);
-  const dorm=accts.filter(a=>!blank(a.DORM_FLG)&&((daysBetween(parseDate(a.LST_TXN_DT),AS_OF)>730)!==(a.DORM_FLG==='Y')));
-  const early=accts.filter(a=>{const c=custMap.get(a.CUST_NO);return c&&parseDate(a.OPN_DT)<parseDate(c.OPN_DT)});
-  const noAcct=new Set(accts.map(a=>a.CUST_NO));const noA=cust.filter(c=>!noAcct.has(c.CUST_NO));
-  const xs=accts.filter(a=>a.ACCT_STAT==='X');
-  const push=(id,sev,title,desc,list,total,key,targets,fix)=>out.push({id,sev,title,desc,count:list.length,total,samples:list.slice(0,4).map(key),targets,fix});
-  push('orph-acct','critical','Accounts referencing a non-existent customer','SAV_ACCT.CUST_NO has no match in CUST_MSTR; target FK would fail.',orphA,accts.length,a=>a.ACCT_NO+' → '+a.CUST_NO,['SAVINGS_ACCOUNT.party_id'],'Reject to exception queue; operations to trace customer or archive. Their balances are carried in the rejected control total.');
-  push('orph-txn','critical','Transactions referencing a non-existent account','SAV_TXN.ACCT_NO has no match in SAV_ACCT.',orphT,txns.length,x=>x.TXN_REF+' → '+x.ACCT_NO,['ACCOUNT_TXN.account_id'],'Reject; confirm they belong to purged accounts and archive outside the migration scope.');
-  push('dec-active','critical','Deceased customer with an active savings account','CUST_STAT = D but ACCT_STAT = A. Regulatory/bereavement handling required before go-live.',decA,accts.length,a=>a.ACCT_NO+' ('+a.CUST_NO+')',['PARTY.party_status','SAVINGS_ACCOUNT.account_status'],'Route to bereavement team; migrate with FROZEN status pending estate processing (rule to be agreed).');
-  push('bal-ledger','critical','Account balance does not equal sum of transaction ledger','Stored CUR_BAL differs from SUM(credits) − SUM(debits) for the account.',mism,accts.length,a=>a.ACCT_NO+': bal '+money(a.CUR_BAL)+' vs ledger '+money(ledger[a.ACCT_NO]/100),['SAVINGS_ACCOUNT.current_balance','ACCOUNT_TXN.amount'],'Finance to rule on authoritative source (balance vs ledger). Load balance, log break, and post an adjusting entry if ledger is wrong.');
-  push('neg-bal','high','Negative balance on a savings product','Savings products have no overdraft facility; CUR_BAL < 0.',neg,accts.length,a=>a.ACCT_NO+': '+money(a.CUR_BAL),['SAVINGS_ACCOUNT.current_balance'],'Confirm with product owner whether these are write-offs, fees in error, or sign inversion.');
-  push('dup-natl','high','Same national ID on multiple customer numbers','Likely duplicate customers; need golden-record decision before creating parties.',dups,cust.length,g=>g.join(' / '),['PARTY.party_id','PARTY.national_id'],'Run match/merge; map both legacy numbers to one party via cross-reference table.');
-  push('closed-bal','high','Closed account with non-zero balance','ACCT_STAT = C but CUR_BAL ≠ 0.',cBal,accts.length,a=>a.ACCT_NO+': '+money(a.CUR_BAL),['SAVINGS_ACCOUNT.account_status','SAVINGS_ACCOUNT.current_balance'],'Treat as unclaimed/dormant funds or reopen; do not migrate as CLOSED with money on it.');
-  push('closed-nodate','high','Closed account without close date','ACCT_STAT = C and CLS_DT is blank.',cNoDt,accts.length,a=>a.ACCT_NO,['SAVINGS_ACCOUNT.close_date'],'Default close_date to the last transaction date and log as derived.');
-  push('status-x','medium','Undocumented account status code "X"','Not present in the legacy data dictionary; no target value agreed.',xs,accts.length,a=>a.ACCT_NO,['SAVINGS_ACCOUNT.account_status'],'Business steward to decide (candidate: DORMANT or FROZEN). Until then rows are held back.');
-  push('dorm-flag','medium','Dormant flag disagrees with last activity','DORM_FLG contradicts the 24-month inactivity rule applied to LST_TXN_DT.',dorm,accts.length,a=>a.ACCT_NO+' flag '+a.DORM_FLG+' last '+a.LST_TXN_DT,['SAVINGS_ACCOUNT.is_dormant'],'Re-derive is_dormant from last_activity_date in the target; do not trust the legacy flag.');
-  push('open-early','medium','Account opened before the customer was onboarded','Account OPN_DT precedes customer OPN_DT (legacy back-dating).',early,accts.length,a=>a.ACCT_NO+' '+a.OPN_DT,['SAVINGS_ACCOUNT.open_date','PARTY.onboarding_date'],'Set party.onboarding_date to the earliest account open date.');
-  push('no-acct','info','Customers with no savings account','Legitimate (other products) but out of scope for a savings-only migration.',noA,cust.length,c=>c.CUST_NO,['PARTY.party_id'],'Confirm scope rule: migrate only customers holding a savings account.');
-  const w={critical:0,high:1,medium:2,info:3};return out.sort((a,b)=>w[a.sev]-w[b.sev]||b.count-a.count);
-})();
-
-/* ============================ simulated load + reconciliation ============================ */
-const LOAD=(()=>{
-  const res={PARTY:{rows:[],rej:{}},SAVINGS_ACCOUNT:{rows:[],rej:{}},ACCOUNT_TXN:{rows:[],rej:{}}};
-  const ctx=CTX;const rej=(t,why)=>res[t].rej[why]=(res[t].rej[why]||0)+1;
-  const build=(table,r)=>{const o={};TG.filter(t=>t.table===table&&t.rule).forEach(t=>o[t.name]=t.rule.fn(r,ctx)??null);return o};
-  cust.forEach(r=>res.PARTY.rows.push({...build('PARTY',r),_src:r}));
-  const loadedAcct=new Set();
-  accts.forEach(r=>{const o=build('SAVINGS_ACCOUNT',r);if(o.party_id===null){rej('SAVINGS_ACCOUNT','Orphan customer reference');res.SAVINGS_ACCOUNT.rejRows=(res.SAVINGS_ACCOUNT.rejRows||[]).concat([r]);return}
-    if(o.account_status===null){rej('SAVINGS_ACCOUNT','Unmapped status code (X) – held for steward');res.SAVINGS_ACCOUNT.rejRows=(res.SAVINGS_ACCOUNT.rejRows||[]).concat([r]);return}
-    loadedAcct.add(o.account_id);res.SAVINGS_ACCOUNT.rows.push({...o,_src:r})});
-  txns.forEach(r=>{const o=build('ACCOUNT_TXN',r);if(o.account_id===null){rej('ACCOUNT_TXN','Orphan account reference');return}
-    if(!loadedAcct.has(o.account_id)){rej('ACCOUNT_TXN','Parent account rejected / held');return}
-    res.ACCOUNT_TXN.rows.push({...o,_src:r})});
-  return res;
-})();
-const r2=x=>Math.round(x*100)/100;
-function recon(){
-  const m=[];
-  const rowRow=(label,src,tgt,rej)=>m.push({label,src:fmt(src),tgt:fmt(tgt),rej:fmt(rej),diff:src-tgt-rej,status:src-tgt-rej===0?'pass':'fail'});
-  rowRow('PARTY rows',cust.length,LOAD.PARTY.rows.length,0);
-  const ar=Object.values(LOAD.SAVINGS_ACCOUNT.rej).reduce((a,b)=>a+b,0),tr=Object.values(LOAD.ACCOUNT_TXN.rej).reduce((a,b)=>a+b,0);
-  rowRow('SAVINGS_ACCOUNT rows',accts.length,LOAD.SAVINGS_ACCOUNT.rows.length,ar);
-  rowRow('ACCOUNT_TXN rows',txns.length,LOAD.ACCOUNT_TXN.rows.length,tr);
-  for(const ccy of ['GBP','EUR','USD']){
-    const src=r2(accts.filter(a=>a.CCY===ccy).reduce((s,a)=>s+a.CUR_BAL,0));
-    const tgt=r2(LOAD.SAVINGS_ACCOUNT.rows.filter(a=>a.currency_code===ccy).reduce((s,a)=>s+a.current_balance,0));
-    const rj=r2((LOAD.SAVINGS_ACCOUNT.rejRows||[]).filter(a=>a.CCY===ccy).reduce((s,a)=>s+a.CUR_BAL,0));
-    const d=r2(src-tgt-rj);m.push({label:`Σ balance ${ccy}`,src:money(src),tgt:money(tgt),rej:money(rj),diff:d,status:Math.abs(d)<.005?'pass':'fail'});
-  }
-  const cr=r2(txns.filter(x=>x.DR_CR_IND==='C').reduce((s,x)=>s+x.TXN_AMT,0)),dr=r2(txns.filter(x=>x.DR_CR_IND==='D').reduce((s,x)=>s+x.TXN_AMT,0));
-  const tcr=r2(LOAD.ACCOUNT_TXN.rows.filter(x=>x.amount>0).reduce((s,x)=>s+x.amount,0)),tdr=r2(-LOAD.ACCOUNT_TXN.rows.filter(x=>x.amount<0).reduce((s,x)=>s+x.amount,0));
-  const lc=x=>LOAD.ACCOUNT_TXN.rows.length;
-  const rjT=txns.filter(x=>!LOAD.ACCOUNT_TXN.rows.some?false:false);
-  const loadedT=new Set(LOAD.ACCOUNT_TXN.rows.map(x=>x.txn_id));
-  const rcr=r2(txns.filter(x=>!loadedT.has(x.TXN_REF)&&x.DR_CR_IND==='C').reduce((s,x)=>s+x.TXN_AMT,0)),rdr=r2(txns.filter(x=>!loadedT.has(x.TXN_REF)&&x.DR_CR_IND==='D').reduce((s,x)=>s+x.TXN_AMT,0));
-  m.push({label:'Σ credits (txn)',src:money(cr),tgt:money(tcr),rej:money(rcr),diff:r2(cr-tcr-rcr),status:Math.abs(cr-tcr-rcr)<.005?'pass':'fail'});
-  m.push({label:'Σ debits (txn)',src:money(dr),tgt:money(tdr),rej:money(rdr),diff:r2(dr-tdr-rdr),status:Math.abs(dr-tdr-rdr)<.005?'pass':'fail'});
-  const brk=LOAD.SAVINGS_ACCOUNT.rows.filter(a=>ledger[a.account_id]!==undefined&&Math.round(a.current_balance*100)!==ledger[a.account_id]).length;
-  m.push({label:'Loaded accounts where balance ≠ ledger',src:'–',tgt:fmt(brk),rej:'–',diff:brk,status:brk?'warn':'pass',note:'Carried-over legacy breaks; see data-quality tab'});
-  return m;
-}
-const RECON=recon();
-
-/* ============================ UI ============================ */
-const state={tab:'profile',tbl:'CUST_MSTR',col:'DOB',filter:'all',open:null,showCsv:false};
-const TABS=[['profile','1','Source profile'],['mapping','2','Source-to-target mapping'],['quality','3','Data-quality blockers'],['recon','4','Load reconciliation']];
-function setTab(t){state.tab=t;history.replaceState(null,'','#'+t);render()}
-const barCls=p=>p>=.98?'g':p>=.9?'w':'r';
-const bar=(p,cls)=>`<span class="bar ${cls??barCls(p)}"><i style="width:${Math.round(p*100)}%"></i></span>`;
-const confTag=c=>`<span class="tag ${c>=.9?'t-good':c>=.75?'t-warn':'t-bad'}">${Math.round(c*100)}%</span>`;
-const STAT={auto:['Auto-proposed','t-good'],review:['Needs review','t-warn'],gap:['Gap – no source','t-bad'],accepted:['Accepted','t-info'],rejected:['Rejected','t-mute']};
-
-function kpis(){
-  const cols=Object.values(PROF).reduce((a,p)=>a+p.cols.length,0),rows=cust.length+accts.length+txns.length;
-  const mapped=SUG.filter(s=>!s.gap).length,auto=SUG.filter(s=>finalStatus(s)==='auto'||finalStatus(s)==='accepted').length;
-  const crit=CHECKS.filter(c=>c.sev==='critical'&&c.count).length;
-  return `<div class="kpis">
-   <div class="kpi"><b>${fmt(rows)}</b><small>source rows · ${Object.keys(SRC).length} tables · ${cols} columns</small></div>
-   <div class="kpi"><b>${pct(mapped,TG.length,0)}</b><small>target fields with a suggested source (${mapped}/${TG.length})</small></div>
-   <div class="kpi"><b>${auto}</b><small>mappings auto-proposed or accepted</small></div>
-   <div class="kpi"><b>${SUG.filter(s=>s.gap).length}</b><small>target fields with no source (business input)</small></div>
-   <div class="kpi"><b style="color:var(--bad)">${crit}</b><small>critical data-quality blockers</small></div>
-   <div class="kpi"><b>${pct(Object.values(PROF).reduce((a,p)=>a+p.clean,0),rows,0)}</b><small>rows passing every column rule</small></div></div>`;
+/* ---------------------------------------------------------------- profile */
+function profile(arg) {
+  if (arg && D.profile.tables[arg]) state.pfTable = arg;
+  const t = state.pfTable, P = D.profile.tables[t], g = P.grain;
+  $('#tab-profile').innerHTML = `
+  <h1>${esc(t)}: ${esc(g.verdict)}</h1>
+  <p class="lede">NULL and empty string are counted separately; validity is screening, not proof of a defect. Personal columns show value shapes only (A = letter, 9 = digit).</p>
+  <div class="ctl"><label>Table<select id="pf-table">${Object.entries(D.profile.tables).map(([k, v]) => `<option value="${esc(k)}" ${k === t ? 'selected' : ''}>${esc(k)} · ${esc(v.layer)}</option>`).join('')}</select></label></div>
+  <div class="grid2"><div class="card"><h2>Grain</h2>
+    <div class="kv"><div><b>${num(g.rows)}</b><small>rows</small></div><div><b>${num(g.distinct_keys)}</b><small>distinct ${esc(g.key)}</small></div>
+    <div><b>${num(g.exact_repeat_rows)}</b><small>exact repeat rows</small></div><div><b>${num(g.repeating_keys)}</b><small>keys that repeat</small></div>
+    <div><b>${num(g.max_rows_per_key)}</b><small>max rows per key</small></div><div><b>${num(g.conflicting_keys)}</b><small>keys with conflicting values</small></div></div>
+    ${Object.keys(g.conflicting_attributes).length ? `<p class="note">Columns that differ between repeated keys: ${Object.entries(g.conflicting_attributes).map(([c, n]) => `${esc(c)} (${num(n)})`).join(', ')}.</p>` : ''}</div>
+    <div class="card"><h2>Freshness</h2><div class="verdict ${P.freshness.history_assessable ? 'ok' : ''}">${esc(P.freshness.verdict)}</div>
+    <p class="note">Temporal columns: ${P.freshness.temporal_columns.length ? P.freshness.temporal_columns.map(c => `${esc(c.column)} (${num(c.distinct_values)} distinct)`).join(', ') : 'none'}.</p></div></div>
+  <div class="card flush"><div class="hd"><h2>Columns</h2></div>${table(['Column', 'Class', 'Type', {t: 'NULL', n: 1}, {t: 'Blank', n: 1}, {t: 'Complete', n: 1}, {t: 'Distinct', n: 1}, 'Validity', 'Shapes', 'Top values'],
+    P.columns.map(c => [`<span class="mono">${esc(c.column)}</span>`, c.pii ? tag(c.pii, 'flag') : '', esc(c.inferred_type), num(c.nulls), num(c.blanks), c.completeness_pct + '%', num(c.distinct),
+      c.validity ? `${c.validity.pass_pct}% <span class="note">${esc(c.validity.rule)}</span>` : '<span class="note">no rule</span>',
+      c.patterns.slice(0, 3).map(p => `<span class="mono">${esc(p.pattern)}</span> ${num(p.count)}`).join('<br>'),
+      c.top_values ? c.top_values.slice(0, 4).map(v => `${esc(v.value === '' ? '(blank)' : v.value)} ${num(v.count)}`).join('<br>') : '<span class="note">withheld</span>']), 'stack')}</div>
+  <div class="card flush"><div class="hd"><h2>Join fan-out</h2><p class="sub">Joins on repeated keys multiply rows: compare raw pairs with distinct-key pairs before trusting a join.</p></div>
+    ${table(['Join', 'Purpose', {t: 'Left keys', n: 1}, {t: 'Matched', n: 1}, {t: 'Match %', n: 1}, {t: 'Orphan rows (right)', n: 1}, {t: 'Raw pairs', n: 1}, {t: 'Key pairs', n: 1}, {t: 'Fan-out', n: 1}],
+      D.profile.joins.map(j => [`<span class="mono">${esc(j.left)} → ${esc(j.right)}</span>`, esc(j.purpose), num(j.left_keys), num(j.matched_keys), j.left_match_pct + '%', num(j.right_orphan_rows), num(j.raw_pairs), num(j.distinct_key_pairs), j.fan_out + '×']), 'stack')}</div>
+  <div class="grid2"><div class="card"><h2>Runbook §10 on the baseline snapshots</h2>${Object.entries(D.profile.baseline_checks).filter(([k]) => k !== 'shape').map(([k, v]) =>
+      `<h3>${esc(k.replace(/_/g, ' '))}</h3><div class="mini">${Object.entries(v).filter(([, x]) => typeof x === 'number').map(([a, x]) => `<span>${esc(a.replace(/_/g, ' '))}</span><span></span><b>${num(x)}</b>`).join('')}</div>${v.note ? `<p class="verdict">${esc(v.note)}</p>` : ''}`).join('')}</div>
+    <div class="card"><h2>Baseline shape</h2><div class="mini">${Object.entries(D.profile.baseline_checks.shape).map(([a, x]) => `<span>${esc(a)}</span><span></span><b>${num(x)}</b>`).join('')}</div>
+    <h3>All business-rule checks</h3>${table(['Check', 'Rule', {t: 'Count', n: 1}, 'Status'], D.profile.checks.map(c => [esc(c.id), esc(c.rule), num(c.count), st(c.status)]), 'stack')}</div></div>`;
+  $('#pf-table').onchange = e => { location.hash = 'profile/' + e.target.value; };
 }
 
-function viewProfile(){
-  const prof=PROF[state.tbl];const sel=prof.byName[state.col]||prof.cols[0];
-  const tbls=Object.entries(SRC).map(([k,d])=>`<button class="chip ${k===state.tbl?'on':''}" data-tbl="${k}">${k} <span style="opacity:.75">· ${fmt(d.rows.length)} rows</span></button>`).join('');
-  const rowsHtml=prof.cols.map(p=>{
-    const flags=[];if(p.comp<.95)flags.push(`<span class="tag t-warn">${((1-p.comp)*100).toFixed(1)}% blank</span>`);
-    if(p.validPct<.98)flags.push(`<span class="tag ${p.validPct<.9?'t-bad':'t-warn'}">${((1-p.validPct)*100).toFixed(1)}% invalid</span>`);
-    if(p.nPats>3&&p.inf!=='text'&&p.inf!=='identifier'&&p.inf!=='numeric')flags.push(`<span class="tag t-info">${p.nPats} patterns</span>`);
-    return `<tr class="row ${p.col.n===sel.col.n?'sel':''}" data-col="${p.col.n}"><td class="mono"><b>${p.col.n}</b>${p.col.req?' <span class="note">*</span>':''}<br><span class="note">${p.col.decl}</span></td>
-     <td><span class="tag t-mute">${p.inf}</span></td><td>${bar(p.comp)}${(p.comp*100).toFixed(1)}%</td><td>${bar(p.validPct)}${(p.validPct*100).toFixed(1)}%</td>
-     <td>${fmt(p.distinct)}</td><td class="mono">${p.pats.slice(0,2).map(x=>esc(x[0])+' <span class="note">'+pct(x[1],p.nonnull,0)+'</span>').join('<br>')||'–'}</td><td><div class="fl">${flags.join('')||'<span class="note">clean</span>'}</div></td></tr>`}).join('');
-  const maxF=sel.top[0]?sel.top[0][1]:1,maxP=sel.pats[0]?sel.pats[0][1]:1;
-  const range=sel.drange?`${sel.drange[0]} → ${sel.drange[1]} (parsed)`:sel.nrange?`${money(sel.nrange[0])} → ${money(sel.nrange[1])}`:`length ${sel.len[0]}–${sel.len[1]}`;
-  const why=sel.col.why?`<p class="note">Validity rule: <b>${esc(sel.col.why)}</b>. Invalid = ${fmt(sel.nonnull-sel.valid)} of ${fmt(sel.nonnull)} populated values.</p>`:'';
-  return `<div class="steps">
-    <div class="step"><b>1 · Profile</b><span>Completeness, validity, cardinality, format patterns and value domains computed from every row.</span></div>
-    <div class="step"><b>2 · Suggest mappings</b><span>Profile evidence (type, domain, validity) is combined with glossary name matching to score each candidate.</span></div>
-    <div class="step"><b>3 · Validate &amp; reconcile</b><span>Cross-table business rules and a simulated load prove the mapping before build.</span></div></div>
-  <div class="card"><h2>Source profile</h2><p class="sub">Legacy core-banking extract. Select a table, then a column for its value distribution and format patterns. <span class="note">* = mandatory in target.</span></p>
-   <div class="tabs">${tbls}</div>
-   <div class="note" style="margin-bottom:8px"><b>${state.tbl}</b> – ${SRC[state.tbl].desc}. ${pct(prof.clean,prof.rows)} of rows (${fmt(prof.clean)}) pass every column rule; ${fmt(prof.rows-prof.clean)} need remediation or a transformation rule.</div>
-   <div class="scroll"><table><thead><tr><th>Column</th><th>Inferred</th><th>Completeness</th><th>Validity</th><th>Distinct</th><th>Top patterns</th><th>Findings</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>
-  <div class="card"><h2 class="mono">${state.tbl}.${sel.col.n}</h2><p class="sub">Inferred type <b>${sel.inf}</b> · declared ${sel.col.decl} · range ${range}</p>${why}
-   <div class="grid2"><div><h3>Top values</h3>${sel.top.map(([v,c])=>`<div class="hb"><span class="lbl" title="${esc(v)}">${esc(v)||'(space)'}</span><span class="tr"><i style="width:${100*c/maxF}%"></i></span><span class="n">${fmt(c)} · ${pct(c,sel.nonnull,1)}</span></div>`).join('')||'<span class="note">no values</span>'}
-    ${sel.nulls?`<div class="hb"><span class="lbl"><i>blank / NULL</i></span><span class="tr"><i style="width:${100*sel.nulls/maxF}%;background:#f1c21b"></i></span><span class="n">${fmt(sel.nulls)} · ${pct(sel.nulls,sel.n,1)}</span></div>`:''}</div>
-    <div><h3>Format patterns <span class="note">(A letter · a lower · 9 digit)</span></h3>${sel.pats.map(([v,c])=>`<div class="hb"><span class="lbl mono" title="${esc(v)}" style="width:190px">${esc(v)}</span><span class="tr"><i style="width:${100*c/maxP}%;background:#0f62fe"></i></span><span class="n">${fmt(c)} · ${pct(c,sel.nonnull,1)}</span></div>`).join('')}
-    ${sel.nPats>5?`<div class="note">+ ${sel.nPats-5} more patterns</div>`:''}
-    ${sel.bad.length?`<h3>Sample invalid values</h3><div class="fl">${sel.bad.map(b=>`<code class="tag t-bad">${esc(b)}</code>`).join('')}</div>`:''}</div></div></div>`;
+/* ---------------------------------------------------------------- mapping */
+const fingerprint = m => m.source ? `${m.source.table}.${m.source.column}|${m.category}` : null;
+const localStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function mapping(arg) {
+  if (arg === 'unmapped') state.mpFilter = {table: 'All', cat: 'Unmapped', q: ''};
+  else if (arg === 'refdata') state.mpFilter = {table: 'All', cat: '', q: ''};
+  else if (arg && arg !== 'refdata' && D.mapping.mappings.some(m => m.target === arg)) { state.open = arg; state.mpFilter = {table: 'All', cat: '', q: ''}; }
+  const M = D.mapping.mappings, f = state.mpFilter;
+  const rows = M.filter(m => (f.table === 'All' || m.target_table === f.table) && (!f.cat || m.category === f.cat) &&
+    (!f.q || (m.target + ' ' + (m.source ? m.source.column : '') + ' ' + m.description).toLowerCase().includes(f.q.toLowerCase())));
+  const pending = M.filter(m => m.source && !state.decisions[m.target]).length;
+  const fx = D.mapping.fixtures;
+  $('#tab-mapping').innerHTML = `
+  <h1>${M.filter(m => m.source).length} of ${M.length} target fields have a candidate source; ${M.filter(m => m.status === 'needs_decision').length} need a steward decision</h1>
+  <p class="lede">Candidates are scored by meaning against the target data dictionary, then settled on profile evidence. A candidate mapping is not a claim of row-level equivalence.</p>
+  <div class="card"><h2>Source → target</h2><div class="grid3">${['BA000', 'BA001', 'BC001'].map(tt => { const ms = M.filter(m => m.target_table === tt);
+    const srcs = [...new Set(ms.filter(m => m.source).map(m => m.source.table))];
+    return `<div><h3>${esc(srcs.join(' + ') || '-')} → ${tt}</h3><p class="note">${ms.length} fields</p>${Object.entries(ms.reduce((a, m) => (a[m.category] = (a[m.category] || 0) + 1, a), {})).map(([c, n]) => `${tag(c)} ${n}`).join(' ')}</div>`; }).join('')}</div></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Target table">${['All', 'BA000', 'BA001', 'BC001'].map(t => `<button type="button" data-mt="${t}" aria-pressed="${f.table === t}">${t}</button>`).join('')}</div>
+    <label>Category<select id="mp-cat"><option value="">All categories</option>${Object.keys(CAT).map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <label>Search<input id="mp-search" type="search" placeholder="Field or column" value="${esc(f.q)}"></label>
+    <button type="button" id="dl-csv" class="ghost">Export mapping spec (CSV)</button><button type="button" id="dl-decisions">Export decisions.json</button>
+  </div>
+  <p class="note">Steward gate: ${Object.keys(state.decisions).length} decided, ${pending} pending. Decisions made here stay in this page until exported; drop decisions.json into out/ and the load honours it.</p>
+  <div class="card flush"><div class="scroll"><table id="mp-table"><thead><tr><th>Target</th><th>Candidate source</th><th>Category</th><th class="n">Confidence</th><th>Decision</th><th>Scenarios</th></tr></thead><tbody>
+  ${rows.map(m => { const d = state.decisions[m.target]; return `<tr class="click ${state.open === m.target ? 'open' : ''}" data-t="${esc(m.target)}" tabindex="0">
+    <td><span class="mono">${esc(m.target)}</span><br><span class="note">${esc(m.description)}</span></td>
+    <td>${m.source ? `<span class="mono">${esc(m.source.table)}.${esc(m.source.column)}</span>` : '<span class="note">none</span>'}</td>
+    <td>${tag(m.category)}${m.flags.map(x => tag(x, 'flag')).join('')}</td>
+    <td class="n">${m.confidence ? `${esc(m.confidence.band)} ${m.confidence.score.toFixed(2)}` : '-'}</td>
+    <td>${d ? esc(d.decision) : m.source ? '<span class="st-review">pending</span>' : '<span class="note">' + (m.category === 'Ambiguous' ? 'open' : 'no source') + '</span>'}</td>
+    <td>${m.scenarios.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</td></tr>${state.open === m.target ? `<tr class="detail"><td colspan="6">${detail(m)}</td></tr>` : ''}`; }).join('')}
+  </tbody></table></div>${rows.length ? '' : '<p class="empty">No fields match these filters.</p>'}</div>
+  <div class="grid2" id="refdata"><div class="card"><h2>Date-format fixture</h2><p class="sub">${esc(fx.date_formats.note)}</p>
+    <div class="kv"><div><b>${fx.date_formats.strict_pass} / ${fx.date_formats.values}</b><small>pass one strict mask</small></div><div><b>${fx.date_formats.per_row_mask_pass} / ${fx.date_formats.values}</b><small>pass declared per-row masks</small></div></div>
+    <p class="note">Masks: ${fx.date_formats.masks.map(esc).join(', ')}</p></div>
+    <div class="card"><h2>Reference value-set difference</h2><p class="sub">${esc(fx.region_value_set.note)}</p>
+    <div class="kv"><div><b>${fx.region_value_set.source_values}</b><small>source labels</small></div><div><b>${fx.region_value_set.target_codes}</b><small>target codes</small></div>
+    <div><b>${fx.region_value_set.symmetric_difference}</b><small>symmetric difference</small></div><div><b>${fx.region_value_set.mapped}</b><small>explicitly mapped</small></div></div>
+    <p>Unmapped: ${fx.region_value_set.unmapped.map(u => tag(u, 'red')).join('')}</p></div></div>
+  <div class="card"><h2>Agreed crosswalks</h2><div class="grid3">${Object.entries(D.mapping.crosswalks).map(([k, x]) => `<div><h3>${esc(k)} → ${esc(x.target)}</h3>${table(['Source', 'Target'], Object.entries(x.map).map(([a, b]) => [`<span class="mono">${esc(a)}</span>`, `<span class="mono">${esc(b)}</span>`]))}</div>`).join('')}</div></div>`;
+  document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { state.mpFilter.table = b.dataset.mt; mapping(); });
+  $('#mp-cat').onchange = e => { state.mpFilter.cat = e.target.value; mapping(); };
+  $('#mp-search').oninput = e => { state.mpFilter.q = e.target.value; const pos = e.target.selectionStart; mapping(); const s = $('#mp-search'); s.focus(); s.setSelectionRange(pos, pos); };
+  document.querySelectorAll('#mp-table tr.click').forEach(tr => { const go = () => { state.open = state.open === tr.dataset.t ? null : tr.dataset.t; mapping(); };
+    tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+  document.querySelectorAll('[data-dec]').forEach(b => b.onclick = e => { e.stopPropagation();
+    state.decisions[b.dataset.t] = {decision: b.dataset.dec, comment: $('#dec-comment').value, by: 'steward (browser)', at: localStamp()}; mapping(); });
+  $('#dl-csv').onclick = () => { const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    download('mapping_spec.csv', [['target', 'source', 'category', 'flags', 'confidence', 'decision', 'rule', 'databricks_sql', 'scenarios'].join(',')].concat(M.map(m => [m.target, m.source ? m.source.table + '.' + m.source.column : '', m.category, m.flags.join('; '),
+      m.confidence ? m.confidence.band : '', (state.decisions[m.target] || {}).decision || '', m.rule, m.sql || '', m.scenarios.join(' ')].map(q).join(','))).join('\n'), 'text/csv'); };
+  $('#dl-decisions').onclick = () => { const out = {};
+    for (const m of M) { const d = state.decisions[m.target]; if (d && m.source) out[m.target] = {decision: d.decision, fingerprint: fingerprint(m), category: m.category, by: d.by, comment: d.comment, at: d.at || localStamp()}; }
+    download('decisions.json', JSON.stringify({decisions: out}, null, 1), 'application/json'); };
+  if (arg === 'refdata') $('#refdata').scrollIntoView();
+  else if (arg && state.open === arg) document.querySelector('#mp-table tr.open')?.scrollIntoView({block: 'center'});
 }
-
-function mapDetail(s){
-  const t=s.t;
-  if(s.gap){return `<p><b>No source column found.</b> Best name candidate <code>${s.best.p.col.n}</code> scored only ${Math.round(s.best.name*100)}% on name similarity. This target field cannot be sourced from the legacy extract.</p><p class="note">Action: raise with business owner – derive from another system, apply a default, or leave NULL with an agreed remediation plan. Glossary hint searched: “${esc(t.aka)}”.</p>`}
-  const p=s.best.p,ev=s.ev,rule=t.rule,rows=SRC[TABLE_SRC[t.table]].rows;
-  const part=(l,v,w)=>`<div class="hb"><span class="lbl" style="width:170px;font-family:inherit">${l} <span class="note">×${w}</span></span><span class="tr"><i style="width:${v*100}%"></i></span><span class="n">${Math.round(v*100)}%</span></div>`;
-  const seen=new Set(),good=[],fail=[];
-  for(const r of rows){const v=r[rule.src],k=blank(v)?'∅':mask(v,true);if(seen.has(k))continue;seen.add(k);const o=rule.fn(r,CTX);((o===null||o===undefined)&&!blank(v)?fail:good).push([v,o]);if(seen.size>40)break}
-  const samples=[...fail.slice(0,3),...good].slice(0,8);
-  const show=v=>v===null||v===undefined?'<i class="note">NULL</i>':esc(typeof v==='boolean'?String(v).toUpperCase():v);
-  let mapTbl='';
-  if(rule.map){const f=[...p.freq.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12);
-    mapTbl=`<h3>Code-value crosswalk</h3><table><thead><tr><th>Source value</th><th>Records</th><th>→ Target</th></tr></thead><tbody>${f.map(([v,c])=>{const o=lk(rule.map,v);return `<tr><td class="mono">${esc(v)}</td><td>${fmt(c)}</td><td>${o===null?'<span class="tag t-bad">UNMAPPED – steward decision</span>':`<span class="arrow">→</span> ${esc(typeof o==='boolean'?String(o).toUpperCase():o)}`}</td></tr>`}).join('')}${p.nulls?`<tr><td><i>blank</i></td><td>${fmt(p.nulls)}</td><td><span class="note">NULL</span></td></tr>`:''}</tbody></table>`}
+function detail(m) {
+  const o = m.outcomes, d = state.decisions[m.target];
   return `<div class="grid2"><div>
-    <h3>Why this source?</h3><p style="margin:0 0 6px">Suggested <code>${p.col.n}</code> (${p.inf}, ${(p.comp*100).toFixed(1)}% populated). ${s.mismatch?'<span class="tag t-warn">Rule template expects '+rule.src+' – verify</span>':''}</p>
-    ${part('Name semantics',s.parts.name,'0.40')}${part('Type compatibility',s.parts.type,'0.20')}${part('Transform yield',s.parts.yield,'0.25')}${part('Source validity',s.parts.valid,'0.15')}
-    <p class="note">Yield = share of populated source values the rule converts to a valid target value (${fmt(ev.ok)}/${fmt(ev.attempted)}). ${ev.nulls&&t.req?`<b style="color:var(--bad)">${fmt(ev.nulls)} rows would be NULL in a mandatory field.</b>`:''}</p>
-    ${s.alts.length?`<p class="note">Alternates: ${s.alts.map(a=>`<code>${a.p.col.n}</code> ${Math.round(a.pre*100)}%`).join(' · ')}</p>`:''}
-    <h3>Transformation rule</h3><p style="margin:0 0 4px">${esc(rule.summary)}</p><pre>${esc(rule.sql)}</pre></div>
-   <div><h3>Before → after (distinct source patterns)</h3><table><thead><tr><th>${p.col.n}</th><th></th><th>${t.name}</th></tr></thead><tbody>${samples.map(([v,o])=>`<tr><td class="mono">${blank(v)?'<i class="note">blank</i>':esc(typeof v==='number'?v:JSON.stringify(v).slice(1,-1)||v)}</td><td class="arrow">→</td><td class="mono">${show(o)}${(o===null||o===undefined)&&!blank(v)?' <span class="tag t-bad">rejected</span>':''}</td></tr>`).join('')}</tbody></table>${mapTbl}</div></div>`;
-}
-function viewMapping(){
-  const f=state.filter;const counts={all:SUG.length,auto:0,review:0,gap:0};SUG.forEach(s=>{const k=finalStatus(s);if(k==='auto'||k==='accepted')counts.auto++;else if(k==='review')counts.review++;else if(k==='gap')counts.gap++});
-  const chips=[['all','All'],['auto','Auto-proposed / accepted'],['review','Needs review'],['gap','Gaps']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-filter="${k}">${l} · ${counts[k]}</button>`).join('');
-  let body='';
-  for(const tb of Object.keys(TABLE_SRC)){
-    const list=SUG.filter(s=>s.t.table===tb).filter(s=>{const k=finalStatus(s);return f==='all'||(f==='auto'&&(k==='auto'||k==='accepted'))||f===k});
-    if(!list.length)continue;
-    body+=`<tr><td colspan="6" style="background:#e0e0e0;font-weight:600">${tb} <span class="note">← ${TABLE_SRC[tb]}</span></td></tr>`;
-    for(const s of list){const k=finalStatus(s),[lab,cls]=STAT[k],t=s.t,open=state.open===t.key;
-      body+=`<tr class="row ${open?'sel':''}" data-open="${t.key}"><td><b class="mono">${t.name}</b>${t.req?' <span class="note">*</span>':''}<br><span class="note">${t.type}</span></td>
-       <td class="mono">${s.gap?'<span class="note">—</span>':s.best.p.col.n+(t.rule.src===s.best.p.col.n&&['full_name','given_name','family_name'].includes(t.name)?' <span class="note">(split)</span>':'')}</td>
-       <td>${s.gap?'<span class="note">n/a</span>':bar(s.conf,s.conf>=.9?'g':s.conf>=.75?'w':'r')+confTag(s.conf)}</td>
-       <td class="note" style="max-width:380px">${s.gap?'Needs business input':esc(t.rule.summary)}</td>
-       <td><span class="tag ${cls}">${lab}</span></td>
-       <td style="white-space:nowrap">${s.gap?'':`<button class="btn ok ${DECISION[t.key]==='accepted'?'on':''}" data-dec="${t.key}|accepted">Accept</button> <button class="btn no ${DECISION[t.key]==='rejected'?'on':''}" data-dec="${t.key}|rejected">Reject</button>`}</td></tr>`;
-      if(open)body+=`<tr class="detail"><td colspan="6">${mapDetail(s)}</td></tr>`;
-    }
-  }
-  const csv=['target_table,target_field,source_table,source_column,confidence,status,rule'].concat(SUG.map(s=>{const k=finalStatus(s);return [s.t.table,s.t.name,TABLE_SRC[s.t.table],s.gap?'':s.best.p.col.n,s.gap?'':s.conf.toFixed(3),k,s.gap?'':'"'+s.t.rule.summary.replace(/"/g,'""')+'"'].join(',')})).join('\n');
-  return `<div class="card"><h2>Suggested source-to-target mapping</h2><p class="sub">Each target field is matched against its source table's profile. Confidence blends name semantics, type compatibility, how many real values the rule converts, and source validity. Open a row for the rule, crosswalk and before/after evidence; accept or reject to build the signed-off spec.</p>
-   <div class="tabs">${chips}<span style="flex:1"></span><button class="btn" id="accAll">Accept all auto-proposed</button><button class="btn pri" id="csvBtn">${state.showCsv?'Hide':'Export'} mapping spec (CSV)</button></div>
-   ${state.showCsv?`<textarea readonly id="csvTa">${esc(csv)}</textarea><div style="margin:6px 0 10px"><button class="btn" id="copyCsv">Copy to clipboard</button> <span class="note" id="copyMsg"></span></div>`:''}
-   <div class="scroll" style="max-height:none"><table><thead><tr><th>Target field</th><th>Suggested source</th><th>Confidence</th><th>Transformation</th><th>Status</th><th>Decision</th></tr></thead><tbody>${body}</tbody></table></div>
-   <p class="note">Rules library: transformation templates are curated per field type; the engine selects the source column, scores it from the profile and tells you where the rule breaks on real data.</p></div>`;
+    <h3>Rule</h3><p>${esc(m.rule)}</p>${m.sql ? `<h3>Databricks SQL</h3><pre>${esc(m.sql)}</pre>` : ''}
+    <h3>Evidence</h3><ul>${m.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+    ${m.candidates.length ? `<h3>Candidates</h3><div class="mini">${m.candidates.map(c => `<span class="mono">${esc(c.column)}</span><span class="tr"><i style="width:${c.score * 100}%"></i></span><span>${c.score.toFixed(2)}</span>`).join('')}</div>` : ''}
+  </div><div>
+    <h3>Target</h3><p><span class="mono">${esc(m.target)}</span> · ${esc(m.target_type)}</p>
+    ${o ? `<h3>What the rule does to the source rows</h3>${bar([['loaded', o.loaded], ['transformed', o.transformed], ['nullified', o.nullified]], o.loaded + o.transformed + o.nullified)}
+      <div class="legend"><span><i class="b-loaded"></i>loaded ${num(o.loaded)}</span><span><i class="b-transformed"></i>transformed ${num(o.transformed)}</span><span><i class="b-nullified"></i>nullified ${num(o.nullified)}</span></div>
+      ${Object.keys(o.nullified_reasons).length ? `<p class="note">Nullified: ${Object.entries(o.nullified_reasons).map(([r, n]) => `${esc(r)} (${num(n)})`).join('; ')}</p>` : ''}` : ''}
+    ${m.source ? `<h3>Steward decision</h3><p class="note">Current: ${d ? `${esc(d.decision)} by ${esc(d.by)}${d.comment ? ' · ' + esc(d.comment) : ''}` : 'pending'}</p>
+      <div class="ctl"><label style="flex:1">Comment<input id="dec-comment" type="text" value="${esc(d && d.by !== 'pipeline run' ? d.comment : '')}" placeholder="Reason for the decision"></label></div>
+      <div class="ctl">${['accept', 'reject', 'defer'].map(x => `<button type="button" data-dec="${x}" data-t="${esc(m.target)}" class="${x === 'accept' ? '' : 'ghost'}" aria-pressed="${d && d.decision === x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>`
+      : `<p class="verdict">${m.category === 'Ambiguous' ? 'No source is proposed: confirm the field with the address dictionary or an SME first.' : 'Nothing to decide: no source carries this field.'}</p>`}
+  </div></div>`;
 }
 
-function viewQuality(){
-  const cards=CHECKS.map(c=>`<div class="card issue ${c.sev}"><div class="hd"><span class="cnt">${fmt(c.count)}</span><b>${esc(c.title)}</b><span class="tag ${c.sev==='critical'?'t-bad':c.sev==='high'?'t-warn':c.sev==='medium'?'t-info':'t-mute'}">${c.sev}</span><span class="note">${pct(c.count,c.total,2)} of ${fmt(c.total)} records</span></div>
-   <p class="sub" style="margin:4px 0 6px">${esc(c.desc)}</p>${c.samples.length?`<div class="fl" style="margin-bottom:6px">${c.samples.map(x=>`<code class="tag t-mute">${esc(x)}</code>`).join('')}</div>`:''}
-   <div class="note"><b>Remediation:</b> ${esc(c.fix)}</div><div class="note"><b>Affects mapping:</b> ${c.targets.map(t=>`<code>${t}</code>`).join(', ')}</div></div>`).join('');
-  const colIssues=Object.entries(PROF).flatMap(([t,p])=>p.cols.filter(c=>c.validPct<.98||c.comp<.95).map(c=>({t,c}))).sort((a,b)=>a.c.validPct-b.c.validPct);
-  return `<div class="card"><h2>Migration readiness by table</h2><p class="sub">Share of source rows that pass every column-level rule and mandatory checks with no transformation help.</p>
-   ${Object.entries(PROF).map(([t,p])=>`<div class="hb"><span class="lbl" style="width:130px">${t}</span><span class="tr"><i style="width:${100*p.clean/p.rows}%;background:#24a148"></i></span><span class="n" style="width:190px">${pct(p.clean,p.rows)} clean · ${fmt(p.rows-p.clean)} to fix</span></div>`).join('')}</div>
-   <h2 style="margin:20px 0 10px;font-size:16px">Cross-table business-rule checks</h2>${cards}
-   <div class="card"><h2>Column-level findings</h2><p class="sub">Columns below 98% validity or 95% completeness. Most are fixed by the transformation rules; the rest need data cleansing.</p>
-   <table><thead><tr><th>Column</th><th>Validity</th><th>Completeness</th><th>Finding</th></tr></thead><tbody>${colIssues.map(({t,c})=>`<tr><td class="mono">${t}.${c.col.n}</td><td>${bar(c.validPct)}${(c.validPct*100).toFixed(1)}%</td><td>${bar(c.comp)}${(c.comp*100).toFixed(1)}%</td><td class="note">${esc(c.col.why||(c.comp<.95?'Blank values':''))}${c.bad.length?' · e.g. '+c.bad.slice(0,3).map(b=>'<code>'+esc(b)+'</code>').join(' '):''}</td></tr>`).join('')}</tbody></table></div>`;
+/* ---------------------------------------------------------------- segmentation */
+function segmentation() {
+  const S = D.segmentation, grains = S.checks.filter(c => /^segmentation_.* rows$/.test(c.check));
+  const sav = R.controls.find(c => c.control.startsWith('§11 customer attributed savings'));
+  $('#tab-segmentation').innerHTML = `
+  <h1>Four inputs at the runbook grains; attributed savings reconcile to the account total</h1>
+  <p class="lede">Customer, account and relationship grains plus monthly balance history. Bands are working thresholds pending approval; cells under ${D.meta.suppress_below} are suppressed.</p>
+  <div class="kpis">${grains.map(g => `<div class="kpi"><b>${num(g.got)}</b><small>${esc(g.check.replace('segmentation_', '').replace('_scenario rows', ''))} rows (expected ${num(g.expected)})</small></div>`).join('')}
+    <div class="kpi ok"><b>${sav ? esc(sav.actual) : '-'}</b><small>£ difference, customer-attributed vs account savings</small></div></div>
+  <div class="card"><h2>Twelve dimensions</h2><div class="dims">${Object.entries(S.dimensions).map(([d, bands]) => { const mx = Math.max(...bands.map(b => b.count || 0));
+    return `<div><h3>${esc(d.replace(/_/g, ' '))}</h3><div class="mini">${bands.map(b => `<span>${esc(b.band)}</span><span class="tr"><i style="width:${b.count ? pct(b.count, mx) : 0}%"></i></span><span class="n">${num(b.count)}</span>`).join('')}</div></div>`; }).join('')}</div></div>
+  <div class="card flush"><div class="hd"><h2>Cross-dimension explorer</h2><p class="sub">${S.cross_dimension.length} rows across ${S.combinations.length} combinations.</p>
+    <div class="ctl"><label>Combination<select id="cx-combo"><option value="">All combinations</option>${S.combinations.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
+    <label>Search<input id="cx-search" type="search" placeholder="e.g. London, AFFLUENT, INCREASING"></label>
+    <label>Rows per page<select id="cx-size"><option>25</option><option>50</option><option>100</option></select></label></div></div>
+    <div id="cx-body"></div></div>
+  <div class="grid2"><div class="card"><h2>Baseline segmentation: CUSCAT × age band</h2><p class="sub">De-duplicated CUSNBR → PARTY_ID join. Codes only: no segment label is shown without a code glossary.</p>
+    ${(() => { const ages = [...new Set(S.segment_summary.map(r => r.age_band))].sort(), cats = [...new Set(S.segment_summary.map(r => r.customer_category_code))].sort();
+      return table(['CUSCAT', ...ages.map(a => ({t: a, n: 1}))], cats.map(c => [`<span class="mono">${esc(c)}</span>`, ...ages.map(a => { const r = S.segment_summary.find(x => x.customer_category_code === c && x.age_band === a); return r ? (r.suppressed ? '<span class="note">n<10</span>' : num(r.customer_count)) : '-'; })])); })()}</div>
+    <div class="card"><h2>Checks</h2><p class="sub">${S.checks.filter(c => c.status === 'pass').length} pass, ${S.checks.filter(c => c.status === 'note').length} explained note, ${S.checks.filter(c => c.status === 'fail').length} fail.</p>
+    <details><summary>Show all ${S.checks.length} checks</summary>${table(['Check', 'Got', 'Status'], S.checks.map(c => [esc(c.check), esc(JSON.stringify(c.got)), st(c.status)]))}</details>
+    ${S.checks.filter(c => c.why).map(c => `<p class="verdict">${esc(c.check)}: ${esc(c.why)}</p>`).join('')}</div></div>`;
+  $('#cx-combo').value = state.cx.combo; $('#cx-search').value = state.cx.q; $('#cx-size').value = String(state.cx.size);
+  $('#cx-combo').onchange = e => { state.cx.combo = e.target.value; state.cx.page = 0; cxRender(); };
+  $('#cx-search').oninput = e => { state.cx.q = e.target.value; state.cx.page = 0; cxRender(); };
+  $('#cx-size').onchange = e => { state.cx.size = +e.target.value; state.cx.page = 0; cxRender(); };
+  cxRender();
+}
+function cxRender() {
+  const c = state.cx, q = c.q.trim().toLowerCase();
+  const rows = D.segmentation.cross_dimension.filter(r => (!c.combo || r.combination === c.combo) &&
+    (!q || [r.combination, r.band_1, r.band_2, r.band_3, r.dimension_1, r.dimension_2, r.dimension_3].join(' ').toLowerCase().includes(q)));
+  const pages = Math.max(1, Math.ceil(rows.length / c.size)); c.page = Math.min(c.page, pages - 1);
+  const slice = rows.slice(c.page * c.size, (c.page + 1) * c.size);
+  $('#cx-body').innerHTML = `<div class="scroll"><table id="cx-table" class="stack"><thead><tr><th>Combination</th><th>Band 1</th><th>Band 2</th><th>Band 3</th><th class="n">Count</th><th class="n">Mean</th><th>Metric</th></tr></thead><tbody>${
+    slice.map(r => `<tr><td data-l="Combination">${esc(r.combination)}</td><td data-l="Band 1">${esc(r.band_1)}</td><td data-l="Band 2">${esc(r.band_2)}</td><td data-l="Band 3">${esc(r.band_3 || '-')}</td>
+      <td data-l="Count" class="n">${r.suppressed ? '<span class="note">n<10</span>' : num(r.entity_count)}</td><td data-l="Mean" class="n">${r.suppressed ? '<span class="note">suppressed</span>' : num(r.mean_metric_value)}</td><td data-l="Metric" class="note">${esc(r.metric_name)}</td></tr>`).join('')}</tbody></table></div>
+    ${rows.length ? '' : '<p class="empty">No rows match.</p>'}
+    <div class="pager" style="padding-left:20px;padding-right:20px"><button type="button" id="cx-prev" class="ghost" ${c.page === 0 ? 'disabled' : ''}>Previous</button>
+    <span id="cx-info">Page ${c.page + 1} of ${pages} · rows ${rows.length ? c.page * c.size + 1 : 0}–${c.page * c.size + slice.length} of ${rows.length}</span>
+    <button type="button" id="cx-next" class="ghost" ${c.page >= pages - 1 ? 'disabled' : ''}>Next</button></div>`;
+  $('#cx-prev').onclick = () => { c.page--; cxRender(); }; $('#cx-next').onclick = () => { c.page++; cxRender(); };
 }
 
-function viewRecon(){
-  const st={pass:['PASS','t-good'],fail:['FAIL','t-bad'],warn:['WARN','t-warn']};
-  const prev=(tb,cols)=>{const rows=LOAD[tb].rows.slice(0,6);return `<div class="scroll" style="max-height:none"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="mono">${r[c]===null?'<i class="note">NULL</i>':esc(typeof r[c]==='boolean'?String(r[c]).toUpperCase():r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
-  const rejs=Object.entries(LOAD).flatMap(([t,l])=>Object.entries(l.rej).map(([w,c])=>[t,w,c]));
-  const reqNulls=TG.filter(t=>t.rule&&t.req).map(t=>({t,ev:evalTarget(t)})).filter(x=>x.ev.nulls>0);
-  return `<div class="card"><h2>Simulated load &amp; control totals</h2><p class="sub">The approved rules were executed over every source row. Each control total must satisfy <b>source = loaded + rejected</b>; any unexplained difference is a defect in the mapping.</p>
-   <table><thead><tr><th>Control</th><th>Source</th><th>Loaded</th><th>Rejected / held</th><th>Unexplained</th><th>Result</th></tr></thead><tbody>${RECON.map(m=>`<tr><td>${m.label}${m.note?`<div class="note">${m.note}</div>`:''}</td><td class="mono">${m.src}</td><td class="mono">${m.tgt}</td><td class="mono">${m.rej}</td><td class="mono">${typeof m.diff==='number'?(m.label.includes('≠')?'–':money(m.diff).replace(/\.00$/,'')):m.diff}</td><td><span class="tag ${st[m.status][1]}">${st[m.status][0]}</span></td></tr>`).join('')}</tbody></table></div>
-   <div class="grid2"><div class="card"><h2>Rejected &amp; held records</h2><p class="sub">Routed to the exception queue with a reason code.</p>
-   <table><thead><tr><th>Target</th><th>Reason</th><th>Rows</th></tr></thead><tbody>${rejs.map(([t,w,c])=>`<tr><td class="mono">${t}</td><td>${w}</td><td>${fmt(c)}</td></tr>`).join('')||'<tr><td colspan="3" class="note">None</td></tr>'}</tbody></table></div>
-   <div class="card"><h2>Open items before sign-off</h2><p class="sub">Mandatory target fields that would be NULL after transformation.</p>
-   <table><thead><tr><th>Mandatory field</th><th>NULL rows</th></tr></thead><tbody>${reqNulls.map(x=>`<tr><td class="mono">${x.t.key}</td><td>${fmt(x.ev.nulls)} <span class="note">(${pct(x.ev.nulls,SRC[TABLE_SRC[x.t.table]].rows.length,2)})</span></td></tr>`).join('')||'<tr><td colspan="2" class="note">None</td></tr>'}</tbody></table></div></div>
-   <div class="card"><h2>Target preview</h2><h3>PARTY</h3>${prev('PARTY',['party_id','full_name','date_of_birth','gender','mobile_e164','postal_code','party_status','kyc_status'])}
-   <h3>SAVINGS_ACCOUNT</h3>${prev('SAVINGS_ACCOUNT',['account_id','party_id','product_code','account_status','open_date','current_balance','currency_code','interest_rate_pct','branch_id'])}
-   <h3>ACCOUNT_TXN</h3>${prev('ACCOUNT_TXN',['txn_id','account_id','posting_date','amount','direction','txn_type','balance_after'])}</div>`;
+/* ---------------------------------------------------------------- hypotheses */
+function hypotheses(arg) {
+  const H = D.hypotheses;
+  const card = h => { const f = h.figures; let extra = '';
+    if (h.id === 'H1' || h.id === 'H4') { const [a, b, lbl] = h.id === 'H1' ? [f.savings_relationship_sum, f.savings_account_sum, 'Savings balance'] : [f.mortgage_relationship_sum, f.mortgage_account_sum, 'Mortgage exposure'];
+      extra = `<div class="mini" style="margin-top:12px"><span>Summed over holder rows</span><span class="tr"><i style="width:100%;background:var(--bad)"></i></span><span class="n">${money(a)}</span>
+        <span>At account grain</span><span class="tr"><i style="width:${pct(b, a)}%"></i></span><span class="n">${money(b)}</span></div><p class="note">${lbl}: ${money(a - b)} repeated.</p>`; }
+    if (h.id === 'H2') extra = `<pre>${esc(f.formula)}</pre>${table(['Case', 'Label', 'Ccy', 'Outcome', {t: 'Residual', n: 1}], f.fixture.map(c => [esc(c.case_id), esc(c.case_label), esc(c.currency_code), st(c.outcome === 'match' ? 'pass' : c.outcome === 'residual' ? 'fail' : 'review') + ' ' + esc(c.outcome), c.residual === null ? '-' : money(c.residual)]))}`;
+    if (h.id === 'H3') extra = table(['Product', {t: 'Active', n: 1}, {t: 'Dormant', n: 1}, {t: 'Closed', n: 1}], Object.entries(f.product_status).map(([p, v]) => [esc(p), num(v.ACTIVE), num(v.DORMANT), num(v.CLOSED)]));
+    return `<div class="card" id="${esc(h.id)}"><div class="ask" style="border:0;padding:0;background:none"><div class="t"><b>${esc(h.id)} · ${esc(h.question)}</b>${tag(h.status_label)}</div></div>
+      <p>${esc(h.statement)}</p>${extra}<p class="note"><b>Source:</b> ${esc(h.source_note)}</p><p class="note"><b>Next:</b> ${esc(h.next_step)}</p>
+      ${h.scenarios.length ? `<p class="note">Scenarios: ${h.scenarios.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</p>` : ''}</div>`; };
+  $('#tab-hypotheses').innerHTML = `<h1>Two risks observed in the source; four proven only on scenario or fixture data</h1>
+  <p class="lede">${Object.entries(D.status_labels).map(([k, v]) => `${tag(k)} ${esc(v)}`).join(' &nbsp; ')}</p><div class="grid3">${H.map(card).join('')}</div>`;
+  if (arg) document.getElementById(arg)?.scrollIntoView();
 }
 
-function render(){
-  $('#nav').innerHTML=TABS.map(([k,n,l])=>`<button class="${state.tab===k?'on':''}" data-tab="${k}"><span>${n}</span>${l}</button>`).join('');
-  $('#app').innerHTML=kpis()+({profile:viewProfile,mapping:viewMapping,quality:viewQuality,recon:viewRecon})[state.tab]();
+/* ---------------------------------------------------------------- reconcile */
+function reconcile() {
+  const groups = [...new Set(R.controls.map(c => c.group))];
+  const held = Object.entries(R.row_buckets).flatMap(([t, b]) => b.reasons.filter(r => r.bucket === 'held' || r.bucket === 'rejected').map(r => [t, r]));
+  const deferred = D.mapping.mappings.filter(m => (state.decisions[m.target] || {}).decision === 'defer');
+  $('#tab-reconcile').innerHTML = `
+  <h1>${R.summary.controls} controls: ${R.summary.pass} pass, ${R.summary.explained} explained, ${R.summary.unexplained} unexplained</h1>
+  <p class="lede">Every source row lands in exactly one bucket: source = loaded + collapsed + held + rejected. Value-level outcomes add up to each field's target rows, and every value set to NULL has an exception.</p>
+  <div class="card flush"><div class="hd"><h2>Row buckets per source table</h2></div>${table(['Source table', {t: 'Source rows', n: 1}, 'Split', {t: 'Loaded', n: 1}, {t: 'Collapsed', n: 1}, {t: 'Held', n: 1}, {t: 'Rejected', n: 1}],
+    Object.entries(R.row_buckets).map(([t, b]) => [esc(t), num(b.source_rows), bar(BK.map(k => [k, b[k]]), b.source_rows, false), num(b.loaded), num(b.collapsed), num(b.held), num(b.rejected)]), 'stack')}</div>
+  <div class="grid2"><div class="card"><h2>Held and rejected: who acts</h2>${table(['Source', 'Bucket', 'Reason', {t: 'Rows', n: 1}],
+      held.map(([t, r]) => [esc(t), st(r.bucket === 'held' ? 'review' : 'fail') + ' ' + esc(r.bucket), esc(r.reason), num(r.rows)]), 'stack')}
+    <h3>Next actions</h3><ul><li><b>Data owners:</b> approve a current-record rule for the held conflicting versions and multi-address parties.</li>
+      <li><b>Source system:</b> fix or remove the rejected orphan rows.</li>
+      ${deferred.map(m => `<li><b>Steward:</b> ${esc(m.target)} is deferred (${esc((state.decisions[m.target] || {}).comment)}).</li>`).join('')}
+      ${D.mapping.open_decisions.length ? `<li><b>Address SME:</b> choose sources for ${D.mapping.open_decisions.map(esc).join(', ')}.</li>` : ''}
+      <li><b>Engineering:</b> keep balances at account grain and attribute by holder share; never re-sum over holder rows.</li></ul></div>
+    <div class="card"><h2>Parallel run against the CIS baseline</h2><p class="sub">Migrated BA001 compared with baseline_ba001 per party present in both.</p>
+      ${table(['Field', {t: 'Compared', n: 1}, {t: 'Agree', n: 1}, {t: 'Agreement', n: 1}, 'Status'], R.parallel_run.map(p => [`<span class="mono">BA001.${esc(p.field)}</span>`, num(p.compared), num(p.agree), p.agreement_pct + '%', st(p.status)]), 'stack')}
+      ${R.parallel_run.filter(p => p.explanation).map(p => `<p class="verdict">${esc(p.field)}: ${esc(p.explanation)}</p>`).join('')}</div></div>
+  <div class="card flush"><div class="hd"><h2>Value outcomes per target field</h2></div>${table(['Field', 'Split', {t: 'Loaded', n: 1}, {t: 'Transformed', n: 1}, {t: 'Nullified', n: 1}, {t: 'Unmapped', n: 1}, 'Nullified because'],
+    R.value_outcomes.filter(v => v.loaded + v.transformed + v.nullified > 0).map(v => { const tot = v.loaded + v.transformed + v.nullified + v.unmapped + v.no_source_row;
+      return [`<span class="mono">${esc(v.field)}</span>`, bar([['loaded', v.loaded], ['transformed', v.transformed], ['nullified', v.nullified], ['unmapped', v.unmapped], ['no_source_row', v.no_source_row]], tot, false),
+        num(v.loaded), num(v.transformed), num(v.nullified), num(v.unmapped), Object.entries(v.reasons).map(([r, n]) => `${esc(r)} (${num(n)})`).join('; ')]; }), 'stack')}
+    <p class="note" style="padding:0 20px 12px">${R.value_outcomes.filter(v => v.loaded + v.transformed + v.nullified === 0).length} fields load NULL because no source is agreed (unmapped, open, ambiguous or deferred).</p></div>
+  ${groups.map(g => `<div class="card flush"><div class="hd"><h2>${esc(g)}</h2></div>${table(['Control', 'Expected', 'Actual', 'Status', 'Explanation'],
+    R.controls.filter(c => c.group === g).map(c => [esc(c.control), esc(typeof c.expected === 'object' ? JSON.stringify(c.expected) : c.expected), esc(typeof c.actual === 'object' ? JSON.stringify(c.actual) : c.actual), st(c.status), esc(c.explanation)]), 'stack')}</div>`).join('')}`;
 }
-document.addEventListener('click',e=>{
-  const g=a=>e.target.closest('['+a+']');let x;
-  if(x=g('data-tab'))return setTab(x.dataset.tab);
-  if(x=g('data-tbl')){state.tbl=x.dataset.tbl;state.col=PROF[state.tbl].cols[0].col.n;return render()}
-  if(x=g('data-col')){state.col=x.dataset.col;return render()}
-  if(x=g('data-filter')){state.filter=x.dataset.filter;return render()}
-  if(x=g('data-dec')){const [k,d]=x.dataset.dec.split('|');DECISION[k]=DECISION[k]===d?undefined:d;if(!DECISION[k])delete DECISION[k];return render()}
-  if(x=g('data-open')){state.open=state.open===x.dataset.open?null:x.dataset.open;return render()}
-  if(e.target.id==='accAll'){SUG.forEach(s=>{if(s.status==='auto'&&!DECISION[s.t.key])DECISION[s.t.key]='accepted'});return render()}
-  if(e.target.id==='csvBtn'){state.showCsv=!state.showCsv;return render()}
-  if(e.target.id==='copyCsv'){const ta=$('#csvTa');ta.select();const m=$('#copyMsg');
-    (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>m.textContent='Copied.').catch(()=>m.textContent='Select the text and copy manually (Ctrl/Cmd+C).')}
-});
-const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))state.tab=h;
-render();
+
+/* ---------------------------------------------------------------- scenarios */
+function scenarios() {
+  const S = D.scenarios;
+  $('#tab-scenarios').innerHTML = `<h1>${S.filter(s => s.detected).length} of ${S.length} scenarios planted, detected and carried to a reconcile outcome</h1>
+  <p class="lede">Each scenario is one TOML file: it plants data through the injector library, names the signal the profiler must surface, and states the outcome the load must account for. This list is the demo script order.</p>
+  <div class="card flush">${table(['#', 'Scenario', 'Status', 'Planted', 'Detected', 'Mapping', 'Expected outcome', 'Show'],
+    S.map(s => [String(s.order), `<b>${esc(s.scenario)} ${esc(s.title)}</b><br><span class="note">${esc(s.business_question)}</span>`, tag(s.status_label),
+      s.steps.length ? s.steps.map(x => `<span class="mono">${esc(x)}</span>`).join('<br>') : '<span class="note">existing data</span>',
+      `${s.detected ? '<span class="st-pass">detected</span>' : '<span class="st-fail">missed</span>'}<br><span class="mono note">${esc(s.signal)} = ${num(s.signal_value)}</span>`,
+      s.mapping && s.mapping.category ? tag(s.mapping.category) + '<br>' + (s.mapping.targets || []).map(t => `<span class="mono note">${esc(t)}</span>`).join(' ') : '-',
+      esc([].concat(s.reconcile.outcome || []).join(' + ')), link(s.ui, 'Open')]), 'stack')}</div>`;
+}
+
+/* ---------------------------------------------------------------- routing */
+const views = {readout, profile, mapping, segmentation, hypotheses, reconcile, scenarios};
+function route() {
+  const [tab, ...rest] = (location.hash.slice(1) || 'readout').split('/'); const t = views[tab] ? tab : 'readout'; const arg = decodeURIComponent(rest.join('/'));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
+  document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.tab === t); if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  views[t](arg || undefined);
+  if (!arg) window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route); route();
+}
+}
 </script>
 </body>
 </html>
