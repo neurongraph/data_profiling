@@ -20,7 +20,7 @@ signal = "validity.strict_vs_aware"
 expect = { min = 1 }
 
 [insight]
-text = "A strict yyyy-MM-dd parser accepts {strict_pass} of {nonnull} populated dates; a format-aware parser accepts {aware_pass}. {unparseable} values (sentinels and impossible dates) need review. Formats found: {formats_found}."
+text = "A strict yyyy-MM-dd parser accepts {strict_pass} of {nonnull} populated dates; a format-aware parser accepts {aware_pass}. {unparseable} values (sentinels and impossible dates) need review. Formats found: {formats_found}. {century_inferred} two-digit years need a century rule (a date after the as-of date moves back 100 years)."
 decision_ask = "Approve the per-row mask rule and the treatment of 1900-01-01 sentinels and impossible dates (load as NULL and raise an exception)."
 owner = "Data engineering + data owner"
 

@@ -90,6 +90,10 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
 - **Join panel:** distinct-key match rates and raw vs deduplicated pair counts for personal↔IDV, personal↔prep (CDM and ETS keys), and personal↔address.
 - **Freshness panel:** temporal columns detected per table and an "is history assessable" verdict.
 - **Cross-table business-rule checks with severity.** Outputs give counts only, no sample keys.
+- **Scenario signals (`signals.json`):** each scenario's signal is measured from the data at the tables and columns its steps name; the manifest is never read (planted vs detected is `verify`). The insight text is filled from those values.
+- **Findings from building the profiler:**
+  - Two-digit years (`MMM-dd-yy`) need a birth-date century rule: Python's default pivot reads `55` as 2055. The format-aware parser moves a date after the as-of date back 100 years, and S04 reports how many dates needed it.
+  - The runbook's §10 BC001→BA001 query counts LEFT JOIN output rows, so repeated BA001 keys inflate `address_rows` (about 2× BC001 rows here). It is run as written with an explanatory note; check C14 counts BC001 rows.
 
 ### 2.4 Mapping (`smig/rules.py`)
 - **Targets:** about 40 fields across BA000, BA001 and BC001. Each carries the delivery taxonomy label, a target data-dictionary description, the transformation rule (Python and Databricks SQL), and a crosswalk where coded.

@@ -26,7 +26,7 @@ signal = "crosswalk.unmapped"
 expect = { min = 1 }
 
 [insight]
-text = "{column} holds {distinct_codes} distinct values where one ISO code is expected; {variant_count} are spelling variants ({unmapped_rows} rows) that a crosswalk must map to GB."
+text = "{column} holds {distinct_codes} distinct values where one ISO code is expected; {variant_count} are spelling variants ({variant_rows} rows) that a crosswalk must map to GB; {unmapped_rows} rows hold codes with no crosswalk entry."
 decision_ask = "Approve the country crosswalk (UK / United Kingdom / GBR -> GB) and upper-casing of postcode outward codes for BC001."
 owner = "Data steward"
 

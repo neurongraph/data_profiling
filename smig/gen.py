@@ -46,6 +46,13 @@ REGIONS = [  # region, weight, postcode areas, towns, county
  ("Wales", .05, ["CF", "SA", "LL"], ["CARDIFF", "SWANSEA", "BANGOR"], "GLAMORGAN"),
  ("Northern Ireland", .02, ["BT"], ["BELFAST"], "ANTRIM")]
 NIN_A, NIN_B = "ABCEGHJKLMNOPRSTWXYZ", "ABCEGHJKLMNPRSTWXYZ"
+NIN_BAD_PREFIX = {"BG", "GB", "KN", "NK", "NT", "TN", "ZZ"}        # never issued; the clean base must not contain them
+
+
+def nin_prefix(R):
+    while True:
+        p = R.choice(NIN_A) + R.choice(NIN_B)
+        if p not in NIN_BAD_PREFIX: return p
 
 
 def connect():
@@ -89,7 +96,7 @@ def source_rows(R, parties):
         rows["personalcustdetails"].append({
             "party_id": p["party_id"], "title": t, "first_name": p["first"], "middle_name": p["middle"], "last_name": p["last"],
             "date_of_birth": p["dob"].isoformat(), "gender": p["g"], "marital_status": p["mar"],
-            "national_insurance_number": R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")})
+            "national_insurance_number": nin_prefix(R) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")})
         if R.random() < .88:                                   # not every party has been through IDV (coverage, not a defect)
             rows["ets_idv_sample_file"].append({"party_id": p["party_id"], "decision": R.choices(["PASS", "REFER", "FAIL"], [.86, .11, .03])[0]})
         name = lambda c: c[2][0]                               # canonical English name in the raw (ETS) layer
@@ -127,7 +134,7 @@ def baseline_rows(R, parties):
             "NAMFST2": p["middle"].upper() if R.random() < .4 else None, "NAMFST3": None, "NAMFAM1": p["last"].upper(),
             "NAMTTL": "MR" if p["g"] == "M" else "MRS" if p["mar"] in "MW" else "MS", "SEX": p["g"],
             "MRTSTA": ("C" if p["mar"] == "P" else p["mar"]) if R.random() < .25 else None,
-            "NINNBR": (R.choice(NIN_A) + R.choice(NIN_B) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")) if R.random() < .12 else None,
+            "NINNBR": (nin_prefix(R) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")) if R.random() < .12 else None,
             "COUBIRISO": p["cob"][0] if R.random() < .55 else None, "COUNAT1": None, "COUNAT2": None,
             "CUSINI": "", "DNPFACIND": "", "DNPINTIND": "", "NOTFAXIND": "", "NOTSMSMKT": ""})
         if R.random() < .10: continue                                  # no address on file
