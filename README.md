@@ -5,11 +5,18 @@ source (`customer_savings_source`) is profiled against a CIS-aligned target (`cu
 mappings are proposed from the evidence, a steward decides each one, and the load is reconciled row by row and value by value.
 
 **All data is synthetic**, seeded and reproducible. Every output is aggregate-only: no party, account or relationship
-identifiers, and counts under 10 are shown as `<10`. Python 3.11+, standard library only (Node and Playwright for the browser checks).
+identifiers, and counts under 10 are shown as `<10`. Python 3.11+ ([uv](https://docs.astral.sh/uv/) managed), standard library only (Node and Playwright for the browser checks).
+
+## Setup
+```bash
+uv sync
+```
+
+Common commands are in the `justfile`: `just serve`, `just run-all`, `just test`, `just pipeline` (reference), or plain `just` to list them all.
 
 ## Demo
 ```bash
-python3 -m smig.serve --reset
+uv run python -m smig.serve --reset
 ```
 Open http://127.0.0.1:8765/. The page opens on **Setup**:
 
@@ -31,12 +38,12 @@ from `docs/demo_script.template.md`, the scenario files and the export; edit the
 
 ## Run the pipeline
 ```bash
-python3 -m smig.workflow run-all --accept-all
+uv run python -m smig.workflow run-all --accept-all
 ```
 Runs the whole pipeline and writes the recorded run to `report_data.js`. Exit 0 means 0 unexplained controls and every scenario verified.
 
 ```bash
-python3 -m smig.workflow run-all
+uv run python -m smig.workflow run-all
 ```
 Stops at the steward gate (exit 3). Decide with `review --accept/--reject/--defer TARGET --by NAME --comment TEXT`, then run `load`, `reconcile`, `verify`, `export` and `report`.
 
@@ -70,7 +77,7 @@ Stops at the steward gate (exit 3). Decide with `review --accept/--reject/--defe
 The profiler, mapper and loader never read them: findings come from the data. Only `smig/verify.py` compares what was injected
 with what the pipeline found.
 ```bash
-python3 -m smig.scenarios list
+uv run python -m smig.scenarios list
 ```
 The `scenarios` module also takes `check`, `verify`, `injectors` and `signals`.
 
@@ -92,7 +99,7 @@ The `scenarios` module also takes `check`, `verify`, `injectors` and `signals`.
 
 ## Test
 ```bash
-python3 -m unittest discover -s tests
+uv run python -m unittest discover -s tests
 ```
 Covers the pipeline, scenarios, verify, export, live server, skills and the demo script.
 
