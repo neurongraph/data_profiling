@@ -1,139 +1,340 @@
-"""Step 3 - target model, transformation-rule library and the mapping suggestion engine.
-The engine picks and scores the source column from profile evidence; the rule library supplies the transformation."""
-import re
-from .profiling import parse_date, blank
+"""Phase 5 - target data dictionary, transformation-rule library and the mapping engine (SPEC §1.3.4, §2.4).
 
-MAPS = {
- "gender": {"M": "MALE", "m": "MALE", "1": "MALE", "F": "FEMALE", "f": "FEMALE", "2": "FEMALE", "U": "UNSPECIFIED"},
- "party_status": {"A": "ACTIVE", "I": "INACTIVE", "C": "CLOSED", "D": "DECEASED", "S": "SUSPENDED"},
- "kyc": {"Y": "VERIFIED", "N": "NOT_VERIFIED", "P": "PENDING"},
- "ctry": {"GB": "GB", "GBR": "GB", "UK": "GB", "US": "US", "IE": "IE"},
- "prod": {"SAV01": "SAV-STD", "SV1": "SAV-STD", "SAV02": "SAV-PREMIUM", "ISA01": "ISA-CASH", "FXD12": "FIXED-12M", "NOT90": "NOTICE-90D", "JNR01": "SAV-JUNIOR"},
- "acct_status": {"A": "ACTIVE", "C": "CLOSED", "D": "DORMANT", "F": "FROZEN"},
- "ccy": {"GBP": "GBP", "EUR": "EUR", "USD": "USD"}, "yn": {"Y": 1, "N": 0}, "dir": {"D": "DEBIT", "C": "CREDIT"},
- "txn": {"CSHD": "CASH_DEPOSIT", "TFRI": "TRANSFER_IN", "INT": "INTEREST_CREDIT", "CHQD": "CHEQUE_DEBIT", "TFRO": "TRANSFER_OUT", "FEE": "FEE", "STO": "STANDING_ORDER"}}
+The engine proposes, it never decides: every row goes to the steward gate. For each target field it
+  1. scores source candidates by meaning (target dictionary text vs source dictionary text, within the sources
+     that feed that target table), excluding ordinal clashes and layer words (ETS / CDM);
+  2. classifies the field with the delivery taxonomy, first match wins:
+     no candidate -> Open mapping (target-only) / Unmapped;  key field -> Key role decision / Candidate / key review;
+     ETS vs CDM tie -> Layer / code review (tie broken on profile validity);  near-tie -> Ambiguous;
+     weak match -> Low confidence;  crosswalk -> Code / type mapping;  type change -> Type conversion;  else Semantic candidate;
+  3. raises review flags from profile evidence (repeated / conflicting keys, values fixed by the rule);
+  4. applies the transformation to the data to measure yield (loaded / transformed / nullified) and confidence.
 
+    python -m smig.rules        # writes out/mapping_proposed.json and out/mapping_spec.csv (reads out/profile.json)
+"""
+import csv, json, re
+from collections import Counter
+from . import gen, reference as ref
+from .reference import blank, parse_date
 
-def lk(m, v): return None if blank(v) else m.get(str(v).strip())
-def title(s): return re.sub(r"(^|[\s'-])([a-z])", lambda m: m.group(1) + m.group(2).upper(), s.lower())
+# ------------------------------------------------------------------ source dictionary (L1 metadata, reviewed descriptions)
+SOURCE_DICTIONARY = {
+    "personalcustdetails": {
+        "party_id": "Party identifier key", "title": "Customer name title salutation", "first_name": "Customer first given forename",
+        "middle_name": "Customer middle given forename", "last_name": "Customer last family surname", "date_of_birth": "Customer date of birth",
+        "gender": "Customer gender sex", "marital_status": "Customer marital status", "national_insurance_number": "Customer national insurance number NIN"},
+    "ets_idv_sample_file": {"party_id": "Party identifier key", "decision": "Identity verification IDV decision outcome"},
+    "prep_cust_details": {
+        "ets_party_id": "ETS raw layer party identifier key", "cdm_party_id": "CDM normalised layer party identifier key",
+        "ets_country_of_birth": "ETS raw layer country of birth", "cdm_country_of_birth": "CDM normalised layer country of birth",
+        "ets_country_of_nationality_1": "ETS raw layer first nationality country", "cdm_nationality": "CDM normalised layer first nationality country",
+        "ets_country_of_nationality_2": "ETS raw layer second nationality country", "cdm_secondary_nationality": "CDM normalised layer second nationality country"},
+    "paf_address_cleansed": {
+        "party_id": "Party identifier key", "m-ad-house-no": "Address building house number", "m-ad-bldg-nam": "Address building name",
+        "m-ad-sub-bldg-nam": "Address sub building name flat", "m-ad-town": "Address post town", "m-ad-county": "Address county district",
+        "m-ad-local-1": "Address locality line 1 district", "m-ad-local-2": "Address locality line 2 dependent locality district",
+        "m-ad-cntry": "Address country", "m-ad-pc-outer": "Address postcode outward code", "m-ad-pc-inner": "Address postcode inward code",
+        "m-ad-paf-ind": "Address PAF validated indicator", "m-ad-dp-sfx": "Address delivery point suffix", "m-ad-po-box": "Address PO box number",
+        "m-ad-bfpo-num": "Address BFPO forces post number"},
+}
+KEY_ROLES = {"prep_cust_details": ["ets_party_id", "cdm_party_id"]}           # tables carrying more than one candidate party key
+TARGET_SOURCES = {"BA000": ["personalcustdetails", "ets_idv_sample_file"], "BA001": ["personalcustdetails", "prep_cust_details"],
+                  "BC001": ["paf_address_cleansed"]}                           # lineage scope from the source/target slide
+ANCHOR = {"BA000": "personalcustdetails", "BA001": "personalcustdetails", "BC001": "paf_address_cleansed"}
 
+# ------------------------------------------------------------------ target data dictionary: description, type, kind, transform
+# kind: key | business | consent | target_only.  transform: name in TRANSFORMS (None = no rule until a source is agreed)
+T = lambda d, typ="STRING", kind="business", tr="direct", xw=None: {"description": d, "type": typ, "kind": kind, "transform": tr, "crosswalk": xw}
+TARGETS = {
+    "BA000": {"CUSNBR": T("Customer number party identifier key", kind="key"),
+              "CUSCAT": T("Customer category segment", "CHAR(3)", "target_only", None),
+              "IDCHKSTA": T("Identity verification check status", "CHAR(1)", tr="idv_status", xw="idv_decision"),
+              "INCIDENTAL_PAN": T("Incidental primary account number card", "STRING", "target_only", None),
+              "LOAD_TIMESTAMP": T("Load timestamp of the batch", "TIMESTAMP", "target_only", None)},
+    "BA001": {"PARTY_ID": T("Party identifier key", kind="key"),
+              "DTEBIR": T("Date of birth", "INTEGER (yyyyMMdd)", tr="dob_yyyymmdd"),
+              "NAMFST1": T("First given forename"), "NAMFST2": T("Second given forename"), "NAMFST3": T("Third given forename"),
+              "NAMFAM1": T("Family surname last name"), "NAMTTL": T("Name title salutation"),
+              "SEX": T("Gender sex", "CHAR(1)", tr="crosswalk", xw="gender"), "MRTSTA": T("Marital status", "CHAR(1)", tr="crosswalk", xw="marital_status"),
+              "NINNBR": T("National insurance number", "CHAR(9)", tr="nin"),
+              "COUBIRISO": T("Country of birth ISO", "CHAR(2)", tr="iso_country"), "COUNAT1": T("First nationality country", "CHAR(2)", tr="iso_country"),
+              "COUNAT2": T("Second nationality country", "CHAR(2)", tr="iso_country"),
+              "CUSINI": T("Customer initials", "STRING", "target_only", None),
+              "DNPFACIND": T("Do not process fax marketing consent", "CHAR(1)", "consent", None),
+              "DNPINTIND": T("Do not process internet marketing consent", "CHAR(1)", "consent", None),
+              "NOTFAXIND": T("Notify by fax contact preference", "CHAR(1)", "consent", None),
+              "NOTSMSMKT": T("Notify by SMS marketing preference", "CHAR(1)", "consent", None)},
+    "BC001": {"PARTY_ID": T("Party identifier key for the address", kind="key"),
+              "CMNPNTNBR": T("Common point identifier reference", tr=None), "OUTCDE": T("Postcode outward code", "STRING", tr="upper"),
+              "INNCDE": T("Postcode inward code", "STRING", tr="upper"), "PAFIND": T("PAF validated indicator", "CHAR(1)"),
+              "ADRBFPNBR": T("BFPO forces post number"), "ADRBLDNAM": T("Building name"), "ADRBLDNBR": T("Building house number", "INTEGER", tr="house_number"),
+              "COUISOCDE": T("Country ISO", "CHAR(2)", tr="crosswalk", xw="m-ad-cntry"), "ADRDPDTHF": T("Dependent thoroughfare street", tr=None),
+              "ADRTHF": T("Thoroughfare street", tr=None), "ADRTWN": T("Post town"), "SUBBLDNAM": T("Sub building name flat"),
+              "DVYPNTSFX": T("Delivery point suffix"), "GEOTYPCPP": T("Geographic area type classification", tr=None),
+              "ADRDCT": T("District locality"), "ADRBOXNBR": T("PO box number"), "ADRDPDDCT": T("Dependent district locality")},
+}
+TARGET_CRITERIA = {"MIN_SCORE": 0.35, "CONFIDENT": 0.60, "AMBIGUITY_GAP": 0.25}
 
-def split_name(s):
-    if blank(s): return None
-    s = " ".join(s.split())
-    if "," in s: fam, giv = [x.strip() for x in s.split(",", 1)]
-    else: p = s.split(" "); fam, giv = p[-1], " ".join(p[:-1])
-    return (title(giv), title(fam)) if fam and giv else None
-
-
-def phone(v):
-    if blank(v): return None
-    d = re.sub(r"[\s()-]", "", str(v))
-    if re.fullmatch(r"\+44\d{10}", d): return d
-    if re.fullmatch(r"0\d{10}", d): return "+44" + d[1:]
-    if re.fullmatch(r"7\d{9}", d): return "+44" + d
-    return None
-
-
-def postcode(v):
-    if blank(v): return None
-    p = re.sub(r"\s", "", v).upper(); o = p[:-3] + " " + p[-3:]
-    return o if re.fullmatch(r"[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}", o) else None
-
-
-def rate(v):
-    if not isinstance(v, (int, float)): return None
-    return round(v * 100 if 0 < v < 1 else v, 4)
-
-
-def num(v, nd=2): return round(v, nd) if isinstance(v, (int, float)) else None
-
-
-# (table, field, type, mandatory, glossary aka, source column, summary, fn(row, ctx), crosswalk or None) ; src None => no source (gap)
-T = []
-def t(table, name, typ, req, aka, src=None, summary="", fn=None, xw=None): T.append(dict(table=table, name=name, type=typ, mandatory=bool(req), aka=aka, src=src, summary=summary, fn=fn, crosswalk=xw))
-P, A, X = "PARTY", "SAVINGS_ACCOUNT", "ACCOUNT_TXN"
-t(P, "party_id", "id", 1, "customer number", "CUST_NO", "Carry legacy customer number as party key", lambda r, c: None if blank(r["CUST_NO"]) else r["CUST_NO"].strip())
-t(P, "full_name", "string", 1, "customer name", "CUST_NM", "Re-order 'SURNAME, FIRST' and apply proper case", lambda r, c: (lambda s: f"{s[0]} {s[1]}" if s else None)(split_name(r["CUST_NM"])))
-t(P, "given_name", "string", 1, "customer name first", "CUST_NM", "Split on comma; no comma => last token is surname", lambda r, c: (split_name(r["CUST_NM"]) or (None,))[0])
-t(P, "family_name", "string", 1, "customer name surname", "CUST_NM", "Split on comma; no comma => last token is surname", lambda r, c: (split_name(r["CUST_NM"]) or (None, None))[1])
-t(P, "date_of_birth", "date", 1, "birth date", "DOB", "3 source formats -> ISO; 00000000/99991231 sentinels -> NULL; 2-digit year pivot 26", lambda r, c: (lambda d: d.isoformat() if d else None)(parse_date(r["DOB"])))
-t(P, "gender", "enum", 0, "sex code", "SEX_CD", "Numeric and letter codes -> MALE/FEMALE/UNSPECIFIED", lambda r, c: lk(MAPS["gender"], r["SEX_CD"]), MAPS["gender"])
-t(P, "national_id", "id", 0, "national id", "NATL_ID", "Upper-case; malformed values to exception queue", lambda r, c: (lambda v: v if re.fullmatch(r"[A-Z]{2}\d{6}[A-Z]", v) else None)(r["NATL_ID"].strip().upper()) if not blank(r["NATL_ID"]) else None)
-t(P, "mobile_e164", "string", 0, "phone number", "PH_NO", "Normalise to E.164 (+44...); junk -> NULL", lambda r, c: phone(r["PH_NO"]))
-t(P, "email_address", "string", 0, "email address", "EMAIL_ADDR", "Trim, lower-case, syntax check", lambda r, c: (lambda e: e if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", e) else None)(r["EMAIL_ADDR"].strip().lower()) if not blank(r["EMAIL_ADDR"]) else None)
-t(P, "postal_code", "string", 0, "post code", "POST_CD", "Upper-case, single space before inward code", lambda r, c: postcode(r["POST_CD"]))
-t(P, "party_status", "enum", 1, "customer status", "CUST_STAT", "Status code lookup", lambda r, c: lk(MAPS["party_status"], r["CUST_STAT"]), MAPS["party_status"])
-t(P, "onboarding_date", "date", 1, "customer open date", "OPN_DT", "YYYYMMDD -> ISO", lambda r, c: (lambda d: d.isoformat() if d else None)(parse_date(r["OPN_DT"])))
-t(P, "kyc_status", "enum", 0, "kyc flag", "KYC_FLG", "Flag lookup; blank -> NULL (steward to decide default)", lambda r, c: lk(MAPS["kyc"], r["KYC_FLG"]), MAPS["kyc"])
-t(P, "tax_residency_country", "string", 0, "tax residency country", "TAX_RES_CTRY", "GBR / UK -> ISO alpha-2 GB", lambda r, c: lk(MAPS["ctry"], r["TAX_RES_CTRY"]), MAPS["ctry"])
-t(P, "risk_rating", "enum", 0, "customer risk score band"); t(P, "fatca_status", "enum", 0, "fatca self certification"); t(P, "marketing_consent", "boolean", 0, "marketing preference opt")
-t(A, "account_id", "id", 1, "account number", "ACCT_NO", "Carry legacy account number", lambda r, c: None if blank(r["ACCT_NO"]) else r["ACCT_NO"].strip())
-t(A, "party_id", "id", 1, "customer number", "CUST_NO", "FK to PARTY; orphans rejected", lambda r, c: r["CUST_NO"] if r["CUST_NO"] in c["custs"] else None)
-t(A, "product_code", "enum", 1, "product code", "PROD_CD", "Product crosswalk (SV1 folds into SAV-STD)", lambda r, c: lk(MAPS["prod"], r["PROD_CD"]), MAPS["prod"])
-t(A, "account_status", "enum", 1, "account status", "ACCT_STAT", "Status lookup; code X has no agreed target", lambda r, c: lk(MAPS["acct_status"], r["ACCT_STAT"]), MAPS["acct_status"])
-t(A, "open_date", "date", 1, "account open date", "OPN_DT", "YYYYMMDD -> ISO", lambda r, c: (lambda d: d.isoformat() if d else None)(parse_date(r["OPN_DT"])))
-t(A, "close_date", "date", 0, "close date", "CLS_DT", "YYYYMMDD -> ISO", lambda r, c: (lambda d: d.isoformat() if d else None)(parse_date(r["CLS_DT"])))
-t(A, "current_balance", "decimal", 1, "current balance", "CUR_BAL", "DECIMAL(15,2); ledger reconciliation required", lambda r, c: num(r["CUR_BAL"]))
-t(A, "currency_code", "enum", 1, "currency", "CCY", "ISO 4217 domain check", lambda r, c: lk(MAPS["ccy"], r["CCY"]), MAPS["ccy"])
-t(A, "interest_rate_pct", "decimal", 0, "interest rate", "INT_RT", "Detect scale: values < 1 are fractions -> x100", lambda r, c: rate(r["INT_RT"]))
-t(A, "accrued_interest", "decimal", 0, "accrued interest", "ACCR_INT", "DECIMAL(13,2)", lambda r, c: num(r["ACCR_INT"]))
-t(A, "last_activity_date", "date", 0, "last transaction date", "LST_TXN_DT", "YYYYMMDD -> ISO", lambda r, c: (lambda d: d.isoformat() if d else None)(parse_date(r["LST_TXN_DT"])))
-t(A, "is_joint", "boolean", 0, "joint flag", "JOINT_FLG", "Y/N -> boolean", lambda r, c: lk(MAPS["yn"], r["JOINT_FLG"]), MAPS["yn"])
-t(A, "is_dormant", "boolean", 0, "dormant flag", "DORM_FLG", "Y/N -> boolean (re-derive after load)", lambda r, c: lk(MAPS["yn"], r["DORM_FLG"]), MAPS["yn"])
-t(A, "branch_id", "id", 1, "branch code", "BRANCH_CD", "Left-pad 4-digit branch to 6 digits", lambda r, c: None if blank(r["BRANCH_CD"]) else r["BRANCH_CD"].zfill(6))
-t(A, "fscs_eligible", "boolean", 0, "deposit guarantee eligibility")
-t(X, "txn_id", "id", 1, "transaction reference", "TXN_REF", "Carry legacy reference", lambda r, c: None if blank(r["TXN_REF"]) else r["TXN_REF"])
-t(X, "account_id", "id", 1, "account number", "ACCT_NO", "FK to SAVINGS_ACCOUNT; orphans rejected", lambda r, c: r["ACCT_NO"] if r["ACCT_NO"] in c["accts"] else None)
-t(X, "posting_date", "date", 1, "transaction date", "TXN_DT", "YYYYMMDD -> ISO", lambda r, c: (lambda d: d.isoformat() if d else None)(parse_date(r["TXN_DT"])))
-t(X, "amount", "decimal", 1, "transaction amount", "TXN_AMT", "Sign the amount using DR_CR_IND (debit negative)", lambda r, c: None if not isinstance(r["TXN_AMT"], (int, float)) or r["DR_CR_IND"] not in "DC" else (-r["TXN_AMT"] if r["DR_CR_IND"] == "D" else r["TXN_AMT"]))
-t(X, "direction", "enum", 1, "debit credit indicator", "DR_CR_IND", "D/C -> DEBIT/CREDIT", lambda r, c: lk(MAPS["dir"], r["DR_CR_IND"]), MAPS["dir"])
-t(X, "txn_type", "enum", 1, "transaction code", "TXN_CD", "Transaction code crosswalk", lambda r, c: lk(MAPS["txn"], r["TXN_CD"]), MAPS["txn"])
-t(X, "balance_after", "decimal", 0, "running balance", "RUN_BAL", "Carry running balance", lambda r, c: num(r["RUN_BAL"]))
-t(X, "channel", "enum", 0, "origination channel")
-SOURCE_OF = {P: "CUST_MSTR", A: "SAV_ACCT", X: "SAV_TXN"}
-
-ABBR = dict(CUST="customer", NM="name", NO="number", DT="date", ACCT="account", STAT="status", BAL="balance", CCY="currency", INT="interest", RT="rate", CLS="close",
-            OPN="open", PH="phone", ADDR="address", NATL="national", CTRY="country", TXN="transaction", IND="indicator", CD="code", MSTR="master", LST="last", CUR="current",
-            ACCR="accrued", DORM="dormant", FLG="flag", PROD="product", RES="residency", DOB="date birth", DR="debit", CR="credit", REF="reference", RUN="running", AMT="amount")
-CANON = {"gender": "sex", "postal": "post", "no": "number"}; STOP = {"of", "is", "pct"}
-def toks(s):
-    o = set()
-    for w in re.split(r"[_\s]+", s):
-        for x in ABBR.get(w.upper(), w).split():
-            x = CANON.get(x.lower(), x.lower())
-            if x not in STOP: o.add(x)
-    return o
-def dice(a, b): return 2 * len(a & b) / (len(a) + len(b)) if a and b else 0.0
-COMPAT = {"date": {"date": 1}, "decimal": {"numeric": 1}, "boolean": {"flag": 1, "code": .5}, "enum": {"code": 1, "flag": .8, "text": .2, "identifier": .2},
-          "id": {"identifier": 1, "code": .4, "text": .5}, "string": {"text": 1, "identifier": .8, "code": .7, "flag": .5, "date": .3, "numeric": .3}}
+# ------------------------------------------------------------------ semantic scoring
+STOP = {"customer", "address", "code", "the", "of", "for", "a", "an", "or", "and", "by", "do", "not", "line", "layer", "ets", "raw", "cdm",
+        "normalised", "status", "key", "nin"}
+ORDINAL = {"first": 1, "1": 1, "second": 2, "2": 2, "middle": 2, "third": 3, "3": 3}
 
 
-def suggest(profile, rows_by_table, ctx):
-    """Return one proposal per target field."""
+def tokens(text): return {w for w in re.split(r"[^a-z0-9]+", text.lower()) if w and w not in STOP}
+
+
+def score(target_text, source_text):
+    a, b = tokens(target_text), tokens(source_text)
+    oa, ob = {ORDINAL[w] for w in a if w in ORDINAL}, {ORDINAL[w] for w in b if w in ORDINAL}
+    if oa and ob and oa != ob: return 0.0                                     # "third forename" is never "first forename"
+    a, b = {w for w in a if w not in ORDINAL} | ({f"#{x}" for x in oa}), {w for w in b if w not in ORDINAL} | ({f"#{x}" for x in ob})
+    if not ob: a = {w for w in a if not w.startswith("#")}
+    if not oa: b = {w for w in b if not w.startswith("#")}
+    return round(2 * len(a & b) / (len(a) + len(b)), 2) if a and b else 0.0
+
+
+# ------------------------------------------------------------------ transformation rules: python fn -> (value, outcome, reason) + Databricks SQL
+IDV_PROPOSED = {"PASS": "V", "REFER": "P", "FAIL": "F"}                       # proposed only: distribution-matched to baseline IDCHKSTA, semantics unconfirmed
+CROSSWALK_MAPS = {**{k: v["map"] for k, v in ref.CROSSWALKS.items()}, "idv_decision": IDV_PROPOSED}
+
+
+def t_direct(v): return v, "loaded", None
+
+
+def t_upper(v):
+    if blank(v): return v, "loaded", None
+    u = str(v).strip().upper()
+    return u, ("loaded" if u == v else "transformed"), None
+
+
+def t_dob(v):
+    if v is None: return None, "loaded", None
+    if blank(v): return None, "nullified", "blank date"
+    if str(v).strip() in ref.SENTINEL_DATES: return None, "nullified", "sentinel date"
+    d, mask = parse_date(v)
+    if d is None: return None, "nullified", "unparseable date"
+    return int(d.strftime("%Y%m%d")), ("loaded" if mask == "yyyy-MM-dd" else "transformed"), None
+
+
+def t_nin(v):
+    if blank(v): return v, "loaded", None
+    s = str(v)
+    if ref.nin_valid(s): return s, "loaded", None
+    c = s.replace(" ", "").upper()
+    if ref.nin_valid(c): return c, "transformed", None
+    reason = ("masked at source" if "*" in s else "temporary number" if ref.NIN_TEMP_RE.match(s) else
+              "disallowed prefix" if s[:2] in ref.NIN_BAD_PREFIX else "fails screening pattern")
+    return None, "nullified", reason
+
+
+def t_crosswalk(name):
+    m = CROSSWALK_MAPS[name]
+    def f(v):
+        if v is None: return None, "loaded", None
+        if blank(v): return None, "nullified", "blank code"
+        if v not in m: return None, "nullified", f"no agreed target code for '{v}'"
+        return m[v], ("loaded" if m[v] == v else "transformed"), None
+    return f
+
+
+def t_iso(v):
+    if blank(v): return None, "loaded", None
+    if v in ref.ISO_3166_ALPHA2: return v, "loaded", None
+    alt = ref.CROSSWALKS["m-ad-cntry"]["map"].get(v)
+    return (alt, "transformed", None) if alt else (None, "nullified", "not an ISO 3166 code")
+
+
+def t_house(v):
+    if v is None: return None, "loaded", None
+    s = str(v).strip()
+    if s == "": return None, "nullified", "blank house number"
+    if re.fullmatch(r"[1-9]\d*", s): return int(s), "loaded", None
+    if re.fullmatch(r"0\d+", s): return int(s), "transformed", "leading zero dropped by numeric target"
+    return None, "nullified", "alphanumeric house number"
+
+
+TRANSFORMS = {  # name: (python, Databricks SQL template with {c} = source column, rule text)
+    "direct": (t_direct, "{c}", "Carry the value as is; preserve NULL and blank distinctly."),
+    "upper": (t_upper, "upper(trim({c}))", "Trim and upper-case; preserve NULL and blank."),
+    "dob_yyyymmdd": (t_dob, """CAST(date_format(
+  CASE WHEN d > DATE'2026-11-30' THEN add_months(d, -1200) ELSE d END, 'yyyyMMdd') AS INT)
+  -- d = coalesce(try_to_date({c},'yyyy-MM-dd'), try_to_date({c},'dd-MM-yyyy'), try_to_date({c},'MMM-dd-yy'),
+  --              try_to_date({c},'yyyyMMdd'), try_to_date({c},'dd/MM/yyyy')), with NULLIF({c}, '1900-01-01')""",
+                     "Parse with the declared masks (format-aware), apply the two-digit-year century rule, write yyyyMMdd; "
+                     "sentinels and unparseable values load as NULL with an exception, never guessed."),
+    "nin": (t_nin, """CASE WHEN upper(replace({c}, ' ', '')) RLIKE '^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][0-9]{{6}}[A-D]$'
+          AND substr(upper(replace({c}, ' ', '')), 1, 2) NOT IN ('BG','GB','KN','NK','NT','TN','ZZ')
+     THEN upper(replace({c}, ' ', '')) END""",
+            "Remove spaces and upper-case; values that still fail screening (masked, temporary, disallowed prefix) load as NULL with an exception."),
+    "crosswalk": (None, "m.target_code  -- LEFT JOIN {xw} m ON m.source_code = {c}",
+                  "Map through the agreed code lookup; codes with no agreed target value load as NULL with an exception."),
+    "idv_status": (t_crosswalk("idv_decision"), "m.target_code  -- LEFT JOIN idv_decision_mapping m ON m.source_code = {c}  (PROPOSED)",
+                   "Candidate status mapping only (PASS->V, REFER->P, FAIL->F, matched on value distribution); do not apply until decision semantics are confirmed."),
+    "iso_country": (t_iso, "CASE WHEN {c} IN (SELECT iso2 FROM iso_3166) THEN {c} ELSE m.target_code END  -- LEFT JOIN country_mapping m",
+                    "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception."),
+    "house_number": (t_house, "CASE WHEN {c} RLIKE '^[0-9]+$' THEN CAST({c} AS INT) END",
+                     "Cast to INTEGER only where the value is all digits; leading zeros are dropped (flagged); alphanumeric values load NULL with an exception."),
+}
+
+
+LOOKUP_TABLES = {"gender": "gender_code_mapping", "marital_status": "marital_status_mapping", "m-ad-cntry": "country_code_mapping"}
+
+
+def transform_fn(target):
+    tr, xw = target["transform"], target["crosswalk"]
+    return t_crosswalk(xw) if tr == "crosswalk" else TRANSFORMS[tr][0]
+
+
+def sql_for(target, col):
+    tr = target["transform"]
+    return TRANSFORMS[tr][1].format(c=f"`{col}`", xw=LOOKUP_TABLES.get(target["crosswalk"], ""))
+
+
+# ------------------------------------------------------------------ engine
+def _profile_col(profile, table, col):
+    return next(c for c in profile["tables"][table]["columns"] if c["column"] == col)
+
+
+def _layer_pair(a, b):
+    return a["table"] == b["table"] and {a["column"][:4], b["column"][:4]} == {"ets_", "cdm_"}
+
+
+def propose(con=None, profile=None):
+    con = con or gen.connect()
+    profile = profile or json.loads((gen.OUT / "profile.json").read_text())
+    rows = {t: [dict(zip([d[0] for d in cur.description], r)) for r in cur.fetchall()]
+            for t in SOURCE_DICTIONARY for cur in [con.execute(f'SELECT * FROM customer_savings_source."{t}"')]}
     out = []
-    for tg in T:
-        src_table = SOURCE_OF[tg["table"]]; cols = profile[src_table]["columns"]
-        tn, ta = toks(tg["name"]), toks(tg["aka"])
-        cands = sorted(({"column": c["column"], "name": max(dice(toks(c["column"]), tn), dice(toks(c["column"]), ta)),
-                         "type": COMPAT[tg["type"]].get(c["inferred"], .1), "p": c} for c in cols), key=lambda x: -(.4 * x["name"] + .2 * x["type"]))
-        best = cands[0]
-        base = {"target": f"{tg['table']}.{tg['name']}", "target_type": tg["type"], "mandatory": tg["mandatory"], "source_table": src_table}
-        if tg["fn"] is None or best["name"] < .5:
-            out.append({**base, "source_column": None, "confidence": 0, "status": "gap", "note": "No source in legacy extract; business input required"}); continue
-        attempted = ok = nulls = unmapped = 0
-        for r in rows_by_table[src_table]:
-            o = tg["fn"](r, ctx)
-            if o is None: nulls += 1
-            if not blank(r[tg["src"]]):
-                attempted += 1
-                if o is not None: ok += 1
-                elif tg["crosswalk"]: unmapped += 1
-        y = ok / attempted if attempted else 1.0; v = best["p"]["validity"]
-        conf = .4 * best["name"] + .2 * best["type"] + .25 * y + .15 * v
-        mismatch = best["column"] != tg["src"]
-        status = "auto" if (not mismatch and conf >= .9 and y >= .97 and v >= .95 and unmapped == 0) else "review"
-        out.append({**base, "source_column": best["column"], "confidence": round(conf, 3), "status": status, "rule": tg["summary"],
-                    "evidence": {"name": round(best["name"], 2), "type": best["type"], "yield": round(y, 3), "validity": round(v, 3), "unmapped_values": unmapped, "target_nulls": nulls},
-                    "template_mismatch": mismatch})
+    for ttable, fields in TARGETS.items():
+        uses_key_roles = False
+        for tcol, tdef in fields.items():
+            cands = sorted(({"table": st, "column": sc, "score": score(tdef["description"], sdesc)}
+                            for st in TARGET_SOURCES[ttable] for sc, sdesc in SOURCE_DICTIONARY[st].items()),
+                           key=lambda c: (-c["score"], TARGET_SOURCES[ttable].index(c["table"])))
+            cands = [c for c in cands if c["score"] >= TARGET_CRITERIA["MIN_SCORE"]]
+            m = {"target": f"{ttable}.{tcol}", "target_table": ttable, "target_field": tcol, "description": tdef["description"],
+                 "target_type": tdef["type"], "candidates": cands[:4], "source": None, "category": None, "flags": [], "evidence": [],
+                 "rule": None, "sql": None, "crosswalk": tdef["crosswalk"], "outcomes": None, "confidence": None, "status": None}
+            top = cands[0] if cands else None; second = cands[1] if len(cands) > 1 else None
+            if not cands:
+                m["category"] = "Open mapping" if tdef["kind"] == "target_only" else "Unmapped"
+                m["rule"] = ("Do not invent defaults; obtain an approved source or derivation." if tdef["kind"] == "target_only" else
+                             "Leave unresolved; do not infer consent or communication preference from contact-method fields." if tdef["kind"] == "consent" else
+                             "Leave unresolved: no source column carries this meaning in the reviewed inventory.")
+                m["evidence"].append("No source candidate scored above the threshold in " + ", ".join(TARGET_SOURCES[ttable]) + ".")
+            elif tdef["kind"] == "key":
+                anchor = next(c for c in cands if c["table"] == ANCHOR[ttable]); m["source"] = anchor
+                m["category"] = "Candidate / key review"; m["rule"] = "Candidate direct key mapping; preserve repeated rows and qualify the key before joining."
+            elif second and _layer_pair(top, second) and top["score"] == second["score"]:
+                validity = {c["column"]: _profile_col(profile, c["table"], c["column"]).get("validity", {}).get("pass_pct", 0) for c in (top, second)}
+                chosen = max((top, second), key=lambda c: validity[c["column"]]); other = second if chosen is top else top
+                m["source"] = chosen; m["category"] = "Layer / code review"; m["rule"] = TRANSFORMS[tdef["transform"]][2]
+                m["evidence"].append(f"Both layers match by name ({top['score']}). Profile settles it: {chosen['column']} is "
+                                     f"{validity[chosen['column']]}% valid ISO 3166 codes vs {validity[other['column']]}% for {other['column']}.")
+                uses_key_roles = uses_key_roles or chosen["table"] in KEY_ROLES
+            elif second and top["score"] - second["score"] < TARGET_CRITERIA["AMBIGUITY_GAP"]:
+                m["category"] = "Ambiguous"
+                m["rule"] = "Do not choose a source without data-dictionary or SME confirmation."
+                m["evidence"].append("Several plausible candidates: " + ", ".join(f"{c['column']} ({c['score']})" for c in cands[:3]) + ".")
+            else:
+                m["source"] = top
+                if top["score"] < TARGET_CRITERIA["CONFIDENT"]: m["category"] = "Low confidence"
+                elif tdef["crosswalk"]: m["category"] = "Code / type mapping"
+                elif tdef["type"].startswith("INTEGER"): m["category"] = "Type conversion"
+                else: m["category"] = "Semantic candidate"
+                m["rule"] = TRANSFORMS[tdef["transform"]][2]
+                uses_key_roles = uses_key_roles or top["table"] in KEY_ROLES
+            out.append(m)
+        if uses_key_roles:                                                    # the target table joins a source with two key roles
+            for m in out:
+                if m["target_table"] == ttable and TARGETS[ttable][m["target_field"]]["kind"] == "key":
+                    m["category"] = "Key role decision"
+                    m["rule"] = ("Load PARTY_ID from personalcustdetails.party_id and join prep_cust_details on the evidence-chosen key role; "
+                                 "never coalesce ETS and CDM keys.")
+    for m in out: _measure(m, profile, rows)
     return out
+
+
+def _measure(m, profile, rows):
+    tdef = TARGETS[m["target_table"]][m["target_field"]]
+    if m["category"] == "Key role decision":
+        g = profile["tables"]["prep_cust_details"]; j = next(x for x in profile["joins"] if x["join"] == "personal_prep_cdm")
+        prep = rows["prep_cust_details"]; ets = Counter(r["ets_party_id"] for r in prep if not blank(r["ets_party_id"]))
+        m["evidence"].append(f"cdm_party_id matches {j['left_match_pct']}% of personalcustdetails keys ({g['grain']['distinct_keys']} distinct); "
+                             f"ets_party_id has {len(ets):,} distinct values, {sum(blank(r['ets_party_id']) for r in prep)} missing and "
+                             f"{sum(1 for n in ets.values() if n > 1)} shared by more than one party. Chosen join key: cdm_party_id.")
+        m["join_key"] = "prep_cust_details.cdm_party_id"
+    src = m["source"]
+    if not src: m["status"] = "no_source" if m["category"] in ("Unmapped", "Open mapping") else "needs_decision"; return
+    g = profile["tables"][src["table"]]["grain"]; pc = _profile_col(profile, src["table"], src["column"])
+    if tdef["kind"] == "key":
+        m["evidence"].append(f"{src['table']}: {g['rows']:,} rows / {g['distinct_keys']:,} keys; {g['repeating_keys']} keys repeat "
+                             f"({g['exact_repeat_rows']} exact copies, {g['conflicting_keys']} conflicting). Matching key counts do not establish equal grain.")
+        if g["repeating_keys"]: m["flags"].append("Candidate / key review")
+    if src["column"] in g["conflicting_attributes"]:
+        m["flags"].append("Candidate / key review")
+        m["evidence"].append(f"{g['conflicting_attributes'][src['column']]} keys carry conflicting {src['column']} values across repeated rows.")
+    m["evidence"].append(f"Profile: {pc['populated']:,}/{pc['rows']:,} populated, {pc['nulls']} NULL, {pc['blanks']} blank"
+                         + (f"; validity ({pc['validity']['rule']}) {pc['validity']['pass_pct']}%" if "validity" in pc else "") + ".")
+    if tdef["transform"]:
+        fn = transform_fn(tdef); res = Counter(); reasons = Counter()
+        for r in rows[src["table"]]:
+            _, o, why = fn(r[src["column"]]); res[o] += 1
+            if why and o == "nullified": reasons[why] += 1
+        m["outcomes"] = {"loaded": res["loaded"], "transformed": res["transformed"], "nullified": res["nullified"], "nullified_reasons": dict(reasons)}
+        m["sql"] = sql_for(tdef, src["column"])
+        if res["transformed"] and m["category"] != "Code / type mapping": m["flags"].append("Code / type mapping")
+        pop = max(1, pc["populated"])
+        yield_ = min(1.0, (pop - res["nullified"]) / pop)
+        conf = round(0.6 * src["score"] + 0.4 * yield_, 2)
+        if m["category"] == "Low confidence": conf = min(conf, 0.59)
+        m["confidence"] = {"score": conf, "band": "High" if conf >= .8 else "Medium" if conf >= .6 else "Low", "name_score": src["score"], "yield": round(yield_, 3)}
+    m["flags"] = sorted(set(m["flags"]) - {m["category"]})
+    m["status"] = "needs_decision" if m["category"] in ("Key role decision", "Candidate / key review", "Low confidence") or m["flags"] else "proposed"
+
+
+# ------------------------------------------------------------------ worked fixtures (SPEC §1.3.5)
+def fixtures(con):
+    dates = [("2026-01-15", "yyyy-MM-dd"), ("15-01-2026", "dd-MM-yyyy"), ("Jan-15-26", "MMM-dd-yy")]
+    strict = sum(ref.strict_iso(v) for v, _ in dates)
+    aware = sum(parse_date(v, {m: ref.DATE_MASKS[m]})[0] is not None for v, m in dates)
+    vals = [r[0] for r in con.execute("SELECT source_value FROM customer_savings_source.demo_region_values")]
+    cmap = dict(con.execute("SELECT source_value, target_code FROM customer_savings_source.demo_region_code_map").fetchall())
+    return {"date_formats": {"values": len(dates), "masks": [m for _, m in dates], "strict_pass": strict, "strict_fail": len(dates) - strict,
+                             "per_row_mask_pass": aware, "note": "One strict mask passes 1 of 3; declared per-row masks pass 3 of 3."},
+            "region_value_set": {"source_values": len(vals), "target_codes": len(set(cmap.values())), "symmetric_difference": len(set(vals) ^ set(cmap.values())),
+                                 "mapped": sum(v in cmap for v in vals), "unmapped": [v for v in vals if v not in cmap],
+                                 "note": "Labels and codes share no values; only the explicit map connects them, and one label has no code."}}
+
+
+def run(con=None):
+    con = con or gen.connect()
+    maps = propose(con)
+    from . import scenarios as sc
+    tags = {}
+    for s in sc.load():
+        for t in s.get("mapping", {}).get("targets", []): tags.setdefault(t, []).append(s["id"])
+    for m in maps: m["scenarios"] = tags.get(m["target"], [])
+    doc = {"provenance": {"data_status": "SIMULATED_SCENARIO", "note": "Candidate lineage from dictionary text and profile evidence; "
+                                                                        "a candidate mapping is not a claim of row-level equivalence."},
+           "criteria": TARGET_CRITERIA, "mappings": maps, "fixtures": fixtures(con),
+           "summary": dict(Counter(m["category"] for m in maps))}
+    (gen.OUT / "mapping_proposed.json").write_text(json.dumps(doc, indent=1, default=str))
+    with open(gen.OUT / "mapping_spec.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["target", "source", "category", "flags", "confidence", "status", "rule", "databricks_sql", "scenarios"])
+        for m in maps:
+            w.writerow([m["target"], f"{m['source']['table']}.{m['source']['column']}" if m["source"] else "", m["category"], "; ".join(m["flags"]),
+                        (m["confidence"] or {}).get("band", ""), m["status"], m["rule"], m["sql"] or "", " ".join(m["scenarios"])])
+    return doc
+
+
+if __name__ == "__main__":
+    doc = run()
+    for m in doc["mappings"]:
+        src = f"{m['source']['table'][:12]}.{m['source']['column']}" if m["source"] else "-"
+        o = m["outcomes"] or {}
+        print(f"{m['target']:18} {m['category']:24} {src:38} {(m['confidence'] or {}).get('band', ''):6} {m['status']:14}"
+              f" L{o.get('loaded', '')}/T{o.get('transformed', '')}/N{o.get('nullified', '')}  {', '.join(m['flags'])}")
+    print("\n", doc["summary"])

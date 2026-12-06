@@ -102,6 +102,9 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
   - Breaks ETS/CDM ties on profile evidence.
   - Flags near-ties as *Ambiguous* and non-unique source keys as *key review*.
   - Leaves consent and target-only fields *Unmapped* or *Open*.
+- **Classification (first match wins):** no candidate → *Open mapping* (target-only) or *Unmapped*; key field → *Key role decision* when the target table also draws on a source with two key roles (prep_cust_details), else *Candidate / key review*; ETS/CDM tie → *Layer / code review* settled on profile validity; runner-up within 0.25 → *Ambiguous*; score below 0.60 → *Low confidence*; crosswalk → *Code / type mapping*; integer target → *Type conversion*; else *Semantic candidate*. Candidates need a score of at least 0.35; ordinal clashes score 0.
+- **Primary category plus review flags:** profile evidence adds flags. *Candidate / key review* is added when the source key repeats or the source column differs between repeated keys (so S02's MRTSTA carries it), and *Code / type mapping* when the rule fixes values that fail as stored. Every scenario's lineage category must appear on each of its targets.
+- **Every rule returns an outcome** (loaded / transformed / nullified, with a reason) so value-level reconciliation counts come from the same code as the load.
 - **Worked constructs:**
   - DTEBIR strict vs format-aware parse, computed on the data.
   - Region value-set difference (scenario region labels vs target codes, including one unmapped label).
