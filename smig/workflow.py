@@ -59,7 +59,7 @@ def step_profile():
     prof, chks, sigs = pr.run()
     det = sum(s["detected"] for s in sigs["signals"])
     audit("profile", tables=len(prof["tables"]), checks_failing=sum(c["status"] == "fail" for c in chks["checks"]), scenarios_detected=det)
-    print(f"profiled {len(prof['tables'])} tables; {det}/{len(sigs['signals'])} scenarios detected")
+    print(f"profiled {len(prof['tables'])} tables; {det} findings raised")
     return prof
 
 
@@ -239,7 +239,7 @@ def _parallel_run(con):
                     "not_compared_null": len(both) - len(compared), "disagree_source_unknown": known, "unexplained": unexplained,
                     "status": "pass" if agree == len(compared) else ("explained" if unexplained == 0 else "fail"),
                     "explanation": ("" if agree == len(compared) else
-                                    f"{known} parties have source code U (unknown) where the baseline holds M or F (S06)." if unexplained == 0 else
+                                    f"{known} parties have source code U (unknown) where the baseline holds M or F." if unexplained == 0 else
                                     "Disagreements not attributable to a known cause.")})
     return res
 
@@ -351,11 +351,85 @@ def pii_scan(obj, ids):
     return hits
 
 
+def have(*names): return all((OUT / n).exists() for n in names)
+
+
+def run_state():
+    """Where the run has got to, from the files the steps write. stage: ready -> profiled -> proposed -> reviewed -> reconciled."""
+    st = {"profiled": have("profile.json", "checks.json", "signals.json", "segmentation_checks.json"),
+          "proposed": have("mapping_proposed.json", "hypotheses.json"), "reconciled": have("reconciliation.json")}
+    st["pending"] = st["open"] = st["decided"] = None
+    if st["proposed"]:
+        pending, open_items, valid = gate_status(); st |= {"pending": len(pending), "open": len(open_items), "decided": len(valid)}
+    st["stage"] = ("reconciled" if st["reconciled"] and st["proposed"] else "reviewed" if st["proposed"] and not st["pending"]
+                   else "proposed" if st["proposed"] else "profiled" if st["profiled"] else "ready")
+    return st
+
+
+AGENT_PROMPTS = {
+    "profile": ("Profile the savings migration source (customer_savings_source: personalcustdetails, prep_cust_details, ets_idv_sample_file, "
+                "paf_address_cleansed) and the CIS baseline snapshots against the CIS-aligned target customer_savings_l2 (BA000, BA001, BC001). "
+                "Use the source and target data dictionaries, key roles, reference data and business rules in this repo. Report grain, "
+                "completeness, validity and join fan-out, then propose source-to-target mappings with evidence and confidence, and stop at "
+                "the steward gate."),
+    "review": "Walk me through the mapping proposals that still need a steward decision, one at a time, with the evidence for each.",
+    "load": ("Load the approved mappings into customer_savings_l2 and reconcile: every source row loaded, collapsed, held or rejected, "
+             "every value set to NULL explained, and a parallel run against the CIS baseline."),
+}
+
+
+def build_setup(con):
+    """What the profiler is given before it reads any data: the connected schemas and the metadata. Names and counts only."""
+    cnt = lambda sch, t: con.execute(f'SELECT count(*) FROM {sch}."{t}"').fetchone()[0]
+    cols = lambda sch, t: [(r[1], r[2] or "TEXT") for r in con.execute(f'PRAGMA {sch}.table_info("{t}")')]
+    src = [{"table": t, "rows": cnt(SRC, t), "feeds": [tt for tt, ss in rules.TARGET_SOURCES.items() if t in ss], "key_roles": rules.KEY_ROLES.get(t, []),
+            "columns": [{"name": c, "type": ty, "description": rules.SOURCE_DICTIONARY.get(t, {}).get(c), "pii": ref.PII.get(c),
+                         "validity": ref.VALIDITY[c][0] if c in ref.VALIDITY else None} for c, ty in cols(SRC, t)]} for t in gen.SOURCE]
+    base = [{"table": t, "rows": cnt(SRC, t), "columns": [c for c, _ in cols(SRC, t)]} for t in gen.BASELINE]
+    tgt = [{"table": t, "rows": cnt(L2, t), "sources": rules.TARGET_SOURCES[t],
+            "fields": [{"name": f, "type": d["type"], "kind": d["kind"], "description": d["description"], "crosswalk": d["crosswalk"]}
+                       for f, d in rules.TARGETS[t].items()]} for t in gen.TARGET]
+    src_cols = [(t["table"], c) for t in src for c in t["columns"]]
+    undescribed = [f"{t}.{c['name']}" for t, c in src_cols if not c["description"]]
+    kinds = Counter(f["kind"] for t in tgt for f in t["fields"])
+    meta = [
+        {"id": "source_dictionary", "name": "Source data dictionary", "count": len(src_cols) - len(undescribed), "of": len(src_cols),
+         "unit": "source columns described", "detail": "Reviewed business descriptions; the mapping scores candidates against these.", "gaps": undescribed},
+        {"id": "target_dictionary", "name": "Target data dictionary", "count": sum(len(t["fields"]) for t in tgt), "of": None,
+         "unit": "BA000 / BA001 / BC001 fields", "detail": "Description, type and role per field: " + ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in sorted(kinds.items())) + ".",
+         "gaps": []},
+        {"id": "key_roles", "name": "Key roles", "count": sum(len(v) for v in rules.KEY_ROLES.values()), "of": None, "unit": "candidate party keys flagged",
+         "detail": "; ".join(f"{t}: {', '.join(v)}" for t, v in rules.KEY_ROLES.items()) + ". A steward decides which key loads.", "gaps": []},
+        {"id": "lineage_scope", "name": "Lineage scope", "count": len(rules.TARGET_SOURCES), "of": None, "unit": "target tables with agreed source tables",
+         "detail": "; ".join(f"{t} from {' + '.join(v)}" for t, v in rules.TARGET_SOURCES.items()) + ".", "gaps": []},
+        {"id": "crosswalks", "name": "Reference data: code crosswalks", "count": len(ref.CROSSWALKS), "of": None, "unit": "agreed crosswalks",
+         "detail": "; ".join(f"{k} to {v['target']} ({len(v['map'])} codes)" for k, v in ref.CROSSWALKS.items()) + ".", "gaps": []},
+        {"id": "reference_sets", "name": "Reference data: value sets", "count": 3, "of": None, "unit": "value sets",
+         "detail": f"ISO 3166 alpha-2 ({len(ref.ISO_3166_ALPHA2)} codes), {len(ref.DATE_MASKS)} declared date masks, {len(ref.SENTINEL_DATES)} sentinel dates.", "gaps": []},
+        {"id": "validity", "name": "Validity screening rules", "count": len(ref.VALIDITY), "of": None, "unit": "column rules",
+         "detail": "Format and code-set screens per column. A failed screen is a question for the data owner, not proof of a defect.", "gaps": []},
+        {"id": "business_rules", "name": "Business rules", "count": len(pr.CHECK_RULES), "of": None, "unit": "cross-table checks",
+         "detail": "Key uniqueness, referential integrity, plausibility and the runbook §10 baseline checks.", "gaps": [],
+         "items": [{"id": k, "rule": v[0], "table": v[1], "severity": v[3]} for k, v in pr.CHECK_RULES.items()]},
+        {"id": "privacy", "name": "Privacy classes", "count": len(ref.PII), "of": None, "unit": "columns classed as personal",
+         "detail": "Values in these columns are never shown; the profile reports shapes and counts, and cells under "
+                   f"{SUPPRESS_BELOW} are suppressed.", "gaps": []},
+        {"id": "segmentation", "name": "Segmentation bands", "count": len(DIMENSIONS), "of": None, "unit": "dimensions with working thresholds",
+         "detail": "Working thresholds pending approval: " + ", ".join(d.replace("_", " ") for d in DIMENSIONS) + ".", "gaps": []},
+    ]
+    return {"source": src, "baseline": base, "target": tgt, "metadata": meta, "prompts": AGENT_PROMPTS,
+            "schemas": {"source": SRC, "target": L2, "profiling": BDP}}
+
+
 def build_report(con):
-    prof, chks, sigs = jload("profile.json"), jload("checks.json"), jload("signals.json")
-    maps, hyp, rec = jload("mapping_proposed.json"), jload("hypotheses.json"), jload("reconciliation.json")
-    segc = jload("segmentation_checks.json"); _, open_items, valid = gate_status()
-    q = lambda s: con.execute(s).fetchall()
+    """Aggregate-only report. Sections appear as the run reaches them, so the live demo can show a partial run."""
+    st = run_state(); q = lambda s: con.execute(s).fetchall()
+    rep = {"meta": {"title": "Business Data Profiling · customer savings (simulated)", "provenance": pr.PROVENANCE,
+                    "source_schema": SRC, "target_schema": L2, "profiling_schema": BDP, "suppress_below": SUPPRESS_BELOW,
+                    "generated_by": "python -m smig.workflow run-all"},
+           "setup": build_setup(con), "run": st}
+    if not st["profiled"]: return rep
+    prof, chks, sigs, segc = jload("profile.json"), jload("checks.json"), jload("signals.json"), jload("segmentation_checks.json")
     tables = {}
     for t, d in prof["tables"].items():
         cols = []
@@ -374,42 +448,45 @@ def build_report(con):
                                    metric_name FROM {BDP}.cross_dimension_profile_scenario ORDER BY combination, band_1, band_2, band_3""")]
     summary = [{"customer_category_code": r[0], "age_band": r[1], "customer_count": r[2], "suppressed": bool(r[3])}
                for r in q(f"SELECT customer_category_code, age_band, customer_count, suppressed FROM {BDP}.customer_segment_summary ORDER BY 1, 2")]
-    decided = Counter(d["decision"] for d in valid.values())
     scen = sc.load(); by_id = {x["id"]: x for x in scen}; manifest_steps = Counter(m["scenario"] for m in jload("scenario_manifest.json")["steps"])
     sig_rows = [{k: s[k] for k in ("scenario", "order", "title", "persona", "status_label", "signal", "signal_value", "detected", "insight",
                                    "decision_ask", "owner", "mapping", "ui")}
-                | {"planted_steps": manifest_steps.get(s["scenario"], 0), "business_question": by_id[s["scenario"]]["business_question"],
+                | {"injected_steps": manifest_steps.get(s["scenario"], 0), "business_question": by_id[s["scenario"]]["business_question"],
                    "reconcile": by_id[s["scenario"]].get("reconcile", {}),
-                   "steps": [st["inject"] for st in by_id[s["scenario"]]["data"].get("steps", [])]}
+                   "steps": [x["inject"] for x in by_id[s["scenario"]]["data"].get("steps", [])]}
                 for s in sigs["signals"]]
-    findings = [c for c in chks["checks"] if c["status"] != "pass"]
-    kpis = {"parties": prof["tables"]["personalcustdetails"]["grain"]["distinct_keys"], "source_tables": 4, "baseline_tables": 3,
-            "target_fields": len(maps["mappings"]), "checks_failing": sum(c["status"] == "fail" for c in chks["checks"]),
-            "checks_review": sum(c["status"] == "review" for c in chks["checks"]),
-            "scenarios": len(sig_rows), "scenarios_detected": sum(s["detected"] for s in sig_rows),
-            "mappings_by_category": maps["summary"], "decisions": dict(decided), "open_decisions": len(open_items),
-            "controls": rec["summary"], "target_rows": rec["target_rows"]}
     grains = [{"object": t, "layer": tables[t]["layer"], "rows": d["grain"]["rows"], "distinct_keys": d["grain"]["distinct_keys"], "key": d["grain"]["key"],
                "verdict": d["grain"]["verdict"]} for t, d in prof["tables"].items()]
     grains += [{"object": r["check"].split(" ")[0], "layer": "segmentation scenario", "rows": r["got"], "distinct_keys": r["got"], "key": "",
                 "verdict": "runbook grain"} for r in segc if r["check"].endswith(" rows") and r["check"].startswith("segmentation_")]
-    mappings = [{k: m[k] for k in ("target", "target_table", "target_field", "description", "target_type", "source", "candidates", "category", "flags",
-                                   "evidence", "rule", "sql", "crosswalk", "outcomes", "confidence", "status", "scenarios")}
-                | {"decision": (valid.get(m["target"]) or {}).get("decision"), "decision_comment": (valid.get(m["target"]) or {}).get("comment")}
-                for m in maps["mappings"]]
-    return {"meta": {"title": "Business Data Profiling · customer savings (simulated)", "provenance": prof["provenance"],
-                     "source_schema": SRC, "target_schema": L2, "profiling_schema": BDP, "suppress_below": SUPPRESS_BELOW,
-                     "generated_by": "python -m smig.workflow run-all"},
-            "readout": {"kpis": kpis, "findings": findings, "grains": grains, "decision_asks": sig_rows},
-            "profile": {"tables": tables, "joins": prof["joins"], "baseline_checks": prof["baseline_checks"], "checks": chks["checks"]},
-            "mapping": {"mappings": mappings, "fixtures": maps["fixtures"], "summary": maps["summary"], "criteria": maps["criteria"],
-                        "crosswalks": {k: {"target": v["target"], "map": v["map"]} for k, v in ref.CROSSWALKS.items()},
-                        "open_decisions": [m["target"] for m in open_items]},
-            "segmentation": {"checks": segc, "dimensions": dims, "cross_dimension": cross, "segment_summary": summary,
-                             "combinations": sorted({c["combination"] for c in cross})},
-            "hypotheses": hyp["hypotheses"], "status_labels": hyp["status_labels"],
-            "reconcile": {k: rec[k] for k in ("summary", "controls", "row_buckets", "value_outcomes", "parallel_run", "target_rows")},
-            "scenarios": sig_rows}
+    rep["profile"] = {"tables": tables, "joins": prof["joins"], "baseline_checks": prof["baseline_checks"], "checks": chks["checks"], "grains": grains}
+    rep["segmentation"] = {"checks": segc, "dimensions": dims, "cross_dimension": cross, "segment_summary": summary,
+                           "combinations": sorted({c["combination"] for c in cross})}
+    rep["findings"] = sig_rows                                       # one finding + decision ask per detector; scenario ids are presenter-only
+    rep["scenarios"] = sig_rows
+    if not st["proposed"]: return rep
+    maps, hyp = jload("mapping_proposed.json"), jload("hypotheses.json"); _, open_items, valid = gate_status()
+    rep["mapping"] = {"mappings": [{k: m[k] for k in ("target", "target_table", "target_field", "description", "target_type", "source", "candidates", "category",
+                                                      "flags", "evidence", "rule", "sql", "crosswalk", "outcomes", "confidence", "status", "scenarios")}
+                                   | {"decision": (valid.get(m["target"]) or {}).get("decision"), "decision_comment": (valid.get(m["target"]) or {}).get("comment"),
+                                      "decision_by": (valid.get(m["target"]) or {}).get("by")}
+                                   for m in maps["mappings"]],
+                      "fixtures": maps["fixtures"], "summary": maps["summary"], "criteria": maps["criteria"],
+                      "crosswalks": {k: {"target": v["target"], "map": v["map"]} for k, v in ref.CROSSWALKS.items()},
+                      "open_decisions": [m["target"] for m in open_items]}
+    rep["hypotheses"], rep["status_labels"] = hyp["hypotheses"], hyp["status_labels"]
+    if st["stage"] != "reconciled": return rep
+    rec = jload("reconciliation.json")
+    rep["reconcile"] = {k: rec[k] for k in ("summary", "controls", "row_buckets", "value_outcomes", "parallel_run", "target_rows")}
+    rep["readout"] = {"kpis": {"parties": prof["tables"]["personalcustdetails"]["grain"]["distinct_keys"], "source_tables": len(gen.SOURCE),
+                               "baseline_tables": len(gen.BASELINE), "target_fields": len(maps["mappings"]),
+                               "checks_failing": sum(c["status"] == "fail" for c in chks["checks"]),
+                               "checks_review": sum(c["status"] == "review" for c in chks["checks"]),
+                               "findings": sum(s["detected"] for s in sig_rows), "mappings_by_category": maps["summary"],
+                               "decisions": dict(Counter(d["decision"] for d in valid.values())), "open_decisions": len(open_items),
+                               "controls": rec["summary"], "target_rows": rec["target_rows"]},
+                      "checks": [c for c in chks["checks"] if c["status"] != "pass"]}
+    return rep
 
 
 def step_export():
@@ -433,7 +510,7 @@ def step_report():
          f"_{prof['provenance']['note']} As of {prof['provenance']['as_of']}. Aggregate-only._", "", "## Readout", ""]
     s = rec["summary"]
     L += [f"- {prof['tables']['personalcustdetails']['grain']['distinct_keys']:,} parties across 4 VM-aligned source tables and 3 CIS baseline snapshots.",
-          f"- {sum(x['detected'] for x in sigs['signals'])}/{len(sigs['signals'])} demo scenarios detected by the profiler.",
+          f"- {sum(x['detected'] for x in sigs['signals'])} findings raised by the profiler, each with a decision ask.",
           f"- {sum(c['status'] == 'fail' for c in chks['checks'])} business-rule checks fail and {sum(c['status'] == 'review' for c in chks['checks'])} need review.",
           f"- Loaded {rec['target_rows']['BA001']:,} parties (BA000 / BA001) and {rec['target_rows']['BC001']:,} addresses (BC001).",
           f"- Reconciliation: {s['controls']} controls, {s['pass']} pass, {s['explained']} explained, **{s['unexplained']} unexplained**.", "",

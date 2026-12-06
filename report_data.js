@@ -13,779 +13,891 @@ window.REPORT_DATA = {
   "suppress_below": 10,
   "generated_by": "python -m smig.workflow run-all"
  },
- "readout": {
-  "kpis": {
-   "parties": 1000,
-   "source_tables": 4,
-   "baseline_tables": 3,
-   "target_fields": 41,
-   "checks_failing": 10,
-   "checks_review": 2,
-   "scenarios": 17,
-   "scenarios_detected": 17,
-   "mappings_by_category": {
-    "Candidate / key review": 2,
-    "Open mapping": 4,
-    "Low confidence": 1,
-    "Key role decision": 1,
-    "Type conversion": 2,
-    "Semantic candidate": 14,
-    "Unmapped": 9,
-    "Code / type mapping": 3,
-    "Layer / code review": 3,
-    "Ambiguous": 2
-   },
-   "decisions": {
-    "accept": 25,
-    "defer": 1
-   },
-   "open_decisions": 2,
-   "controls": {
-    "controls": 51,
-    "pass": 49,
-    "explained": 2,
-    "fail": 0,
-    "unexplained": 0
-   },
-   "target_rows": {
-    "BA000": 988,
-    "BA001": 988,
-    "BC001": 868
-   }
-  },
-  "findings": [
+ "setup": {
+  "source": [
    {
-    "id": "C01",
-    "rule": "party_id is a unique record key in personalcustdetails",
-    "table": "personalcustdetails",
-    "column": "party_id",
-    "severity": "high",
-    "count": 101,
-    "denominator": 1000,
-    "status": "fail"
-   },
-   {
-    "id": "C02",
-    "rule": "No party carries conflicting profile versions",
-    "table": "personalcustdetails",
-    "column": "party_id",
-    "severity": "high",
-    "count": 12,
-    "denominator": 1000,
-    "status": "fail"
-   },
-   {
-    "id": "C03",
-    "rule": "One current address per party",
-    "table": "paf_address_cleansed",
-    "column": "party_id",
-    "severity": "high",
-    "count": 120,
-    "denominator": 1000,
-    "status": "fail"
-   },
-   {
-    "id": "C04",
-    "rule": "Every IDV row references a known party",
     "table": "ets_idv_sample_file",
-    "column": "party_id",
-    "severity": "high",
-    "count": 8,
-    "denominator": 910,
-    "status": "fail"
-   },
-   {
-    "id": "C05",
-    "rule": "One IDV decision per party",
-    "table": "ets_idv_sample_file",
-    "column": "decision",
-    "severity": "medium",
-    "count": 43,
-    "denominator": 867,
-    "status": "fail"
-   },
-   {
-    "id": "C07",
-    "rule": "ets_party_id is populated and unique per party",
-    "table": "prep_cust_details",
-    "column": "ets_party_id",
-    "severity": "high",
-    "count": 40,
-    "denominator": 1000,
-    "status": "fail"
-   },
-   {
-    "id": "C10",
-    "rule": "No sentinel dates of birth (1900-01-01 and similar)",
-    "table": "personalcustdetails",
-    "column": "date_of_birth",
-    "severity": "medium",
-    "count": 13,
-    "denominator": 1212,
-    "status": "fail"
-   },
-   {
-    "id": "C12",
-    "rule": "Every party has an IDV decision",
-    "table": "ets_idv_sample_file",
-    "column": "party_id",
-    "severity": "low",
-    "count": 141,
-    "denominator": 1000,
-    "status": "review"
-   },
-   {
-    "id": "C15",
-    "rule": "CUSNBR is a unique record key in baseline_ba000",
-    "table": "baseline_ba000",
-    "column": "CUSNBR",
-    "severity": "medium",
-    "count": 286,
-    "denominator": 955,
-    "status": "fail"
-   },
-   {
-    "id": "C16",
-    "rule": "PARTY_ID is a unique record key in baseline_ba001",
-    "table": "baseline_ba001",
-    "column": "PARTY_ID",
-    "severity": "medium",
-    "count": 382,
-    "denominator": 955,
-    "status": "fail"
-   },
-   {
-    "id": "C17",
-    "rule": "PARTY_ID is a unique record key in baseline_bc001",
-    "table": "baseline_bc001",
-    "column": "PARTY_ID",
-    "severity": "medium",
-    "count": 215,
-    "denominator": 861,
-    "status": "fail"
-   },
-   {
-    "id": "C18",
-    "rule": "Source parties not yet in the CIS baseline (new to CIS: load as inserts)",
-    "table": "baseline_ba001",
-    "column": "PARTY_ID",
-    "severity": "low",
-    "count": 45,
-    "denominator": 1000,
-    "status": "review"
-   }
-  ],
-  "grains": [
-   {
-    "object": "personalcustdetails",
-    "layer": "source (VM-aligned)",
-    "rows": 1212,
-    "distinct_keys": 1000,
-    "key": "party_id",
-    "verdict": "repeated keys with conflicting attributes - needs a current-record rule"
-   },
-   {
-    "object": "ets_idv_sample_file",
-    "layer": "source (VM-aligned)",
     "rows": 910,
-    "distinct_keys": 867,
-    "key": "party_id",
-    "verdict": "repeated keys with conflicting attributes - needs a current-record rule"
+    "feeds": [
+     "BA000"
+    ],
+    "key_roles": [],
+    "columns": [
+     {
+      "name": "party_id",
+      "type": "TEXT",
+      "description": "Party identifier key",
+      "pii": "key",
+      "validity": null
+     },
+     {
+      "name": "decision",
+      "type": "TEXT",
+      "description": "Identity verification IDV decision outcome",
+      "pii": null,
+      "validity": "IDV decision PASS / REFER / FAIL"
+     }
+    ]
    },
    {
-    "object": "prep_cust_details",
-    "layer": "source (VM-aligned)",
+    "table": "personalcustdetails",
+    "rows": 1212,
+    "feeds": [
+     "BA000",
+     "BA001"
+    ],
+    "key_roles": [],
+    "columns": [
+     {
+      "name": "party_id",
+      "type": "TEXT",
+      "description": "Party identifier key",
+      "pii": "key",
+      "validity": null
+     },
+     {
+      "name": "title",
+      "type": "TEXT",
+      "description": "Customer name title salutation",
+      "pii": null,
+      "validity": "known title"
+     },
+     {
+      "name": "first_name",
+      "type": "TEXT",
+      "description": "Customer first given forename",
+      "pii": "name",
+      "validity": null
+     },
+     {
+      "name": "middle_name",
+      "type": "TEXT",
+      "description": "Customer middle given forename",
+      "pii": "name",
+      "validity": null
+     },
+     {
+      "name": "last_name",
+      "type": "TEXT",
+      "description": "Customer last family surname",
+      "pii": "name",
+      "validity": null
+     },
+     {
+      "name": "date_of_birth",
+      "type": "TEXT",
+      "description": "Customer date of birth",
+      "pii": "dob",
+      "validity": "strict yyyy-MM-dd date"
+     },
+     {
+      "name": "gender",
+      "type": "TEXT",
+      "description": "Customer gender sex",
+      "pii": null,
+      "validity": "code in the agreed gender crosswalk"
+     },
+     {
+      "name": "marital_status",
+      "type": "TEXT",
+      "description": "Customer marital status",
+      "pii": null,
+      "validity": "code in the agreed marital-status crosswalk"
+     },
+     {
+      "name": "national_insurance_number",
+      "type": "TEXT",
+      "description": "Customer national insurance number NIN",
+      "pii": "nin",
+      "validity": "NIN screening pattern (prefix rules, 6 digits, suffix A-D)"
+     }
+    ]
+   },
+   {
+    "table": "prep_cust_details",
     "rows": 1000,
-    "distinct_keys": 1000,
-    "key": "cdm_party_id",
-    "verdict": "unique record key"
+    "feeds": [
+     "BA001"
+    ],
+    "key_roles": [
+     "ets_party_id",
+     "cdm_party_id"
+    ],
+    "columns": [
+     {
+      "name": "ets_party_id",
+      "type": "TEXT",
+      "description": "ETS raw layer party identifier key",
+      "pii": "key",
+      "validity": null
+     },
+     {
+      "name": "cdm_party_id",
+      "type": "TEXT",
+      "description": "CDM normalised layer party identifier key",
+      "pii": "key",
+      "validity": null
+     },
+     {
+      "name": "ets_country_of_birth",
+      "type": "TEXT",
+      "description": "ETS raw layer country of birth",
+      "pii": null,
+      "validity": "ISO 3166 alpha-2"
+     },
+     {
+      "name": "cdm_country_of_birth",
+      "type": "TEXT",
+      "description": "CDM normalised layer country of birth",
+      "pii": null,
+      "validity": "ISO 3166 alpha-2"
+     },
+     {
+      "name": "ets_country_of_nationality_1",
+      "type": "TEXT",
+      "description": "ETS raw layer first nationality country",
+      "pii": null,
+      "validity": "ISO 3166 alpha-2"
+     },
+     {
+      "name": "cdm_nationality",
+      "type": "TEXT",
+      "description": "CDM normalised layer first nationality country",
+      "pii": null,
+      "validity": "ISO 3166 alpha-2"
+     },
+     {
+      "name": "ets_country_of_nationality_2",
+      "type": "TEXT",
+      "description": "ETS raw layer second nationality country",
+      "pii": null,
+      "validity": "ISO 3166 alpha-2"
+     },
+     {
+      "name": "cdm_secondary_nationality",
+      "type": "TEXT",
+      "description": "CDM normalised layer second nationality country",
+      "pii": null,
+      "validity": "ISO 3166 alpha-2"
+     }
+    ]
    },
    {
-    "object": "paf_address_cleansed",
-    "layer": "source (VM-aligned)",
+    "table": "paf_address_cleansed",
     "rows": 1173,
-    "distinct_keys": 1000,
-    "key": "party_id",
-    "verdict": "repeated keys with conflicting attributes - needs a current-record rule"
-   },
-   {
-    "object": "baseline_ba000",
-    "layer": "baseline (CIS-aligned)",
-    "rows": 1390,
-    "distinct_keys": 955,
-    "key": "CUSNBR",
-    "verdict": "repeated keys: exact repeats only - collapse after the grain rule is agreed"
-   },
-   {
-    "object": "baseline_ba001",
-    "layer": "baseline (CIS-aligned)",
-    "rows": 1902,
-    "distinct_keys": 955,
-    "key": "PARTY_ID",
-    "verdict": "repeated keys: exact repeats only - collapse after the grain rule is agreed"
-   },
-   {
-    "object": "baseline_bc001",
-    "layer": "baseline (CIS-aligned)",
-    "rows": 1076,
-    "distinct_keys": 861,
-    "key": "PARTY_ID",
-    "verdict": "repeated keys: exact repeats only - collapse after the grain rule is agreed"
-   },
-   {
-    "object": "segmentation_customer_scenario",
-    "layer": "segmentation scenario",
-    "rows": 1000,
-    "distinct_keys": 1000,
-    "key": "",
-    "verdict": "runbook grain"
-   },
-   {
-    "object": "segmentation_account_scenario",
-    "layer": "segmentation scenario",
-    "rows": 1600,
-    "distinct_keys": 1600,
-    "key": "",
-    "verdict": "runbook grain"
-   },
-   {
-    "object": "segmentation_relationship_scenario",
-    "layer": "segmentation scenario",
-    "rows": 1800,
-    "distinct_keys": 1800,
-    "key": "",
-    "verdict": "runbook grain"
-   },
-   {
-    "object": "segmentation_balance_history_scenario",
-    "layer": "segmentation scenario",
-    "rows": 11520,
-    "distinct_keys": 11520,
-    "key": "",
-    "verdict": "runbook grain"
+    "feeds": [
+     "BC001"
+    ],
+    "key_roles": [],
+    "columns": [
+     {
+      "name": "party_id",
+      "type": "TEXT",
+      "description": "Party identifier key",
+      "pii": "key",
+      "validity": null
+     },
+     {
+      "name": "m-ad-house-no",
+      "type": "TEXT",
+      "description": "Address building house number",
+      "pii": "address",
+      "validity": "positive whole number (ADRBLDNBR is numeric)"
+     },
+     {
+      "name": "m-ad-bldg-nam",
+      "type": "TEXT",
+      "description": "Address building name",
+      "pii": "address",
+      "validity": null
+     },
+     {
+      "name": "m-ad-sub-bldg-nam",
+      "type": "TEXT",
+      "description": "Address sub building name flat",
+      "pii": "address",
+      "validity": null
+     },
+     {
+      "name": "m-ad-town",
+      "type": "TEXT",
+      "description": "Address post town",
+      "pii": null,
+      "validity": null
+     },
+     {
+      "name": "m-ad-county",
+      "type": "TEXT",
+      "description": "Address county district",
+      "pii": null,
+      "validity": null
+     },
+     {
+      "name": "m-ad-local-1",
+      "type": "TEXT",
+      "description": "Address locality line 1 district",
+      "pii": "address",
+      "validity": null
+     },
+     {
+      "name": "m-ad-local-2",
+      "type": "TEXT",
+      "description": "Address locality line 2 dependent locality district",
+      "pii": "address",
+      "validity": null
+     },
+     {
+      "name": "m-ad-cntry",
+      "type": "TEXT",
+      "description": "Address country",
+      "pii": null,
+      "validity": "ISO 3166 alpha-2 as stored"
+     },
+     {
+      "name": "m-ad-pc-outer",
+      "type": "TEXT",
+      "description": "Address postcode outward code",
+      "pii": "postcode",
+      "validity": "postcode outward code (upper case)"
+     },
+     {
+      "name": "m-ad-pc-inner",
+      "type": "TEXT",
+      "description": "Address postcode inward code",
+      "pii": "postcode",
+      "validity": "postcode inward code"
+     },
+     {
+      "name": "m-ad-paf-ind",
+      "type": "TEXT",
+      "description": "Address PAF validated indicator",
+      "pii": null,
+      "validity": "PAF indicator Y / N"
+     },
+     {
+      "name": "m-ad-dp-sfx",
+      "type": "TEXT",
+      "description": "Address delivery point suffix",
+      "pii": "address",
+      "validity": null
+     },
+     {
+      "name": "m-ad-po-box",
+      "type": "TEXT",
+      "description": "Address PO box number",
+      "pii": "address",
+      "validity": null
+     },
+     {
+      "name": "m-ad-bfpo-num",
+      "type": "TEXT",
+      "description": "Address BFPO forces post number",
+      "pii": "address",
+      "validity": null
+     }
+    ]
    }
   ],
-  "decision_asks": [
+  "baseline": [
    {
-    "scenario": "S01",
-    "order": 1,
-    "title": "Repeated party profiles",
-    "persona": "Data steward",
-    "status_label": "Observed risk",
-    "signal": "grain.exact_repeat_rows",
-    "signal_value": 200,
-    "detected": true,
-    "insight": "101 of 1,000 party keys repeat in personalcustdetails and 200 rows are exact copies (up to 4 rows per key). A raw join to paf_address_cleansed returns 1,436 row pairs.",
-    "decision_ask": "Confirm the record grain of personalcustdetails and approve a current-record rule before repeated rows are collapsed.",
-    "owner": "Data owner",
-    "mapping": {
-     "targets": [
-      "BA001.PARTY_ID",
-      "BA000.CUSNBR"
-     ],
-     "category": "Candidate / key review"
-    },
-    "ui": "profile/personalcustdetails",
-    "planted_steps": 1,
-    "business_question": "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key? (H5)",
-    "reconcile": {
-     "outcome": "collapsed",
-     "expect": "equals_planted"
-    },
-    "steps": [
-     "exact_repeat_rows"
+    "table": "baseline_ba000",
+    "rows": 1390,
+    "columns": [
+     "CUSNBR",
+     "CUSCAT",
+     "IDCHKSTA",
+     "INCIDENTAL_PAN",
+     "LOAD_TIMESTAMP"
     ]
    },
    {
-    "scenario": "S02",
-    "order": 2,
-    "title": "Conflicting party profile versions",
-    "persona": "Data steward",
-    "status_label": "Observed risk",
-    "signal": "grain.conflicting_keys",
-    "signal_value": 12,
-    "detected": true,
-    "insight": "12 party keys carry two different values for marital_status. No effective date or load sequence says which version is current.",
-    "decision_ask": "Decide the current-record rule (latest load, most complete, or steward choice). Until then these parties are held out of BA001.",
-    "owner": "Data owner",
-    "mapping": {
-     "targets": [
-      "BA001.MRTSTA"
-     ],
-     "category": "Candidate / key review"
-    },
-    "ui": "profile/personalcustdetails",
-    "planted_steps": 1,
-    "business_question": "When a party key repeats, do the repeated rows agree on business attributes?",
-    "reconcile": {
-     "outcome": "held",
-     "expect": "equals_planted"
-    },
-    "steps": [
-     "conflicting_version"
+    "table": "baseline_ba001",
+    "rows": 1902,
+    "columns": [
+     "PARTY_ID",
+     "DTEBIR",
+     "NAMFST1",
+     "NAMFST2",
+     "NAMFST3",
+     "NAMFAM1",
+     "NAMTTL",
+     "SEX",
+     "MRTSTA",
+     "NINNBR",
+     "COUBIRISO",
+     "COUNAT1",
+     "COUNAT2",
+     "CUSINI",
+     "DNPFACIND",
+     "DNPINTIND",
+     "NOTFAXIND",
+     "NOTSMSMKT"
     ]
    },
    {
-    "scenario": "S03",
-    "order": 3,
-    "title": "Address repeats vs address versions",
-    "persona": "Data steward",
-    "status_label": "Observed risk",
-    "signal": "grain.multi_version_keys",
-    "signal_value": 120,
-    "detected": true,
-    "insight": "120 parties have more than one distinct address and 53 rows are exact repeat loads. Effective dates present: no, so address history cannot be told apart from duplicate ingestion.",
-    "decision_ask": "Define the primary-address and address-history rule (and an effective-dating source) before BC001 is loaded for these parties.",
-    "owner": "Data owner",
-    "mapping": {
-     "targets": [
-      "BC001.PARTY_ID"
-     ],
-     "category": "Candidate / key review"
-    },
-    "ui": "profile/paf_address_cleansed",
-    "planted_steps": 2,
-    "business_question": "Are repeated address rows separate versions or duplicate loads? (H6)",
-    "reconcile": {
-     "outcome": [
-      "collapsed",
-      "held"
-     ],
-     "expect": "equals_planted"
-    },
-    "steps": [
-     "multi_version_no_effective_date",
-     "exact_repeat_rows"
-    ]
-   },
-   {
-    "scenario": "S04",
-    "order": 4,
-    "title": "Date of birth stored as mixed-format strings",
-    "persona": "Data engineer",
-    "status_label": "Observed risk",
-    "signal": "validity.strict_vs_aware",
-    "signal_value": 436,
-    "detected": true,
-    "insight": "A strict yyyy-MM-dd parser accepts 741 of 1,177 populated dates; a format-aware parser accepts 1,151. 26 values (sentinels and impossible dates) need review. Formats found: yyyy-MM-dd (728), dd-MM-yyyy (245), yyyyMMdd (89), MMM-dd-yy (89). 89 two-digit years need a century rule (a date after the as-of date moves back 100 years).",
-    "decision_ask": "Approve the per-row mask rule and the treatment of 1900-01-01 sentinels and impossible dates (load as NULL and raise an exception).",
-    "owner": "Data engineering + data owner",
-    "mapping": {
-     "targets": [
-      "BA001.DTEBIR"
-     ],
-     "category": "Type conversion"
-    },
-    "ui": "mapping/BA001.DTEBIR",
-    "planted_steps": 2,
-    "business_question": "Can date_of_birth be converted to the 8-digit numeric DTEBIR without losing records?",
-    "reconcile": {
-     "outcome": [
-      "transformed",
-      "nullified"
-     ],
-     "expect": "accounted"
-    },
-    "steps": [
-     "null_vs_blank",
-     "mixed_date_formats"
-    ]
-   },
-   {
-    "scenario": "S05",
-    "order": 5,
-    "title": "National Insurance number screening",
-    "persona": "Data steward",
-    "status_label": "Observed risk",
-    "signal": "validity.pattern",
-    "signal_value": 267,
-    "detected": true,
-    "insight": "767 of 1,034 populated NIN values match the screening pattern as stored. 145 only need spaces removed; 81 are masked at source; 21 use a disallowed prefix and 20 look like temporary numbers. Treat failures as review candidates, not confirmed defects.",
-    "decision_ask": "Confirm permitted use, masking and retention of NIN, and whether masked or temporary values may be loaded.",
-    "owner": "Data protection + data owner",
-    "mapping": {
-     "targets": [
-      "BA001.NINNBR"
-     ],
-     "category": "Semantic candidate"
-    },
-    "ui": "mapping/BA001.NINNBR",
-    "planted_steps": 5,
-    "business_question": "How many NIN values pass the UK screening pattern, and why do the rest fail?",
-    "reconcile": {
-     "outcome": [
-      "transformed",
-      "nullified"
-     ],
-     "expect": "accounted"
-    },
-    "steps": [
-     "null_vs_blank",
-     "invalid_pattern",
-     "masked_values",
-     "invalid_pattern",
-     "invalid_pattern"
-    ]
-   },
-   {
-    "scenario": "S06",
-    "order": 6,
-    "title": "Gender and marital codes need lookups",
-    "persona": "Business analyst",
-    "status_label": "Observed risk",
-    "signal": "crosswalk.unmapped",
-    "signal_value": 641,
-    "detected": true,
-    "insight": "gender uses 8 distinct source codes (4 spellings of the same values). 23 rows carry codes with no agreed target value: X.",
-    "decision_ask": "Approve the gender_code_mapping and marital_status_mapping crosswalks and decide the target value for the unmapped codes.",
-    "owner": "Business data steward",
-    "mapping": {
-     "targets": [
-      "BA001.SEX",
-      "BA001.MRTSTA"
-     ],
-     "category": "Code / type mapping"
-    },
-    "ui": "mapping/BA001.SEX",
-    "planted_steps": 4,
-    "business_question": "Do gender and marital_status values all have an agreed SEX / MRTSTA code?",
-    "reconcile": {
-     "outcome": [
-      "transformed",
-      "nullified"
-     ],
-     "expect": "accounted"
-    },
-    "steps": [
-     "null_vs_blank",
-     "code_variants",
-     "null_vs_blank",
-     "code_variants"
-    ]
-   },
-   {
-    "scenario": "S07",
-    "order": 7,
-    "title": "ETS vs CDM party key role",
-    "persona": "Data architect",
-    "status_label": "Observed risk",
-    "signal": "join.key_match",
-    "signal_value": 40,
-    "detected": true,
-    "insight": "cdm_party_id has 1,000 distinct keys and matches personalcustdetails; ets_party_id has 960 distinct keys, 30 missing and 10 shared by more than one party. The keys must not be coalesced or joined by assumption.",
-    "decision_ask": "Confirm cdm_party_id as the key for the CIS layer and record the ETS key only for lineage.",
-    "owner": "Data architect",
-    "mapping": {
-     "targets": [
-      "BA001.PARTY_ID"
-     ],
-     "category": "Key role decision"
-    },
-    "ui": "profile/prep_cust_details",
-    "planted_steps": 2,
-    "business_question": "Which prep_cust_details key should link to BA001.PARTY_ID: ets_party_id or cdm_party_id?",
-    "reconcile": {
-     "outcome": "loaded",
-     "expect": "accounted"
-    },
-    "steps": [
-     "missing_key",
-     "key_collision"
-    ]
-   },
-   {
-    "scenario": "S08",
-    "order": 8,
-    "title": "ETS raw vs CDM normalised country layer",
-    "persona": "Data architect",
-    "status_label": "Observed risk",
-    "signal": "mapping.layer_tiebreak",
-    "signal_value": 99.1,
-    "detected": true,
-    "insight": "Both layers match the target by name. The profile settles it: cdm_country_of_birth is 99.1% valid ISO 3166 codes, against 0.0% for ets_country_of_birth.",
-    "decision_ask": "Approve the CDM layer as the source for COUBIRISO / COUNAT1 and the fix for its non-ISO values (e.g. UK).",
-    "owner": "Data architect",
-    "mapping": {
-     "targets": [
-      "BA001.COUBIRISO",
-      "BA001.COUNAT1"
-     ],
-     "category": "Layer / code review"
-    },
-    "ui": "mapping/BA001.COUBIRISO",
-    "planted_steps": 2,
-    "business_question": "Should COUBIRISO and COUNAT1 come from the ETS input or the CDM-normalised layer?",
-    "reconcile": {
-     "outcome": "transformed",
-     "expect": "accounted"
-    },
-    "steps": [
-     "layer_divergence",
-     "layer_divergence"
-    ]
-   },
-   {
-    "scenario": "S09",
-    "order": 9,
-    "title": "NULL vs blank",
-    "persona": "Data engineer",
-    "status_label": "Observed risk",
-    "signal": "completeness.blank",
-    "signal_value": 71,
-    "detected": true,
-    "insight": "middle_name: 663 NULL and 71 empty-string values out of 1,212. They mean different things and are reported separately; the load preserves the distinction.",
-    "decision_ask": "Agree whether empty strings should load as blank or NULL in BA001 / BC001, and the acceptable null rate for optional names.",
-    "owner": "Data owner",
-    "mapping": {
-     "targets": [
-      "BA001.NAMFST2",
-      "BC001.ADRBLDNAM"
-     ],
-     "category": "Semantic candidate"
-    },
-    "ui": "profile/personalcustdetails",
-    "planted_steps": 4,
-    "business_question": "Are missing values NULL or empty strings, and does the target need them kept apart?",
-    "reconcile": {
-     "outcome": "loaded",
-     "expect": "accounted"
-    },
-    "steps": [
-     "null_vs_blank",
-     "null_vs_blank",
-     "null_vs_blank",
-     "null_vs_blank"
-    ]
-   },
-   {
-    "scenario": "S10",
-    "order": 10,
-    "title": "IDV decision conflicts and orphans",
-    "persona": "Data steward",
-    "status_label": "Observed risk",
-    "signal": "join.orphans",
-    "signal_value": 8,
-    "detected": true,
-    "insight": "8 IDV rows reference parties that do not exist and 43 parties have contradictory decisions. The decision codes have no agreed meaning in IDCHKSTA yet.",
-    "decision_ask": "Provide the IDCHKSTA code dictionary and the rule for parties with more than one IDV decision.",
-    "owner": "Financial crime operations",
-    "mapping": {
-     "targets": [
-      "BA000.IDCHKSTA"
-     ],
-     "category": "Low confidence"
-    },
-    "ui": "mapping/BA000.IDCHKSTA",
-    "planted_steps": 3,
-    "business_question": "Can ets_idv_sample_file.decision populate BA000.IDCHKSTA?",
-    "reconcile": {
-     "outcome": [
-      "held",
-      "rejected"
-     ],
-     "expect": "equals_planted"
-    },
-    "steps": [
-     "null_vs_blank",
-     "conflicting_version",
-     "orphan_keys"
-    ]
-   },
-   {
-    "scenario": "S11",
-    "order": 11,
-    "title": "House number type risk",
-    "persona": "Data engineer",
-    "status_label": "Observed risk",
-    "signal": "validity.type",
-    "signal_value": 96,
-    "detected": true,
-    "insight": "1,027 of 1,123 house numbers cast cleanly to a number. 34 have leading zeros that a numeric target drops and 62 are alphanumeric (e.g. 12A) and cannot be stored in ADRBLDNBR.",
-    "decision_ask": "Decide where alphanumeric house numbers go (building name or a text field) and whether ADRBLDNBR should stay numeric.",
-    "owner": "Data architect",
-    "mapping": {
-     "targets": [
-      "BC001.ADRBLDNBR"
-     ],
-     "category": "Type conversion"
-    },
-    "ui": "mapping/BC001.ADRBLDNBR",
-    "planted_steps": 1,
-    "business_question": "Can m-ad-house-no be cast to the numeric ADRBLDNBR without losing meaning?",
-    "reconcile": {
-     "outcome": [
-      "transformed",
-      "nullified"
-     ],
-     "expect": "accounted"
-    },
-    "steps": [
-     "type_risk"
-    ]
-   },
-   {
-    "scenario": "S12",
-    "order": 12,
-    "title": "Region reference-data value-set difference",
-    "persona": "Business analyst",
-    "status_label": "Fixture tested",
-    "signal": "refdata.symmetric_diff",
-    "signal_value": 1,
-    "detected": true,
-    "insight": "10 source labels and 9 target codes share no values directly (19 values in the symmetric difference). 9 labels have an explicit mapping; unmapped: Northern Ireland.",
-    "decision_ask": "Add a target code for the unmapped region label(s) or agree a fallback before region is used in reporting.",
-    "owner": "Reference data owner",
-    "mapping": {},
-    "ui": "mapping/refdata",
-    "planted_steps": 1,
-    "business_question": "Do source region labels and target region codes describe the same value set?",
-    "reconcile": {
-     "outcome": "nullified",
-     "expect": "equals_planted"
-    },
-    "steps": [
-     "value_set_gap"
-    ]
-   },
-   {
-    "scenario": "S13",
-    "order": 13,
-    "title": "Consent and contact flags cannot be inferred",
-    "persona": "Data protection officer",
-    "status_label": "Observed risk",
-    "signal": "mapping.unmapped",
-    "signal_value": 4,
-    "detected": true,
-    "insight": "No source column supports BA001.DNPFACIND, BA001.DNPINTIND, BA001.NOTFAXIND, BA001.NOTSMSMKT. These are consent and contact-preference indicators: they must not be inferred from contact-method fields.",
-    "decision_ask": "Identify the system of record for marketing and contact consent, or approve loading these indicators as unset with a remediation plan.",
-    "owner": "Data protection officer",
-    "mapping": {
-     "targets": [
-      "BA001.DNPFACIND",
-      "BA001.DNPINTIND",
-      "BA001.NOTFAXIND",
-      "BA001.NOTSMSMKT"
-     ],
-     "category": "Unmapped"
-    },
-    "ui": "mapping/unmapped",
-    "planted_steps": 0,
-    "business_question": "Is there a source for the BA001 consent and contact-preference indicators?",
-    "reconcile": {
-     "outcome": "n/a",
-     "expect": "n/a"
-    },
-    "steps": []
-   },
-   {
-    "scenario": "S14",
-    "order": 14,
-    "title": "Joint balances double-counted across holders",
-    "persona": "Finance analyst",
-    "status_label": "Scenario tested · source open",
-    "signal": "hypothesis.joint_double_count",
-    "signal_value": 1556101.28,
-    "detected": true,
-    "insight": "Summing savings over relationship rows gives £10,498,306.99 against £8,942,205.71 at account grain: £1,556,101.28 is repeated by 120 joint accounts. For 40 joint mortgages, exposure is overstated by £9,318,743.02.",
-    "decision_ask": "Adopt holder-share attribution for all customer-level monetary measures and validate against approved servicing controls on real account data.",
-    "owner": "Finance + data owner",
-    "mapping": {},
-    "ui": "hypotheses/H1",
-    "planted_steps": 0,
-    "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
-    "reconcile": {
-     "outcome": "control",
-     "expect": "accounted"
-    },
-    "steps": []
-   },
-   {
-    "scenario": "S15",
-    "order": 15,
-    "title": "Posted vs available balance (H2 fixture)",
-    "persona": "Finance analyst",
-    "status_label": "Fixture tested",
-    "signal": "hypothesis.h2_fixture",
-    "signal_value": 2,
-    "detected": true,
-    "insight": "Across 7 controlled cases, available = posted − holds − pending debits + pending credits reconciles 5 times, leaves 1 residual and cannot be evaluated 1 time(s) because an input is missing. This proves the check path, not the meaning of any live field.",
-    "decision_ask": "Product owners to confirm sign conventions, timing and overdraft rules before BAL_1 / BAL_2 are given business names.",
-    "owner": "Product owner",
-    "mapping": {},
-    "ui": "hypotheses/H2",
-    "planted_steps": 0,
-    "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
-    "reconcile": {
-     "outcome": "control",
-     "expect": "accounted"
-    },
-    "steps": []
-   },
-   {
-    "scenario": "S16",
-    "order": 16,
-    "title": "Baseline snapshot repeats",
-    "persona": "Migration lead",
-    "status_label": "Observed risk",
-    "signal": "grain.exact_repeat_rows",
-    "signal_value": 435,
-    "detected": true,
-    "insight": "baseline_ba000: 1,390 rows for 955 keys; 286 keys repeat and 435 rows are exact copies (up to 3 rows per key). Counts must use distinct keys before any parallel-run comparison.",
-    "decision_ask": "Confirm the baseline snapshots are de-duplicated on CUSNBR / PARTY_ID before they are used as the parallel-run control.",
-    "owner": "Migration lead",
-    "mapping": {
-     "targets": [
-      "BA000.CUSNBR",
-      "BA001.PARTY_ID"
-     ],
-     "category": "Candidate / key review"
-    },
-    "ui": "profile/baseline_ba001",
-    "planted_steps": 3,
-    "business_question": "Can the CIS baseline snapshots be used as a parallel-run control, or do repeated rows inflate the counts? (runbook §10)",
-    "reconcile": {
-     "outcome": "collapsed",
-     "expect": "equals_planted"
-    },
-    "steps": [
-     "exact_repeat_rows",
-     "exact_repeat_rows",
-     "exact_repeat_rows"
-    ]
-   },
-   {
-    "scenario": "S17",
-    "order": 17,
-    "title": "Address standardisation",
-    "persona": "Data steward",
-    "status_label": "Observed risk",
-    "signal": "crosswalk.unmapped",
-    "signal_value": 72,
-    "detected": true,
-    "insight": "m-ad-cntry holds 4 distinct values where one ISO code is expected; 3 are spelling variants (72 rows) that a crosswalk must map to GB; 0 rows hold codes with no crosswalk entry.",
-    "decision_ask": "Approve the country crosswalk (UK / United Kingdom / GBR -> GB) and upper-casing of postcode outward codes for BC001.",
-    "owner": "Data steward",
-    "mapping": {
-     "targets": [
-      "BC001.COUISOCDE",
-      "BC001.OUTCDE"
-     ],
-     "category": "Code / type mapping"
-    },
-    "ui": "profile/paf_address_cleansed",
-    "planted_steps": 3,
-    "business_question": "Do the address country and postcode values need standardising before they load to BC001?",
-    "reconcile": {
-     "outcome": "transformed",
-     "expect": "accounted"
-    },
-    "steps": [
-     "code_variants",
-     "invalid_pattern",
-     "null_vs_blank"
+    "table": "baseline_bc001",
+    "rows": 1076,
+    "columns": [
+     "PARTY_ID",
+     "CMNPNTNBR",
+     "OUTCDE",
+     "INNCDE",
+     "PAFIND",
+     "ADRBFPNBR",
+     "ADRBLDNAM",
+     "ADRBLDNBR",
+     "COUISOCDE",
+     "ADRDPDTHF",
+     "ADRTHF",
+     "ADRTWN",
+     "SUBBLDNAM",
+     "DVYPNTSFX",
+     "GEOTYPCPP",
+     "ADRDCT",
+     "ADRBOXNBR",
+     "ADRDPDDCT"
     ]
    }
-  ]
+  ],
+  "target": [
+   {
+    "table": "BA000",
+    "rows": 988,
+    "sources": [
+     "personalcustdetails",
+     "ets_idv_sample_file"
+    ],
+    "fields": [
+     {
+      "name": "CUSNBR",
+      "type": "STRING",
+      "kind": "key",
+      "description": "Customer number party identifier key",
+      "crosswalk": null
+     },
+     {
+      "name": "CUSCAT",
+      "type": "CHAR(3)",
+      "kind": "target_only",
+      "description": "Customer category segment",
+      "crosswalk": null
+     },
+     {
+      "name": "IDCHKSTA",
+      "type": "CHAR(1)",
+      "kind": "business",
+      "description": "Identity verification check status",
+      "crosswalk": "idv_decision"
+     },
+     {
+      "name": "INCIDENTAL_PAN",
+      "type": "STRING",
+      "kind": "target_only",
+      "description": "Incidental primary account number card",
+      "crosswalk": null
+     },
+     {
+      "name": "LOAD_TIMESTAMP",
+      "type": "TIMESTAMP",
+      "kind": "target_only",
+      "description": "Load timestamp of the batch",
+      "crosswalk": null
+     }
+    ]
+   },
+   {
+    "table": "BA001",
+    "rows": 988,
+    "sources": [
+     "personalcustdetails",
+     "prep_cust_details"
+    ],
+    "fields": [
+     {
+      "name": "PARTY_ID",
+      "type": "STRING",
+      "kind": "key",
+      "description": "Party identifier key",
+      "crosswalk": null
+     },
+     {
+      "name": "DTEBIR",
+      "type": "INTEGER (yyyyMMdd)",
+      "kind": "business",
+      "description": "Date of birth",
+      "crosswalk": null
+     },
+     {
+      "name": "NAMFST1",
+      "type": "STRING",
+      "kind": "business",
+      "description": "First given forename",
+      "crosswalk": null
+     },
+     {
+      "name": "NAMFST2",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Second given forename",
+      "crosswalk": null
+     },
+     {
+      "name": "NAMFST3",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Third given forename",
+      "crosswalk": null
+     },
+     {
+      "name": "NAMFAM1",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Family surname last name",
+      "crosswalk": null
+     },
+     {
+      "name": "NAMTTL",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Name title salutation",
+      "crosswalk": null
+     },
+     {
+      "name": "SEX",
+      "type": "CHAR(1)",
+      "kind": "business",
+      "description": "Gender sex",
+      "crosswalk": "gender"
+     },
+     {
+      "name": "MRTSTA",
+      "type": "CHAR(1)",
+      "kind": "business",
+      "description": "Marital status",
+      "crosswalk": "marital_status"
+     },
+     {
+      "name": "NINNBR",
+      "type": "CHAR(9)",
+      "kind": "business",
+      "description": "National insurance number",
+      "crosswalk": null
+     },
+     {
+      "name": "COUBIRISO",
+      "type": "CHAR(2)",
+      "kind": "business",
+      "description": "Country of birth ISO",
+      "crosswalk": null
+     },
+     {
+      "name": "COUNAT1",
+      "type": "CHAR(2)",
+      "kind": "business",
+      "description": "First nationality country",
+      "crosswalk": null
+     },
+     {
+      "name": "COUNAT2",
+      "type": "CHAR(2)",
+      "kind": "business",
+      "description": "Second nationality country",
+      "crosswalk": null
+     },
+     {
+      "name": "CUSINI",
+      "type": "STRING",
+      "kind": "target_only",
+      "description": "Customer initials",
+      "crosswalk": null
+     },
+     {
+      "name": "DNPFACIND",
+      "type": "CHAR(1)",
+      "kind": "consent",
+      "description": "Do not process fax marketing consent",
+      "crosswalk": null
+     },
+     {
+      "name": "DNPINTIND",
+      "type": "CHAR(1)",
+      "kind": "consent",
+      "description": "Do not process internet marketing consent",
+      "crosswalk": null
+     },
+     {
+      "name": "NOTFAXIND",
+      "type": "CHAR(1)",
+      "kind": "consent",
+      "description": "Notify by fax contact preference",
+      "crosswalk": null
+     },
+     {
+      "name": "NOTSMSMKT",
+      "type": "CHAR(1)",
+      "kind": "consent",
+      "description": "Notify by SMS marketing preference",
+      "crosswalk": null
+     }
+    ]
+   },
+   {
+    "table": "BC001",
+    "rows": 868,
+    "sources": [
+     "paf_address_cleansed"
+    ],
+    "fields": [
+     {
+      "name": "PARTY_ID",
+      "type": "STRING",
+      "kind": "key",
+      "description": "Party identifier key for the address",
+      "crosswalk": null
+     },
+     {
+      "name": "CMNPNTNBR",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Common point identifier reference",
+      "crosswalk": null
+     },
+     {
+      "name": "OUTCDE",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Postcode outward code",
+      "crosswalk": null
+     },
+     {
+      "name": "INNCDE",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Postcode inward code",
+      "crosswalk": null
+     },
+     {
+      "name": "PAFIND",
+      "type": "CHAR(1)",
+      "kind": "business",
+      "description": "PAF validated indicator",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRBFPNBR",
+      "type": "STRING",
+      "kind": "business",
+      "description": "BFPO forces post number",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRBLDNAM",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Building name",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRBLDNBR",
+      "type": "INTEGER",
+      "kind": "business",
+      "description": "Building house number",
+      "crosswalk": null
+     },
+     {
+      "name": "COUISOCDE",
+      "type": "CHAR(2)",
+      "kind": "business",
+      "description": "Country ISO",
+      "crosswalk": "m-ad-cntry"
+     },
+     {
+      "name": "ADRDPDTHF",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Dependent thoroughfare street",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRTHF",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Thoroughfare street",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRTWN",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Post town",
+      "crosswalk": null
+     },
+     {
+      "name": "SUBBLDNAM",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Sub building name flat",
+      "crosswalk": null
+     },
+     {
+      "name": "DVYPNTSFX",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Delivery point suffix",
+      "crosswalk": null
+     },
+     {
+      "name": "GEOTYPCPP",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Geographic area type classification",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRDCT",
+      "type": "STRING",
+      "kind": "business",
+      "description": "District locality",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRBOXNBR",
+      "type": "STRING",
+      "kind": "business",
+      "description": "PO box number",
+      "crosswalk": null
+     },
+     {
+      "name": "ADRDPDDCT",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Dependent district locality",
+      "crosswalk": null
+     }
+    ]
+   }
+  ],
+  "metadata": [
+   {
+    "id": "source_dictionary",
+    "name": "Source data dictionary",
+    "count": 34,
+    "of": 34,
+    "unit": "source columns described",
+    "detail": "Reviewed business descriptions; the mapping scores candidates against these.",
+    "gaps": []
+   },
+   {
+    "id": "target_dictionary",
+    "name": "Target data dictionary",
+    "count": 41,
+    "of": null,
+    "unit": "BA000 / BA001 / BC001 fields",
+    "detail": "Description, type and role per field: 30 business, 4 consent, 3 key, 4 target only.",
+    "gaps": []
+   },
+   {
+    "id": "key_roles",
+    "name": "Key roles",
+    "count": 2,
+    "of": null,
+    "unit": "candidate party keys flagged",
+    "detail": "prep_cust_details: ets_party_id, cdm_party_id. A steward decides which key loads.",
+    "gaps": []
+   },
+   {
+    "id": "lineage_scope",
+    "name": "Lineage scope",
+    "count": 3,
+    "of": null,
+    "unit": "target tables with agreed source tables",
+    "detail": "BA000 from personalcustdetails + ets_idv_sample_file; BA001 from personalcustdetails + prep_cust_details; BC001 from paf_address_cleansed.",
+    "gaps": []
+   },
+   {
+    "id": "crosswalks",
+    "name": "Reference data: code crosswalks",
+    "count": 3,
+    "of": null,
+    "unit": "agreed crosswalks",
+    "detail": "gender to BA001.SEX (7 codes); marital_status to BA001.MRTSTA (10 codes); m-ad-cntry to BC001.COUISOCDE (4 codes).",
+    "gaps": []
+   },
+   {
+    "id": "reference_sets",
+    "name": "Reference data: value sets",
+    "count": 3,
+    "of": null,
+    "unit": "value sets",
+    "detail": "ISO 3166 alpha-2 (249 codes), 5 declared date masks, 3 sentinel dates.",
+    "gaps": []
+   },
+   {
+    "id": "validity",
+    "name": "Validity screening rules",
+    "count": 26,
+    "of": null,
+    "unit": "column rules",
+    "detail": "Format and code-set screens per column. A failed screen is a question for the data owner, not proof of a defect.",
+    "gaps": []
+   },
+   {
+    "id": "business_rules",
+    "name": "Business rules",
+    "count": 18,
+    "of": null,
+    "unit": "cross-table checks",
+    "detail": "Key uniqueness, referential integrity, plausibility and the runbook §10 baseline checks.",
+    "gaps": [],
+    "items": [
+     {
+      "id": "C01",
+      "rule": "party_id is a unique record key in personalcustdetails",
+      "table": "personalcustdetails",
+      "severity": "high"
+     },
+     {
+      "id": "C02",
+      "rule": "No party carries conflicting profile versions",
+      "table": "personalcustdetails",
+      "severity": "high"
+     },
+     {
+      "id": "C03",
+      "rule": "One current address per party",
+      "table": "paf_address_cleansed",
+      "severity": "high"
+     },
+     {
+      "id": "C04",
+      "rule": "Every IDV row references a known party",
+      "table": "ets_idv_sample_file",
+      "severity": "high"
+     },
+     {
+      "id": "C05",
+      "rule": "One IDV decision per party",
+      "table": "ets_idv_sample_file",
+      "severity": "medium"
+     },
+     {
+      "id": "C06",
+      "rule": "Every party has a CDM record in prep_cust_details",
+      "table": "prep_cust_details",
+      "severity": "high"
+     },
+     {
+      "id": "C07",
+      "rule": "ets_party_id is populated and unique per party",
+      "table": "prep_cust_details",
+      "severity": "high"
+     },
+     {
+      "id": "C08",
+      "rule": "Every address row references a known party",
+      "table": "paf_address_cleansed",
+      "severity": "medium"
+     },
+     {
+      "id": "C09",
+      "rule": "Parseable dates of birth give an age of 16-110 at the as-of date",
+      "table": "personalcustdetails",
+      "severity": "medium"
+     },
+     {
+      "id": "C10",
+      "rule": "No sentinel dates of birth (1900-01-01 and similar)",
+      "table": "personalcustdetails",
+      "severity": "medium"
+     },
+     {
+      "id": "C11",
+      "rule": "Every party has an address",
+      "table": "paf_address_cleansed",
+      "severity": "low"
+     },
+     {
+      "id": "C12",
+      "rule": "Every party has an IDV decision",
+      "table": "ets_idv_sample_file",
+      "severity": "low"
+     },
+     {
+      "id": "C13",
+      "rule": "Every BA000 customer key has a BA001 party (runbook §10)",
+      "table": "baseline_ba000",
+      "severity": "high"
+     },
+     {
+      "id": "C14",
+      "rule": "Every BC001 address row has a BA001 party (runbook §10)",
+      "table": "baseline_bc001",
+      "severity": "high"
+     },
+     {
+      "id": "C15",
+      "rule": "CUSNBR is a unique record key in baseline_ba000",
+      "table": "baseline_ba000",
+      "severity": "medium"
+     },
+     {
+      "id": "C16",
+      "rule": "PARTY_ID is a unique record key in baseline_ba001",
+      "table": "baseline_ba001",
+      "severity": "medium"
+     },
+     {
+      "id": "C17",
+      "rule": "PARTY_ID is a unique record key in baseline_bc001",
+      "table": "baseline_bc001",
+      "severity": "medium"
+     },
+     {
+      "id": "C18",
+      "rule": "Source parties not yet in the CIS baseline (new to CIS: load as inserts)",
+      "table": "baseline_ba001",
+      "severity": "low"
+     }
+    ]
+   },
+   {
+    "id": "privacy",
+    "name": "Privacy classes",
+    "count": 37,
+    "of": null,
+    "unit": "columns classed as personal",
+    "detail": "Values in these columns are never shown; the profile reports shapes and counts, and cells under 10 are suppressed.",
+    "gaps": []
+   },
+   {
+    "id": "segmentation",
+    "name": "Segmentation bands",
+    "count": 12,
+    "of": null,
+    "unit": "dimensions with working thresholds",
+    "detail": "Working thresholds pending approval: age band, income band, savings balance band, customer tenure band, employment status, region, savings behaviour, transaction activity band, product holdings band, digital engagement, credit risk band, customer value band.",
+    "gaps": []
+   }
+  ],
+  "prompts": {
+   "profile": "Profile the savings migration source (customer_savings_source: personalcustdetails, prep_cust_details, ets_idv_sample_file, paf_address_cleansed) and the CIS baseline snapshots against the CIS-aligned target customer_savings_l2 (BA000, BA001, BC001). Use the source and target data dictionaries, key roles, reference data and business rules in this repo. Report grain, completeness, validity and join fan-out, then propose source-to-target mappings with evidence and confidence, and stop at the steward gate.",
+   "review": "Walk me through the mapping proposals that still need a steward decision, one at a time, with the evidence for each.",
+   "load": "Load the approved mappings into customer_savings_l2 and reconcile: every source row loaded, collapsed, held or rejected, every value set to NULL explained, and a parallel run against the CIS baseline."
+  },
+  "schemas": {
+   "source": "customer_savings_source",
+   "target": "customer_savings_l2",
+   "profiling": "business_data_profiling"
+  }
+ },
+ "run": {
+  "profiled": true,
+  "proposed": true,
+  "reconciled": true,
+  "pending": 0,
+  "open": 2,
+  "decided": 26,
+  "stage": "reconciled"
  },
  "profile": {
   "tables": {
@@ -3643,1784 +3755,96 @@ window.REPORT_DATA = {
     "denominator": 1000,
     "status": "review"
    }
-  ]
- },
- "mapping": {
-  "mappings": [
-   {
-    "target": "BA000.CUSNBR",
-    "target_table": "BA000",
-    "target_field": "CUSNBR",
-    "description": "Customer number party identifier key",
-    "target_type": "STRING",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "party_id",
-     "score": 0.8
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "party_id",
-      "score": 0.8
-     },
-     {
-      "table": "ets_idv_sample_file",
-      "column": "party_id",
-      "score": 0.8
-     }
-    ],
-    "category": "Candidate / key review",
-    "flags": [],
-    "evidence": [
-     "personalcustdetails: 1,212 rows / 1,000 keys; 101 keys repeat (200 exact copies, 12 conflicting). Matching key counts do not establish equal grain.",
-     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
-    ],
-    "rule": "Candidate direct key mapping; preserve repeated rows and qualify the key before joining.",
-    "sql": "`party_id`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1212,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 0.88,
-     "band": "High",
-     "name_score": 0.8,
-     "yield": 1.0
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S01",
-     "S16"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA000.CUSCAT",
-    "target_table": "BA000",
-    "target_field": "CUSCAT",
-    "description": "Customer category segment",
-    "target_type": "CHAR(3)",
-    "source": null,
-    "candidates": [],
-    "category": "Open mapping",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, ets_idv_sample_file."
-    ],
-    "rule": "Do not invent defaults; obtain an approved source or derivation.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA000.IDCHKSTA",
-    "target_table": "BA000",
-    "target_field": "IDCHKSTA",
-    "description": "Identity verification check status",
-    "target_type": "CHAR(1)",
-    "source": {
-     "table": "ets_idv_sample_file",
-     "column": "decision",
-     "score": 0.5
-    },
-    "candidates": [
-     {
-      "table": "ets_idv_sample_file",
-      "column": "decision",
-      "score": 0.5
-     }
-    ],
-    "category": "Low confidence",
-    "flags": [
-     "Candidate / key review",
-     "Code / type mapping"
-    ],
-    "evidence": [
-     "43 keys carry conflicting decision values across repeated rows.",
-     "Profile: 849/910 populated, 27 NULL, 34 blank; validity (IDV decision PASS / REFER / FAIL) 100.0%."
-    ],
-    "rule": "Candidate status mapping only (PASS->V, REFER->P, FAIL->F, matched on value distribution); do not apply until decision semantics are confirmed.",
-    "sql": "m.target_code  -- LEFT JOIN idv_decision_mapping m ON m.source_code = `decision`  (PROPOSED)",
-    "crosswalk": "idv_decision",
-    "outcomes": {
-     "loaded": 27,
-     "transformed": 849,
-     "nullified": 34,
-     "nullified_reasons": {
-      "blank code": 34
-     }
-    },
-    "confidence": {
-     "score": 0.59,
-     "band": "Low",
-     "name_score": 0.5,
-     "yield": 0.96
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S10"
-    ],
-    "decision": "defer",
-    "decision_comment": "Low confidence: deferred until decision semantics are confirmed"
-   },
-   {
-    "target": "BA000.INCIDENTAL_PAN",
-    "target_table": "BA000",
-    "target_field": "INCIDENTAL_PAN",
-    "description": "Incidental primary account number card",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [],
-    "category": "Open mapping",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, ets_idv_sample_file."
-    ],
-    "rule": "Do not invent defaults; obtain an approved source or derivation.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA000.LOAD_TIMESTAMP",
-    "target_table": "BA000",
-    "target_field": "LOAD_TIMESTAMP",
-    "description": "Load timestamp of the batch",
-    "target_type": "TIMESTAMP",
-    "source": null,
-    "candidates": [],
-    "category": "Open mapping",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, ets_idv_sample_file."
-    ],
-    "rule": "Do not invent defaults; obtain an approved source or derivation.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA001.PARTY_ID",
-    "target_table": "BA001",
-    "target_field": "PARTY_ID",
-    "description": "Party identifier key",
-    "target_type": "STRING",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "party_id",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "party_id",
-      "score": 1.0
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "ets_party_id",
-      "score": 1.0
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "cdm_party_id",
-      "score": 1.0
-     }
-    ],
-    "category": "Key role decision",
-    "flags": [
-     "Candidate / key review"
-    ],
-    "evidence": [
-     "cdm_party_id matches 100.0% of personalcustdetails keys (1000 distinct); ets_party_id has 960 distinct values, 30 missing and 10 shared by more than one party. Chosen join key: cdm_party_id.",
-     "personalcustdetails: 1,212 rows / 1,000 keys; 101 keys repeat (200 exact copies, 12 conflicting). Matching key counts do not establish equal grain.",
-     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
-    ],
-    "rule": "Load PARTY_ID from personalcustdetails.party_id and join prep_cust_details on the evidence-chosen key role; never coalesce ETS and CDM keys.",
-    "sql": "`party_id`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1212,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S01",
-     "S07",
-     "S16"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.DTEBIR",
-    "target_table": "BA001",
-    "target_field": "DTEBIR",
-    "description": "Date of birth",
-    "target_type": "INTEGER (yyyyMMdd)",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "date_of_birth",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "date_of_birth",
-      "score": 1.0
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "ets_country_of_birth",
-      "score": 0.5
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "cdm_country_of_birth",
-      "score": 0.5
-     }
-    ],
-    "category": "Type conversion",
-    "flags": [
-     "Code / type mapping"
-    ],
-    "evidence": [
-     "Profile: 1,177/1,212 populated, 24 NULL, 11 blank; validity (strict yyyy-MM-dd date) 63.0%."
-    ],
-    "rule": "Parse with the declared masks (format-aware), apply the two-digit-year century rule, write yyyyMMdd; sentinels and unparseable values load as NULL with an exception, never guessed.",
-    "sql": "CAST(date_format(\n  CASE WHEN d > DATE'2026-11-30' THEN add_months(d, -1200) ELSE d END, 'yyyyMMdd') AS INT)\n  -- d = coalesce(try_to_date(`date_of_birth`,'yyyy-MM-dd'), try_to_date(`date_of_birth`,'dd-MM-yyyy'), try_to_date(`date_of_birth`,'MMM-dd-yy'),\n  --              try_to_date(`date_of_birth`,'yyyyMMdd'), try_to_date(`date_of_birth`,'dd/MM/yyyy')), with NULLIF(`date_of_birth`, '1900-01-01')",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 752,
-     "transformed": 423,
-     "nullified": 37,
-     "nullified_reasons": {
-      "blank date": 11,
-      "unparseable date": 13,
-      "sentinel date": 13
-     }
-    },
-    "confidence": {
-     "score": 0.99,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 0.969
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S04"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.NAMFST1",
-    "target_table": "BA001",
-    "target_field": "NAMFST1",
-    "description": "First given forename",
-    "target_type": "STRING",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "first_name",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "first_name",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`first_name`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1212,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.NAMFST2",
-    "target_table": "BA001",
-    "target_field": "NAMFST2",
-    "description": "Second given forename",
-    "target_type": "STRING",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "middle_name",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "middle_name",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 478/1,212 populated, 663 NULL, 71 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`middle_name`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1212,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [
-     "S09"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.NAMFST3",
-    "target_table": "BA001",
-    "target_field": "NAMFST3",
-    "description": "Third given forename",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
-    ],
-    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA001.NAMFAM1",
-    "target_table": "BA001",
-    "target_field": "NAMFAM1",
-    "description": "Family surname last name",
-    "target_type": "STRING",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "last_name",
-     "score": 0.86
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "last_name",
-      "score": 0.86
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`last_name`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1212,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 0.92,
-     "band": "High",
-     "name_score": 0.86,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.NAMTTL",
-    "target_table": "BA001",
-    "target_field": "NAMTTL",
-    "description": "Name title salutation",
-    "target_type": "STRING",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "title",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "title",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 1,031/1,212 populated, 120 NULL, 61 blank; validity (known title) 100.0%."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`title`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1212,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.SEX",
-    "target_table": "BA001",
-    "target_field": "SEX",
-    "description": "Gender sex",
-    "target_type": "CHAR(1)",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "gender",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "gender",
-      "score": 1.0
-     }
-    ],
-    "category": "Code / type mapping",
-    "flags": [],
-    "evidence": [
-     "Profile: 1,143/1,212 populated, 36 NULL, 33 blank; validity (code in the agreed gender crosswalk) 98.0%."
-    ],
-    "rule": "Map through the agreed code lookup; codes with no agreed target value load as NULL with an exception.",
-    "sql": "m.target_code  -- LEFT JOIN gender_code_mapping m ON m.source_code = `gender`",
-    "crosswalk": "gender",
-    "outcomes": {
-     "loaded": 538,
-     "transformed": 618,
-     "nullified": 56,
-     "nullified_reasons": {
-      "blank code": 33,
-      "no agreed target code for 'X'": 23
-     }
-    },
-    "confidence": {
-     "score": 0.98,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 0.951
-    },
-    "status": "proposed",
-    "scenarios": [
-     "S06"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.MRTSTA",
-    "target_table": "BA001",
-    "target_field": "MRTSTA",
-    "description": "Marital status",
-    "target_type": "CHAR(1)",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "marital_status",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "marital_status",
-      "score": 1.0
-     }
-    ],
-    "category": "Code / type mapping",
-    "flags": [
-     "Candidate / key review"
-    ],
-    "evidence": [
-     "12 keys carry conflicting marital_status values across repeated rows.",
-     "Profile: 937/1,212 populated, 275 NULL, 0 blank; validity (code in the agreed marital-status crosswalk) 97.2%."
-    ],
-    "rule": "Map through the agreed code lookup; codes with no agreed target value load as NULL with an exception.",
-    "sql": "m.target_code  -- LEFT JOIN marital_status_mapping m ON m.source_code = `marital_status`",
-    "crosswalk": "marital_status",
-    "outcomes": {
-     "loaded": 822,
-     "transformed": 364,
-     "nullified": 26,
-     "nullified_reasons": {
-      "no agreed target code for 'Separated'": 26
-     }
-    },
-    "confidence": {
-     "score": 0.99,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 0.972
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S02",
-     "S06"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.NINNBR",
-    "target_table": "BA001",
-    "target_field": "NINNBR",
-    "description": "National insurance number",
-    "target_type": "CHAR(9)",
-    "source": {
-     "table": "personalcustdetails",
-     "column": "national_insurance_number",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "personalcustdetails",
-      "column": "national_insurance_number",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [
-     "Code / type mapping"
-    ],
-    "evidence": [
-     "Profile: 1,034/1,212 populated, 178 NULL, 0 blank; validity (NIN screening pattern (prefix rules, 6 digits, suffix A-D)) 74.2%."
-    ],
-    "rule": "Remove spaces and upper-case; values that still fail screening (masked, temporary, disallowed prefix) load as NULL with an exception.",
-    "sql": "CASE WHEN upper(replace(`national_insurance_number`, ' ', '')) RLIKE '^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][0-9]{6}[A-D]$'\n          AND substr(upper(replace(`national_insurance_number`, ' ', '')), 1, 2) NOT IN ('BG','GB','KN','NK','NT','TN','ZZ')\n     THEN upper(replace(`national_insurance_number`, ' ', '')) END",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 945,
-     "transformed": 145,
-     "nullified": 122,
-     "nullified_reasons": {
-      "masked at source": 81,
-      "disallowed prefix": 21,
-      "temporary number": 20
-     }
-    },
-    "confidence": {
-     "score": 0.95,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 0.882
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S05"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.COUBIRISO",
-    "target_table": "BA001",
-    "target_field": "COUBIRISO",
-    "description": "Country of birth ISO",
-    "target_type": "CHAR(2)",
-    "source": {
-     "table": "prep_cust_details",
-     "column": "cdm_country_of_birth",
-     "score": 0.8
-    },
-    "candidates": [
-     {
-      "table": "prep_cust_details",
-      "column": "ets_country_of_birth",
-      "score": 0.8
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "cdm_country_of_birth",
-      "score": 0.8
-     },
-     {
-      "table": "personalcustdetails",
-      "column": "date_of_birth",
-      "score": 0.4
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "ets_country_of_nationality_1",
-      "score": 0.4
-     }
-    ],
-    "category": "Layer / code review",
-    "flags": [
-     "Code / type mapping"
-    ],
-    "evidence": [
-     "Both layers match by name (0.8). Profile settles it: cdm_country_of_birth is 99.1% valid ISO 3166 codes vs 0.0% for ets_country_of_birth.",
-     "Profile: 980/1,000 populated, 20 NULL, 0 blank; validity (ISO 3166 alpha-2) 99.1%."
-    ],
-    "rule": "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception.",
-    "sql": "CASE WHEN `cdm_country_of_birth` IN (SELECT iso2 FROM iso_3166) THEN `cdm_country_of_birth` ELSE m.target_code END  -- LEFT JOIN country_mapping m",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 991,
-     "transformed": 9,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 0.88,
-     "band": "High",
-     "name_score": 0.8,
-     "yield": 1.0
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S08"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.COUNAT1",
-    "target_table": "BA001",
-    "target_field": "COUNAT1",
-    "description": "First nationality country",
-    "target_type": "CHAR(2)",
-    "source": {
-     "table": "prep_cust_details",
-     "column": "cdm_nationality",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "prep_cust_details",
-      "column": "ets_country_of_nationality_1",
-      "score": 1.0
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "cdm_nationality",
-      "score": 1.0
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "ets_country_of_birth",
-      "score": 0.5
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "cdm_country_of_birth",
-      "score": 0.5
-     }
-    ],
-    "category": "Layer / code review",
-    "flags": [],
-    "evidence": [
-     "Both layers match by name (1.0). Profile settles it: cdm_nationality is 100.0% valid ISO 3166 codes vs 0.0% for ets_country_of_nationality_1.",
-     "Profile: 980/1,000 populated, 20 NULL, 0 blank; validity (ISO 3166 alpha-2) 100.0%."
-    ],
-    "rule": "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception.",
-    "sql": "CASE WHEN `cdm_nationality` IN (SELECT iso2 FROM iso_3166) THEN `cdm_nationality` ELSE m.target_code END  -- LEFT JOIN country_mapping m",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1000,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [
-     "S08"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.COUNAT2",
-    "target_table": "BA001",
-    "target_field": "COUNAT2",
-    "description": "Second nationality country",
-    "target_type": "CHAR(2)",
-    "source": {
-     "table": "prep_cust_details",
-     "column": "cdm_secondary_nationality",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "prep_cust_details",
-      "column": "ets_country_of_nationality_2",
-      "score": 1.0
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "cdm_secondary_nationality",
-      "score": 1.0
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "ets_country_of_birth",
-      "score": 0.5
-     },
-     {
-      "table": "prep_cust_details",
-      "column": "cdm_country_of_birth",
-      "score": 0.5
-     }
-    ],
-    "category": "Layer / code review",
-    "flags": [],
-    "evidence": [
-     "Both layers match by name (1.0). Profile settles it: cdm_secondary_nationality is 100.0% valid ISO 3166 codes vs 0.0% for ets_country_of_nationality_2.",
-     "Profile: 68/1,000 populated, 932 NULL, 0 blank; validity (ISO 3166 alpha-2) 100.0%."
-    ],
-    "rule": "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception.",
-    "sql": "CASE WHEN `cdm_secondary_nationality` IN (SELECT iso2 FROM iso_3166) THEN `cdm_secondary_nationality` ELSE m.target_code END  -- LEFT JOIN country_mapping m",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1000,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BA001.CUSINI",
-    "target_table": "BA001",
-    "target_field": "CUSINI",
-    "description": "Customer initials",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [],
-    "category": "Open mapping",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
-    ],
-    "rule": "Do not invent defaults; obtain an approved source or derivation.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA001.DNPFACIND",
-    "target_table": "BA001",
-    "target_field": "DNPFACIND",
-    "description": "Do not process fax marketing consent",
-    "target_type": "CHAR(1)",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
-    ],
-    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [
-     "S13"
-    ],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA001.DNPINTIND",
-    "target_table": "BA001",
-    "target_field": "DNPINTIND",
-    "description": "Do not process internet marketing consent",
-    "target_type": "CHAR(1)",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
-    ],
-    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [
-     "S13"
-    ],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA001.NOTFAXIND",
-    "target_table": "BA001",
-    "target_field": "NOTFAXIND",
-    "description": "Notify by fax contact preference",
-    "target_type": "CHAR(1)",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
-    ],
-    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [
-     "S13"
-    ],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BA001.NOTSMSMKT",
-    "target_table": "BA001",
-    "target_field": "NOTSMSMKT",
-    "description": "Notify by SMS marketing preference",
-    "target_type": "CHAR(1)",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
-    ],
-    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [
-     "S13"
-    ],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BC001.PARTY_ID",
-    "target_table": "BC001",
-    "target_field": "PARTY_ID",
-    "description": "Party identifier key for the address",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "party_id",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "party_id",
-      "score": 1.0
-     }
-    ],
-    "category": "Candidate / key review",
-    "flags": [],
-    "evidence": [
-     "paf_address_cleansed: 1,173 rows / 1,000 keys; 173 keys repeat (53 exact copies, 120 conflicting). Matching key counts do not establish equal grain.",
-     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank."
-    ],
-    "rule": "Candidate direct key mapping; preserve repeated rows and qualify the key before joining.",
-    "sql": "`party_id`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S03"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.CMNPNTNBR",
-    "target_table": "BC001",
-    "target_field": "CMNPNTNBR",
-    "description": "Common point identifier reference",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in paf_address_cleansed."
-    ],
-    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BC001.OUTCDE",
-    "target_table": "BC001",
-    "target_field": "OUTCDE",
-    "description": "Postcode outward code",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-pc-outer",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-pc-outer",
-      "score": 1.0
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-pc-inner",
-      "score": 0.5
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [
-     "Candidate / key review",
-     "Code / type mapping"
-    ],
-    "evidence": [
-     "120 keys carry conflicting m-ad-pc-outer values across repeated rows.",
-     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank; validity (postcode outward code (upper case)) 96.0%."
-    ],
-    "rule": "Trim and upper-case; preserve NULL and blank.",
-    "sql": "upper(trim(`m-ad-pc-outer`))",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1126,
-     "transformed": 47,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S17"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.INNCDE",
-    "target_table": "BC001",
-    "target_field": "INNCDE",
-    "description": "Postcode inward code",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-pc-inner",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-pc-inner",
-      "score": 1.0
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-pc-outer",
-      "score": 0.5
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [
-     "Candidate / key review"
-    ],
-    "evidence": [
-     "120 keys carry conflicting m-ad-pc-inner values across repeated rows.",
-     "Profile: 1,152/1,173 populated, 21 NULL, 0 blank; validity (postcode inward code) 100.0%."
-    ],
-    "rule": "Trim and upper-case; preserve NULL and blank.",
-    "sql": "upper(trim(`m-ad-pc-inner`))",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "needs_decision",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.PAFIND",
-    "target_table": "BC001",
-    "target_field": "PAFIND",
-    "description": "PAF validated indicator",
-    "target_type": "CHAR(1)",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-paf-ind",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-paf-ind",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 1,090/1,173 populated, 0 NULL, 83 blank; validity (PAF indicator Y / N) 100.0%."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`m-ad-paf-ind`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.ADRBFPNBR",
-    "target_table": "BC001",
-    "target_field": "ADRBFPNBR",
-    "description": "BFPO forces post number",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-bfpo-num",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-bfpo-num",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 8/1,173 populated, 1165 NULL, 0 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`m-ad-bfpo-num`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.ADRBLDNAM",
-    "target_table": "BC001",
-    "target_field": "ADRBLDNAM",
-    "description": "Building name",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-bldg-nam",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-bldg-nam",
-      "score": 1.0
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-sub-bldg-nam",
-      "score": 0.67
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-house-no",
-      "score": 0.4
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 140/1,173 populated, 0 NULL, 1033 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`m-ad-bldg-nam`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [
-     "S09"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.ADRBLDNBR",
-    "target_table": "BC001",
-    "target_field": "ADRBLDNBR",
-    "description": "Building house number",
-    "target_type": "INTEGER",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-house-no",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-house-no",
-      "score": 1.0
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-bldg-nam",
-      "score": 0.4
-     }
-    ],
-    "category": "Type conversion",
-    "flags": [
-     "Candidate / key review",
-     "Code / type mapping"
-    ],
-    "evidence": [
-     "120 keys carry conflicting m-ad-house-no values across repeated rows.",
-     "Profile: 1,123/1,173 populated, 0 NULL, 50 blank; validity (positive whole number (ADRBLDNBR is numeric)) 91.5%."
-    ],
-    "rule": "Cast to INTEGER only where the value is all digits; leading zeros are dropped (flagged); alphanumeric values load NULL with an exception.",
-    "sql": "CASE WHEN `m-ad-house-no` RLIKE '^[0-9]+$' THEN CAST(`m-ad-house-no` AS INT) END",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1027,
-     "transformed": 34,
-     "nullified": 112,
-     "nullified_reasons": {
-      "blank house number": 50,
-      "alphanumeric house number": 62
-     }
-    },
-    "confidence": {
-     "score": 0.96,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 0.9
-    },
-    "status": "needs_decision",
-    "scenarios": [
-     "S11"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.COUISOCDE",
-    "target_table": "BC001",
-    "target_field": "COUISOCDE",
-    "description": "Country ISO",
-    "target_type": "CHAR(2)",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-cntry",
-     "score": 0.67
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-cntry",
-      "score": 0.67
-     }
-    ],
-    "category": "Code / type mapping",
-    "flags": [],
-    "evidence": [
-     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank; validity (ISO 3166 alpha-2 as stored) 93.9%."
-    ],
-    "rule": "Map through the agreed code lookup; codes with no agreed target value load as NULL with an exception.",
-    "sql": "m.target_code  -- LEFT JOIN country_code_mapping m ON m.source_code = `m-ad-cntry`",
-    "crosswalk": "m-ad-cntry",
-    "outcomes": {
-     "loaded": 1101,
-     "transformed": 72,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 0.8,
-     "band": "High",
-     "name_score": 0.67,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [
-     "S17"
-    ],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.ADRDPDTHF",
-    "target_table": "BC001",
-    "target_field": "ADRDPDTHF",
-    "description": "Dependent thoroughfare street",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in paf_address_cleansed."
-    ],
-    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BC001.ADRTHF",
-    "target_table": "BC001",
-    "target_field": "ADRTHF",
-    "description": "Thoroughfare street",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in paf_address_cleansed."
-    ],
-    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BC001.ADRTWN",
-    "target_table": "BC001",
-    "target_field": "ADRTWN",
-    "description": "Post town",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-town",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-town",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`m-ad-town`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.SUBBLDNAM",
-    "target_table": "BC001",
-    "target_field": "SUBBLDNAM",
-    "description": "Sub building name flat",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-sub-bldg-nam",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-sub-bldg-nam",
-      "score": 1.0
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-bldg-nam",
-      "score": 0.67
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 248/1,173 populated, 925 NULL, 0 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`m-ad-sub-bldg-nam`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.DVYPNTSFX",
-    "target_table": "BC001",
-    "target_field": "DVYPNTSFX",
-    "description": "Delivery point suffix",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-dp-sfx",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-dp-sfx",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [
-     "Candidate / key review"
-    ],
-    "evidence": [
-     "120 keys carry conflicting m-ad-dp-sfx values across repeated rows.",
-     "Profile: 1,056/1,173 populated, 117 NULL, 0 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`m-ad-dp-sfx`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "needs_decision",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.GEOTYPCPP",
-    "target_table": "BC001",
-    "target_field": "GEOTYPCPP",
-    "description": "Geographic area type classification",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [],
-    "category": "Unmapped",
-    "flags": [],
-    "evidence": [
-     "No source candidate scored above the threshold in paf_address_cleansed."
-    ],
-    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "no_source",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BC001.ADRDCT",
-    "target_table": "BC001",
-    "target_field": "ADRDCT",
-    "description": "District locality",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-local-1",
-      "score": 1.0
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-local-2",
-      "score": 0.8
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-county",
-      "score": 0.5
-     }
-    ],
-    "category": "Ambiguous",
-    "flags": [],
-    "evidence": [
-     "Several plausible candidates: m-ad-local-1 (1.0), m-ad-local-2 (0.8), m-ad-county (0.5)."
-    ],
-    "rule": "Do not choose a source without data-dictionary or SME confirmation.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "needs_decision",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   },
-   {
-    "target": "BC001.ADRBOXNBR",
-    "target_table": "BC001",
-    "target_field": "ADRBOXNBR",
-    "description": "PO box number",
-    "target_type": "STRING",
-    "source": {
-     "table": "paf_address_cleansed",
-     "column": "m-ad-po-box",
-     "score": 1.0
-    },
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-po-box",
-      "score": 1.0
-     }
-    ],
-    "category": "Semantic candidate",
-    "flags": [],
-    "evidence": [
-     "Profile: 23/1,173 populated, 1150 NULL, 0 blank."
-    ],
-    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
-    "sql": "`m-ad-po-box`",
-    "crosswalk": null,
-    "outcomes": {
-     "loaded": 1173,
-     "transformed": 0,
-     "nullified": 0,
-     "nullified_reasons": {}
-    },
-    "confidence": {
-     "score": 1.0,
-     "band": "High",
-     "name_score": 1.0,
-     "yield": 1.0
-    },
-    "status": "proposed",
-    "scenarios": [],
-    "decision": "accept",
-    "decision_comment": "bulk accept for the demo run"
-   },
-   {
-    "target": "BC001.ADRDPDDCT",
-    "target_table": "BC001",
-    "target_field": "ADRDPDDCT",
-    "description": "Dependent district locality",
-    "target_type": "STRING",
-    "source": null,
-    "candidates": [
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-local-2",
-      "score": 1.0
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-local-1",
-      "score": 0.8
-     },
-     {
-      "table": "paf_address_cleansed",
-      "column": "m-ad-county",
-      "score": 0.4
-     }
-    ],
-    "category": "Ambiguous",
-    "flags": [],
-    "evidence": [
-     "Several plausible candidates: m-ad-local-2 (1.0), m-ad-local-1 (0.8), m-ad-county (0.4)."
-    ],
-    "rule": "Do not choose a source without data-dictionary or SME confirmation.",
-    "sql": null,
-    "crosswalk": null,
-    "outcomes": null,
-    "confidence": null,
-    "status": "needs_decision",
-    "scenarios": [],
-    "decision": null,
-    "decision_comment": null
-   }
   ],
-  "fixtures": {
-   "date_formats": {
-    "values": 3,
-    "masks": [
-     "yyyy-MM-dd",
-     "dd-MM-yyyy",
-     "MMM-dd-yy"
-    ],
-    "strict_pass": 1,
-    "strict_fail": 2,
-    "per_row_mask_pass": 3,
-    "note": "One strict mask passes 1 of 3; declared per-row masks pass 3 of 3."
+  "grains": [
+   {
+    "object": "personalcustdetails",
+    "layer": "source (VM-aligned)",
+    "rows": 1212,
+    "distinct_keys": 1000,
+    "key": "party_id",
+    "verdict": "repeated keys with conflicting attributes - needs a current-record rule"
    },
-   "region_value_set": {
-    "source_values": 10,
-    "target_codes": 9,
-    "symmetric_difference": 19,
-    "mapped": 9,
-    "unmapped": [
-     "Northern Ireland"
-    ],
-    "note": "Labels and codes share no values; only the explicit map connects them, and one label has no code."
+   {
+    "object": "ets_idv_sample_file",
+    "layer": "source (VM-aligned)",
+    "rows": 910,
+    "distinct_keys": 867,
+    "key": "party_id",
+    "verdict": "repeated keys with conflicting attributes - needs a current-record rule"
+   },
+   {
+    "object": "prep_cust_details",
+    "layer": "source (VM-aligned)",
+    "rows": 1000,
+    "distinct_keys": 1000,
+    "key": "cdm_party_id",
+    "verdict": "unique record key"
+   },
+   {
+    "object": "paf_address_cleansed",
+    "layer": "source (VM-aligned)",
+    "rows": 1173,
+    "distinct_keys": 1000,
+    "key": "party_id",
+    "verdict": "repeated keys with conflicting attributes - needs a current-record rule"
+   },
+   {
+    "object": "baseline_ba000",
+    "layer": "baseline (CIS-aligned)",
+    "rows": 1390,
+    "distinct_keys": 955,
+    "key": "CUSNBR",
+    "verdict": "repeated keys: exact repeats only - collapse after the grain rule is agreed"
+   },
+   {
+    "object": "baseline_ba001",
+    "layer": "baseline (CIS-aligned)",
+    "rows": 1902,
+    "distinct_keys": 955,
+    "key": "PARTY_ID",
+    "verdict": "repeated keys: exact repeats only - collapse after the grain rule is agreed"
+   },
+   {
+    "object": "baseline_bc001",
+    "layer": "baseline (CIS-aligned)",
+    "rows": 1076,
+    "distinct_keys": 861,
+    "key": "PARTY_ID",
+    "verdict": "repeated keys: exact repeats only - collapse after the grain rule is agreed"
+   },
+   {
+    "object": "segmentation_customer_scenario",
+    "layer": "segmentation scenario",
+    "rows": 1000,
+    "distinct_keys": 1000,
+    "key": "",
+    "verdict": "runbook grain"
+   },
+   {
+    "object": "segmentation_account_scenario",
+    "layer": "segmentation scenario",
+    "rows": 1600,
+    "distinct_keys": 1600,
+    "key": "",
+    "verdict": "runbook grain"
+   },
+   {
+    "object": "segmentation_relationship_scenario",
+    "layer": "segmentation scenario",
+    "rows": 1800,
+    "distinct_keys": 1800,
+    "key": "",
+    "verdict": "runbook grain"
+   },
+   {
+    "object": "segmentation_balance_history_scenario",
+    "layer": "segmentation scenario",
+    "rows": 11520,
+    "distinct_keys": 11520,
+    "key": "",
+    "verdict": "runbook grain"
    }
-  },
-  "summary": {
-   "Candidate / key review": 2,
-   "Open mapping": 4,
-   "Low confidence": 1,
-   "Key role decision": 1,
-   "Type conversion": 2,
-   "Semantic candidate": 14,
-   "Unmapped": 9,
-   "Code / type mapping": 3,
-   "Layer / code review": 3,
-   "Ambiguous": 2
-  },
-  "criteria": {
-   "MIN_SCORE": 0.35,
-   "CONFIDENT": 0.6,
-   "AMBIGUITY_GAP": 0.25
-  },
-  "crosswalks": {
-   "gender": {
-    "target": "BA001.SEX",
-    "map": {
-     "M": "M",
-     "Male": "M",
-     "1": "M",
-     "F": "F",
-     "Female": "F",
-     "2": "F",
-     "U": "U"
-    }
-   },
-   "marital_status": {
-    "target": "BA001.MRTSTA",
-    "map": {
-     "S": "S",
-     "Single": "S",
-     "M": "M",
-     "Married": "M",
-     "D": "D",
-     "Divorced": "D",
-     "W": "W",
-     "Widowed": "W",
-     "P": "C",
-     "Civil Partner": "C"
-    }
-   },
-   "m-ad-cntry": {
-    "target": "BC001.COUISOCDE",
-    "map": {
-     "GB": "GB",
-     "UK": "GB",
-     "United Kingdom": "GB",
-     "GBR": "GB"
-    }
-   }
-  },
-  "open_decisions": [
-   "BC001.ADRDCT",
-   "BC001.ADRDPDDCT"
   ]
  },
  "segmentation": {
@@ -12652,6 +11076,2867 @@ window.REPORT_DATA = {
    "TENURE_X_BALANCE_TREND"
   ]
  },
+ "findings": [
+  {
+   "scenario": "S01",
+   "order": 1,
+   "title": "Repeated party profiles",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "grain.exact_repeat_rows",
+   "signal_value": 200,
+   "detected": true,
+   "insight": "101 of 1,000 party keys repeat in personalcustdetails and 200 rows are exact copies (up to 4 rows per key). A raw join to paf_address_cleansed returns 1,436 row pairs.",
+   "decision_ask": "Confirm the record grain of personalcustdetails and approve a current-record rule before repeated rows are collapsed.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BA001.PARTY_ID",
+     "BA000.CUSNBR"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/personalcustdetails",
+   "injected_steps": 1,
+   "business_question": "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key? (H5)",
+   "reconcile": {
+    "outcome": "collapsed",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "exact_repeat_rows"
+   ]
+  },
+  {
+   "scenario": "S02",
+   "order": 2,
+   "title": "Conflicting party profile versions",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "grain.conflicting_keys",
+   "signal_value": 12,
+   "detected": true,
+   "insight": "12 party keys carry two different values for marital_status. No effective date or load sequence says which version is current.",
+   "decision_ask": "Decide the current-record rule (latest load, most complete, or steward choice). Until then these parties are held out of BA001.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BA001.MRTSTA"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/personalcustdetails",
+   "injected_steps": 1,
+   "business_question": "When a party key repeats, do the repeated rows agree on business attributes?",
+   "reconcile": {
+    "outcome": "held",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "conflicting_version"
+   ]
+  },
+  {
+   "scenario": "S03",
+   "order": 3,
+   "title": "Address repeats vs address versions",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "grain.multi_version_keys",
+   "signal_value": 120,
+   "detected": true,
+   "insight": "120 parties have more than one distinct address and 53 rows are exact repeat loads. Effective dates present: no, so address history cannot be told apart from duplicate ingestion.",
+   "decision_ask": "Define the primary-address and address-history rule (and an effective-dating source) before BC001 is loaded for these parties.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BC001.PARTY_ID"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/paf_address_cleansed",
+   "injected_steps": 2,
+   "business_question": "Are repeated address rows separate versions or duplicate loads? (H6)",
+   "reconcile": {
+    "outcome": [
+     "collapsed",
+     "held"
+    ],
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "multi_version_no_effective_date",
+    "exact_repeat_rows"
+   ]
+  },
+  {
+   "scenario": "S04",
+   "order": 4,
+   "title": "Date of birth stored as mixed-format strings",
+   "persona": "Data engineer",
+   "status_label": "Observed risk",
+   "signal": "validity.strict_vs_aware",
+   "signal_value": 436,
+   "detected": true,
+   "insight": "A strict yyyy-MM-dd parser accepts 741 of 1,177 populated dates; a format-aware parser accepts 1,151. 26 values (sentinels and impossible dates) need review. Formats found: yyyy-MM-dd (728), dd-MM-yyyy (245), yyyyMMdd (89), MMM-dd-yy (89). 89 two-digit years need a century rule (a date after the as-of date moves back 100 years).",
+   "decision_ask": "Approve the per-row mask rule and the treatment of 1900-01-01 sentinels and impossible dates (load as NULL and raise an exception).",
+   "owner": "Data engineering + data owner",
+   "mapping": {
+    "targets": [
+     "BA001.DTEBIR"
+    ],
+    "category": "Type conversion"
+   },
+   "ui": "mapping/BA001.DTEBIR",
+   "injected_steps": 2,
+   "business_question": "Can date_of_birth be converted to the 8-digit numeric DTEBIR without losing records?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "mixed_date_formats"
+   ]
+  },
+  {
+   "scenario": "S05",
+   "order": 5,
+   "title": "National Insurance number screening",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "validity.pattern",
+   "signal_value": 267,
+   "detected": true,
+   "insight": "767 of 1,034 populated NIN values match the screening pattern as stored. 145 only need spaces removed; 81 are masked at source; 21 use a disallowed prefix and 20 look like temporary numbers. Treat failures as review candidates, not confirmed defects.",
+   "decision_ask": "Confirm permitted use, masking and retention of NIN, and whether masked or temporary values may be loaded.",
+   "owner": "Data protection + data owner",
+   "mapping": {
+    "targets": [
+     "BA001.NINNBR"
+    ],
+    "category": "Semantic candidate"
+   },
+   "ui": "mapping/BA001.NINNBR",
+   "injected_steps": 5,
+   "business_question": "How many NIN values pass the UK screening pattern, and why do the rest fail?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "invalid_pattern",
+    "masked_values",
+    "invalid_pattern",
+    "invalid_pattern"
+   ]
+  },
+  {
+   "scenario": "S06",
+   "order": 6,
+   "title": "Gender and marital codes need lookups",
+   "persona": "Business analyst",
+   "status_label": "Observed risk",
+   "signal": "crosswalk.unmapped",
+   "signal_value": 641,
+   "detected": true,
+   "insight": "gender uses 8 distinct source codes (4 spellings of the same values). 23 rows carry codes with no agreed target value: X.",
+   "decision_ask": "Approve the gender_code_mapping and marital_status_mapping crosswalks and decide the target value for the unmapped codes.",
+   "owner": "Business data steward",
+   "mapping": {
+    "targets": [
+     "BA001.SEX",
+     "BA001.MRTSTA"
+    ],
+    "category": "Code / type mapping"
+   },
+   "ui": "mapping/BA001.SEX",
+   "injected_steps": 4,
+   "business_question": "Do gender and marital_status values all have an agreed SEX / MRTSTA code?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "code_variants",
+    "null_vs_blank",
+    "code_variants"
+   ]
+  },
+  {
+   "scenario": "S07",
+   "order": 7,
+   "title": "ETS vs CDM party key role",
+   "persona": "Data architect",
+   "status_label": "Observed risk",
+   "signal": "join.key_match",
+   "signal_value": 40,
+   "detected": true,
+   "insight": "cdm_party_id has 1,000 distinct keys and matches personalcustdetails; ets_party_id has 960 distinct keys, 30 missing and 10 shared by more than one party. The keys must not be coalesced or joined by assumption.",
+   "decision_ask": "Confirm cdm_party_id as the key for the CIS layer and record the ETS key only for lineage.",
+   "owner": "Data architect",
+   "mapping": {
+    "targets": [
+     "BA001.PARTY_ID"
+    ],
+    "category": "Key role decision"
+   },
+   "ui": "profile/prep_cust_details",
+   "injected_steps": 2,
+   "business_question": "Which prep_cust_details key should link to BA001.PARTY_ID: ets_party_id or cdm_party_id?",
+   "reconcile": {
+    "outcome": "loaded",
+    "expect": "accounted"
+   },
+   "steps": [
+    "missing_key",
+    "key_collision"
+   ]
+  },
+  {
+   "scenario": "S08",
+   "order": 8,
+   "title": "ETS raw vs CDM normalised country layer",
+   "persona": "Data architect",
+   "status_label": "Observed risk",
+   "signal": "mapping.layer_tiebreak",
+   "signal_value": 99.1,
+   "detected": true,
+   "insight": "Both layers match the target by name. The profile settles it: cdm_country_of_birth is 99.1% valid ISO 3166 codes, against 0.0% for ets_country_of_birth.",
+   "decision_ask": "Approve the CDM layer as the source for COUBIRISO / COUNAT1 and the fix for its non-ISO values (e.g. UK).",
+   "owner": "Data architect",
+   "mapping": {
+    "targets": [
+     "BA001.COUBIRISO",
+     "BA001.COUNAT1"
+    ],
+    "category": "Layer / code review"
+   },
+   "ui": "mapping/BA001.COUBIRISO",
+   "injected_steps": 2,
+   "business_question": "Should COUBIRISO and COUNAT1 come from the ETS input or the CDM-normalised layer?",
+   "reconcile": {
+    "outcome": "transformed",
+    "expect": "accounted"
+   },
+   "steps": [
+    "layer_divergence",
+    "layer_divergence"
+   ]
+  },
+  {
+   "scenario": "S09",
+   "order": 9,
+   "title": "NULL vs blank",
+   "persona": "Data engineer",
+   "status_label": "Observed risk",
+   "signal": "completeness.blank",
+   "signal_value": 71,
+   "detected": true,
+   "insight": "middle_name: 663 NULL and 71 empty-string values out of 1,212. They mean different things and are reported separately; the load preserves the distinction.",
+   "decision_ask": "Agree whether empty strings should load as blank or NULL in BA001 / BC001, and the acceptable null rate for optional names.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BA001.NAMFST2",
+     "BC001.ADRBLDNAM"
+    ],
+    "category": "Semantic candidate"
+   },
+   "ui": "profile/personalcustdetails",
+   "injected_steps": 4,
+   "business_question": "Are missing values NULL or empty strings, and does the target need them kept apart?",
+   "reconcile": {
+    "outcome": "loaded",
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "null_vs_blank",
+    "null_vs_blank",
+    "null_vs_blank"
+   ]
+  },
+  {
+   "scenario": "S10",
+   "order": 10,
+   "title": "IDV decision conflicts and orphans",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "join.orphans",
+   "signal_value": 8,
+   "detected": true,
+   "insight": "8 IDV rows reference parties that do not exist and 43 parties have contradictory decisions. The decision codes have no agreed meaning in IDCHKSTA yet.",
+   "decision_ask": "Provide the IDCHKSTA code dictionary and the rule for parties with more than one IDV decision.",
+   "owner": "Financial crime operations",
+   "mapping": {
+    "targets": [
+     "BA000.IDCHKSTA"
+    ],
+    "category": "Low confidence"
+   },
+   "ui": "mapping/BA000.IDCHKSTA",
+   "injected_steps": 3,
+   "business_question": "Can ets_idv_sample_file.decision populate BA000.IDCHKSTA?",
+   "reconcile": {
+    "outcome": [
+     "held",
+     "rejected"
+    ],
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "conflicting_version",
+    "orphan_keys"
+   ]
+  },
+  {
+   "scenario": "S11",
+   "order": 11,
+   "title": "House number type risk",
+   "persona": "Data engineer",
+   "status_label": "Observed risk",
+   "signal": "validity.type",
+   "signal_value": 96,
+   "detected": true,
+   "insight": "1,027 of 1,123 house numbers cast cleanly to a number. 34 have leading zeros that a numeric target drops and 62 are alphanumeric (e.g. 12A) and cannot be stored in ADRBLDNBR.",
+   "decision_ask": "Decide where alphanumeric house numbers go (building name or a text field) and whether ADRBLDNBR should stay numeric.",
+   "owner": "Data architect",
+   "mapping": {
+    "targets": [
+     "BC001.ADRBLDNBR"
+    ],
+    "category": "Type conversion"
+   },
+   "ui": "mapping/BC001.ADRBLDNBR",
+   "injected_steps": 1,
+   "business_question": "Can m-ad-house-no be cast to the numeric ADRBLDNBR without losing meaning?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "type_risk"
+   ]
+  },
+  {
+   "scenario": "S12",
+   "order": 12,
+   "title": "Region reference-data value-set difference",
+   "persona": "Business analyst",
+   "status_label": "Fixture tested",
+   "signal": "refdata.symmetric_diff",
+   "signal_value": 1,
+   "detected": true,
+   "insight": "10 source labels and 9 target codes share no values directly (19 values in the symmetric difference). 9 labels have an explicit mapping; unmapped: Northern Ireland.",
+   "decision_ask": "Add a target code for the unmapped region label(s) or agree a fallback before region is used in reporting.",
+   "owner": "Reference data owner",
+   "mapping": {},
+   "ui": "mapping/refdata",
+   "injected_steps": 1,
+   "business_question": "Do source region labels and target region codes describe the same value set?",
+   "reconcile": {
+    "outcome": "nullified",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "value_set_gap"
+   ]
+  },
+  {
+   "scenario": "S13",
+   "order": 13,
+   "title": "Consent and contact flags cannot be inferred",
+   "persona": "Data protection officer",
+   "status_label": "Observed risk",
+   "signal": "mapping.unmapped",
+   "signal_value": 4,
+   "detected": true,
+   "insight": "No source column supports BA001.DNPFACIND, BA001.DNPINTIND, BA001.NOTFAXIND, BA001.NOTSMSMKT. These are consent and contact-preference indicators: they must not be inferred from contact-method fields.",
+   "decision_ask": "Identify the system of record for marketing and contact consent, or approve loading these indicators as unset with a remediation plan.",
+   "owner": "Data protection officer",
+   "mapping": {
+    "targets": [
+     "BA001.DNPFACIND",
+     "BA001.DNPINTIND",
+     "BA001.NOTFAXIND",
+     "BA001.NOTSMSMKT"
+    ],
+    "category": "Unmapped"
+   },
+   "ui": "mapping/unmapped",
+   "injected_steps": 0,
+   "business_question": "Is there a source for the BA001 consent and contact-preference indicators?",
+   "reconcile": {
+    "outcome": "n/a",
+    "expect": "n/a"
+   },
+   "steps": []
+  },
+  {
+   "scenario": "S14",
+   "order": 14,
+   "title": "Joint balances double-counted across holders",
+   "persona": "Finance analyst",
+   "status_label": "Scenario tested · source open",
+   "signal": "hypothesis.joint_double_count",
+   "signal_value": 1556101.28,
+   "detected": true,
+   "insight": "Summing savings over relationship rows gives £10,498,306.99 against £8,942,205.71 at account grain: £1,556,101.28 is repeated by 120 joint accounts. For 40 joint mortgages, exposure is overstated by £9,318,743.02.",
+   "decision_ask": "Adopt holder-share attribution for all customer-level monetary measures and validate against approved servicing controls on real account data.",
+   "owner": "Finance + data owner",
+   "mapping": {},
+   "ui": "hypotheses/H1",
+   "injected_steps": 0,
+   "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
+   "reconcile": {
+    "outcome": "control",
+    "expect": "accounted"
+   },
+   "steps": []
+  },
+  {
+   "scenario": "S15",
+   "order": 15,
+   "title": "Posted vs available balance (H2 fixture)",
+   "persona": "Finance analyst",
+   "status_label": "Fixture tested",
+   "signal": "hypothesis.h2_fixture",
+   "signal_value": 2,
+   "detected": true,
+   "insight": "Across 7 controlled cases, available = posted − holds − pending debits + pending credits reconciles 5 times, leaves 1 residual and cannot be evaluated 1 time(s) because an input is missing. This proves the check path, not the meaning of any live field.",
+   "decision_ask": "Product owners to confirm sign conventions, timing and overdraft rules before BAL_1 / BAL_2 are given business names.",
+   "owner": "Product owner",
+   "mapping": {},
+   "ui": "hypotheses/H2",
+   "injected_steps": 0,
+   "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
+   "reconcile": {
+    "outcome": "control",
+    "expect": "accounted"
+   },
+   "steps": []
+  },
+  {
+   "scenario": "S16",
+   "order": 16,
+   "title": "Baseline snapshot repeats",
+   "persona": "Migration lead",
+   "status_label": "Observed risk",
+   "signal": "grain.exact_repeat_rows",
+   "signal_value": 435,
+   "detected": true,
+   "insight": "baseline_ba000: 1,390 rows for 955 keys; 286 keys repeat and 435 rows are exact copies (up to 3 rows per key). Counts must use distinct keys before any parallel-run comparison.",
+   "decision_ask": "Confirm the baseline snapshots are de-duplicated on CUSNBR / PARTY_ID before they are used as the parallel-run control.",
+   "owner": "Migration lead",
+   "mapping": {
+    "targets": [
+     "BA000.CUSNBR",
+     "BA001.PARTY_ID"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/baseline_ba001",
+   "injected_steps": 3,
+   "business_question": "Can the CIS baseline snapshots be used as a parallel-run control, or do repeated rows inflate the counts? (runbook §10)",
+   "reconcile": {
+    "outcome": "collapsed",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "exact_repeat_rows",
+    "exact_repeat_rows",
+    "exact_repeat_rows"
+   ]
+  },
+  {
+   "scenario": "S17",
+   "order": 17,
+   "title": "Address standardisation",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "crosswalk.unmapped",
+   "signal_value": 72,
+   "detected": true,
+   "insight": "m-ad-cntry holds 4 distinct values where one ISO code is expected; 3 are spelling variants (72 rows) that a crosswalk must map to GB; 0 rows hold codes with no crosswalk entry.",
+   "decision_ask": "Approve the country crosswalk (UK / United Kingdom / GBR -> GB) and upper-casing of postcode outward codes for BC001.",
+   "owner": "Data steward",
+   "mapping": {
+    "targets": [
+     "BC001.COUISOCDE",
+     "BC001.OUTCDE"
+    ],
+    "category": "Code / type mapping"
+   },
+   "ui": "profile/paf_address_cleansed",
+   "injected_steps": 3,
+   "business_question": "Do the address country and postcode values need standardising before they load to BC001?",
+   "reconcile": {
+    "outcome": "transformed",
+    "expect": "accounted"
+   },
+   "steps": [
+    "code_variants",
+    "invalid_pattern",
+    "null_vs_blank"
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "scenario": "S01",
+   "order": 1,
+   "title": "Repeated party profiles",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "grain.exact_repeat_rows",
+   "signal_value": 200,
+   "detected": true,
+   "insight": "101 of 1,000 party keys repeat in personalcustdetails and 200 rows are exact copies (up to 4 rows per key). A raw join to paf_address_cleansed returns 1,436 row pairs.",
+   "decision_ask": "Confirm the record grain of personalcustdetails and approve a current-record rule before repeated rows are collapsed.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BA001.PARTY_ID",
+     "BA000.CUSNBR"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/personalcustdetails",
+   "injected_steps": 1,
+   "business_question": "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key? (H5)",
+   "reconcile": {
+    "outcome": "collapsed",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "exact_repeat_rows"
+   ]
+  },
+  {
+   "scenario": "S02",
+   "order": 2,
+   "title": "Conflicting party profile versions",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "grain.conflicting_keys",
+   "signal_value": 12,
+   "detected": true,
+   "insight": "12 party keys carry two different values for marital_status. No effective date or load sequence says which version is current.",
+   "decision_ask": "Decide the current-record rule (latest load, most complete, or steward choice). Until then these parties are held out of BA001.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BA001.MRTSTA"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/personalcustdetails",
+   "injected_steps": 1,
+   "business_question": "When a party key repeats, do the repeated rows agree on business attributes?",
+   "reconcile": {
+    "outcome": "held",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "conflicting_version"
+   ]
+  },
+  {
+   "scenario": "S03",
+   "order": 3,
+   "title": "Address repeats vs address versions",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "grain.multi_version_keys",
+   "signal_value": 120,
+   "detected": true,
+   "insight": "120 parties have more than one distinct address and 53 rows are exact repeat loads. Effective dates present: no, so address history cannot be told apart from duplicate ingestion.",
+   "decision_ask": "Define the primary-address and address-history rule (and an effective-dating source) before BC001 is loaded for these parties.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BC001.PARTY_ID"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/paf_address_cleansed",
+   "injected_steps": 2,
+   "business_question": "Are repeated address rows separate versions or duplicate loads? (H6)",
+   "reconcile": {
+    "outcome": [
+     "collapsed",
+     "held"
+    ],
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "multi_version_no_effective_date",
+    "exact_repeat_rows"
+   ]
+  },
+  {
+   "scenario": "S04",
+   "order": 4,
+   "title": "Date of birth stored as mixed-format strings",
+   "persona": "Data engineer",
+   "status_label": "Observed risk",
+   "signal": "validity.strict_vs_aware",
+   "signal_value": 436,
+   "detected": true,
+   "insight": "A strict yyyy-MM-dd parser accepts 741 of 1,177 populated dates; a format-aware parser accepts 1,151. 26 values (sentinels and impossible dates) need review. Formats found: yyyy-MM-dd (728), dd-MM-yyyy (245), yyyyMMdd (89), MMM-dd-yy (89). 89 two-digit years need a century rule (a date after the as-of date moves back 100 years).",
+   "decision_ask": "Approve the per-row mask rule and the treatment of 1900-01-01 sentinels and impossible dates (load as NULL and raise an exception).",
+   "owner": "Data engineering + data owner",
+   "mapping": {
+    "targets": [
+     "BA001.DTEBIR"
+    ],
+    "category": "Type conversion"
+   },
+   "ui": "mapping/BA001.DTEBIR",
+   "injected_steps": 2,
+   "business_question": "Can date_of_birth be converted to the 8-digit numeric DTEBIR without losing records?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "mixed_date_formats"
+   ]
+  },
+  {
+   "scenario": "S05",
+   "order": 5,
+   "title": "National Insurance number screening",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "validity.pattern",
+   "signal_value": 267,
+   "detected": true,
+   "insight": "767 of 1,034 populated NIN values match the screening pattern as stored. 145 only need spaces removed; 81 are masked at source; 21 use a disallowed prefix and 20 look like temporary numbers. Treat failures as review candidates, not confirmed defects.",
+   "decision_ask": "Confirm permitted use, masking and retention of NIN, and whether masked or temporary values may be loaded.",
+   "owner": "Data protection + data owner",
+   "mapping": {
+    "targets": [
+     "BA001.NINNBR"
+    ],
+    "category": "Semantic candidate"
+   },
+   "ui": "mapping/BA001.NINNBR",
+   "injected_steps": 5,
+   "business_question": "How many NIN values pass the UK screening pattern, and why do the rest fail?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "invalid_pattern",
+    "masked_values",
+    "invalid_pattern",
+    "invalid_pattern"
+   ]
+  },
+  {
+   "scenario": "S06",
+   "order": 6,
+   "title": "Gender and marital codes need lookups",
+   "persona": "Business analyst",
+   "status_label": "Observed risk",
+   "signal": "crosswalk.unmapped",
+   "signal_value": 641,
+   "detected": true,
+   "insight": "gender uses 8 distinct source codes (4 spellings of the same values). 23 rows carry codes with no agreed target value: X.",
+   "decision_ask": "Approve the gender_code_mapping and marital_status_mapping crosswalks and decide the target value for the unmapped codes.",
+   "owner": "Business data steward",
+   "mapping": {
+    "targets": [
+     "BA001.SEX",
+     "BA001.MRTSTA"
+    ],
+    "category": "Code / type mapping"
+   },
+   "ui": "mapping/BA001.SEX",
+   "injected_steps": 4,
+   "business_question": "Do gender and marital_status values all have an agreed SEX / MRTSTA code?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "code_variants",
+    "null_vs_blank",
+    "code_variants"
+   ]
+  },
+  {
+   "scenario": "S07",
+   "order": 7,
+   "title": "ETS vs CDM party key role",
+   "persona": "Data architect",
+   "status_label": "Observed risk",
+   "signal": "join.key_match",
+   "signal_value": 40,
+   "detected": true,
+   "insight": "cdm_party_id has 1,000 distinct keys and matches personalcustdetails; ets_party_id has 960 distinct keys, 30 missing and 10 shared by more than one party. The keys must not be coalesced or joined by assumption.",
+   "decision_ask": "Confirm cdm_party_id as the key for the CIS layer and record the ETS key only for lineage.",
+   "owner": "Data architect",
+   "mapping": {
+    "targets": [
+     "BA001.PARTY_ID"
+    ],
+    "category": "Key role decision"
+   },
+   "ui": "profile/prep_cust_details",
+   "injected_steps": 2,
+   "business_question": "Which prep_cust_details key should link to BA001.PARTY_ID: ets_party_id or cdm_party_id?",
+   "reconcile": {
+    "outcome": "loaded",
+    "expect": "accounted"
+   },
+   "steps": [
+    "missing_key",
+    "key_collision"
+   ]
+  },
+  {
+   "scenario": "S08",
+   "order": 8,
+   "title": "ETS raw vs CDM normalised country layer",
+   "persona": "Data architect",
+   "status_label": "Observed risk",
+   "signal": "mapping.layer_tiebreak",
+   "signal_value": 99.1,
+   "detected": true,
+   "insight": "Both layers match the target by name. The profile settles it: cdm_country_of_birth is 99.1% valid ISO 3166 codes, against 0.0% for ets_country_of_birth.",
+   "decision_ask": "Approve the CDM layer as the source for COUBIRISO / COUNAT1 and the fix for its non-ISO values (e.g. UK).",
+   "owner": "Data architect",
+   "mapping": {
+    "targets": [
+     "BA001.COUBIRISO",
+     "BA001.COUNAT1"
+    ],
+    "category": "Layer / code review"
+   },
+   "ui": "mapping/BA001.COUBIRISO",
+   "injected_steps": 2,
+   "business_question": "Should COUBIRISO and COUNAT1 come from the ETS input or the CDM-normalised layer?",
+   "reconcile": {
+    "outcome": "transformed",
+    "expect": "accounted"
+   },
+   "steps": [
+    "layer_divergence",
+    "layer_divergence"
+   ]
+  },
+  {
+   "scenario": "S09",
+   "order": 9,
+   "title": "NULL vs blank",
+   "persona": "Data engineer",
+   "status_label": "Observed risk",
+   "signal": "completeness.blank",
+   "signal_value": 71,
+   "detected": true,
+   "insight": "middle_name: 663 NULL and 71 empty-string values out of 1,212. They mean different things and are reported separately; the load preserves the distinction.",
+   "decision_ask": "Agree whether empty strings should load as blank or NULL in BA001 / BC001, and the acceptable null rate for optional names.",
+   "owner": "Data owner",
+   "mapping": {
+    "targets": [
+     "BA001.NAMFST2",
+     "BC001.ADRBLDNAM"
+    ],
+    "category": "Semantic candidate"
+   },
+   "ui": "profile/personalcustdetails",
+   "injected_steps": 4,
+   "business_question": "Are missing values NULL or empty strings, and does the target need them kept apart?",
+   "reconcile": {
+    "outcome": "loaded",
+    "expect": "accounted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "null_vs_blank",
+    "null_vs_blank",
+    "null_vs_blank"
+   ]
+  },
+  {
+   "scenario": "S10",
+   "order": 10,
+   "title": "IDV decision conflicts and orphans",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "join.orphans",
+   "signal_value": 8,
+   "detected": true,
+   "insight": "8 IDV rows reference parties that do not exist and 43 parties have contradictory decisions. The decision codes have no agreed meaning in IDCHKSTA yet.",
+   "decision_ask": "Provide the IDCHKSTA code dictionary and the rule for parties with more than one IDV decision.",
+   "owner": "Financial crime operations",
+   "mapping": {
+    "targets": [
+     "BA000.IDCHKSTA"
+    ],
+    "category": "Low confidence"
+   },
+   "ui": "mapping/BA000.IDCHKSTA",
+   "injected_steps": 3,
+   "business_question": "Can ets_idv_sample_file.decision populate BA000.IDCHKSTA?",
+   "reconcile": {
+    "outcome": [
+     "held",
+     "rejected"
+    ],
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "null_vs_blank",
+    "conflicting_version",
+    "orphan_keys"
+   ]
+  },
+  {
+   "scenario": "S11",
+   "order": 11,
+   "title": "House number type risk",
+   "persona": "Data engineer",
+   "status_label": "Observed risk",
+   "signal": "validity.type",
+   "signal_value": 96,
+   "detected": true,
+   "insight": "1,027 of 1,123 house numbers cast cleanly to a number. 34 have leading zeros that a numeric target drops and 62 are alphanumeric (e.g. 12A) and cannot be stored in ADRBLDNBR.",
+   "decision_ask": "Decide where alphanumeric house numbers go (building name or a text field) and whether ADRBLDNBR should stay numeric.",
+   "owner": "Data architect",
+   "mapping": {
+    "targets": [
+     "BC001.ADRBLDNBR"
+    ],
+    "category": "Type conversion"
+   },
+   "ui": "mapping/BC001.ADRBLDNBR",
+   "injected_steps": 1,
+   "business_question": "Can m-ad-house-no be cast to the numeric ADRBLDNBR without losing meaning?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "type_risk"
+   ]
+  },
+  {
+   "scenario": "S12",
+   "order": 12,
+   "title": "Region reference-data value-set difference",
+   "persona": "Business analyst",
+   "status_label": "Fixture tested",
+   "signal": "refdata.symmetric_diff",
+   "signal_value": 1,
+   "detected": true,
+   "insight": "10 source labels and 9 target codes share no values directly (19 values in the symmetric difference). 9 labels have an explicit mapping; unmapped: Northern Ireland.",
+   "decision_ask": "Add a target code for the unmapped region label(s) or agree a fallback before region is used in reporting.",
+   "owner": "Reference data owner",
+   "mapping": {},
+   "ui": "mapping/refdata",
+   "injected_steps": 1,
+   "business_question": "Do source region labels and target region codes describe the same value set?",
+   "reconcile": {
+    "outcome": "nullified",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "value_set_gap"
+   ]
+  },
+  {
+   "scenario": "S13",
+   "order": 13,
+   "title": "Consent and contact flags cannot be inferred",
+   "persona": "Data protection officer",
+   "status_label": "Observed risk",
+   "signal": "mapping.unmapped",
+   "signal_value": 4,
+   "detected": true,
+   "insight": "No source column supports BA001.DNPFACIND, BA001.DNPINTIND, BA001.NOTFAXIND, BA001.NOTSMSMKT. These are consent and contact-preference indicators: they must not be inferred from contact-method fields.",
+   "decision_ask": "Identify the system of record for marketing and contact consent, or approve loading these indicators as unset with a remediation plan.",
+   "owner": "Data protection officer",
+   "mapping": {
+    "targets": [
+     "BA001.DNPFACIND",
+     "BA001.DNPINTIND",
+     "BA001.NOTFAXIND",
+     "BA001.NOTSMSMKT"
+    ],
+    "category": "Unmapped"
+   },
+   "ui": "mapping/unmapped",
+   "injected_steps": 0,
+   "business_question": "Is there a source for the BA001 consent and contact-preference indicators?",
+   "reconcile": {
+    "outcome": "n/a",
+    "expect": "n/a"
+   },
+   "steps": []
+  },
+  {
+   "scenario": "S14",
+   "order": 14,
+   "title": "Joint balances double-counted across holders",
+   "persona": "Finance analyst",
+   "status_label": "Scenario tested · source open",
+   "signal": "hypothesis.joint_double_count",
+   "signal_value": 1556101.28,
+   "detected": true,
+   "insight": "Summing savings over relationship rows gives £10,498,306.99 against £8,942,205.71 at account grain: £1,556,101.28 is repeated by 120 joint accounts. For 40 joint mortgages, exposure is overstated by £9,318,743.02.",
+   "decision_ask": "Adopt holder-share attribution for all customer-level monetary measures and validate against approved servicing controls on real account data.",
+   "owner": "Finance + data owner",
+   "mapping": {},
+   "ui": "hypotheses/H1",
+   "injected_steps": 0,
+   "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
+   "reconcile": {
+    "outcome": "control",
+    "expect": "accounted"
+   },
+   "steps": []
+  },
+  {
+   "scenario": "S15",
+   "order": 15,
+   "title": "Posted vs available balance (H2 fixture)",
+   "persona": "Finance analyst",
+   "status_label": "Fixture tested",
+   "signal": "hypothesis.h2_fixture",
+   "signal_value": 2,
+   "detected": true,
+   "insight": "Across 7 controlled cases, available = posted − holds − pending debits + pending credits reconciles 5 times, leaves 1 residual and cannot be evaluated 1 time(s) because an input is missing. This proves the check path, not the meaning of any live field.",
+   "decision_ask": "Product owners to confirm sign conventions, timing and overdraft rules before BAL_1 / BAL_2 are given business names.",
+   "owner": "Product owner",
+   "mapping": {},
+   "ui": "hypotheses/H2",
+   "injected_steps": 0,
+   "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
+   "reconcile": {
+    "outcome": "control",
+    "expect": "accounted"
+   },
+   "steps": []
+  },
+  {
+   "scenario": "S16",
+   "order": 16,
+   "title": "Baseline snapshot repeats",
+   "persona": "Migration lead",
+   "status_label": "Observed risk",
+   "signal": "grain.exact_repeat_rows",
+   "signal_value": 435,
+   "detected": true,
+   "insight": "baseline_ba000: 1,390 rows for 955 keys; 286 keys repeat and 435 rows are exact copies (up to 3 rows per key). Counts must use distinct keys before any parallel-run comparison.",
+   "decision_ask": "Confirm the baseline snapshots are de-duplicated on CUSNBR / PARTY_ID before they are used as the parallel-run control.",
+   "owner": "Migration lead",
+   "mapping": {
+    "targets": [
+     "BA000.CUSNBR",
+     "BA001.PARTY_ID"
+    ],
+    "category": "Candidate / key review"
+   },
+   "ui": "profile/baseline_ba001",
+   "injected_steps": 3,
+   "business_question": "Can the CIS baseline snapshots be used as a parallel-run control, or do repeated rows inflate the counts? (runbook §10)",
+   "reconcile": {
+    "outcome": "collapsed",
+    "expect": "equals_planted"
+   },
+   "steps": [
+    "exact_repeat_rows",
+    "exact_repeat_rows",
+    "exact_repeat_rows"
+   ]
+  },
+  {
+   "scenario": "S17",
+   "order": 17,
+   "title": "Address standardisation",
+   "persona": "Data steward",
+   "status_label": "Observed risk",
+   "signal": "crosswalk.unmapped",
+   "signal_value": 72,
+   "detected": true,
+   "insight": "m-ad-cntry holds 4 distinct values where one ISO code is expected; 3 are spelling variants (72 rows) that a crosswalk must map to GB; 0 rows hold codes with no crosswalk entry.",
+   "decision_ask": "Approve the country crosswalk (UK / United Kingdom / GBR -> GB) and upper-casing of postcode outward codes for BC001.",
+   "owner": "Data steward",
+   "mapping": {
+    "targets": [
+     "BC001.COUISOCDE",
+     "BC001.OUTCDE"
+    ],
+    "category": "Code / type mapping"
+   },
+   "ui": "profile/paf_address_cleansed",
+   "injected_steps": 3,
+   "business_question": "Do the address country and postcode values need standardising before they load to BC001?",
+   "reconcile": {
+    "outcome": "transformed",
+    "expect": "accounted"
+   },
+   "steps": [
+    "code_variants",
+    "invalid_pattern",
+    "null_vs_blank"
+   ]
+  }
+ ],
+ "mapping": {
+  "mappings": [
+   {
+    "target": "BA000.CUSNBR",
+    "target_table": "BA000",
+    "target_field": "CUSNBR",
+    "description": "Customer number party identifier key",
+    "target_type": "STRING",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "party_id",
+     "score": 0.8
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "party_id",
+      "score": 0.8
+     },
+     {
+      "table": "ets_idv_sample_file",
+      "column": "party_id",
+      "score": 0.8
+     }
+    ],
+    "category": "Candidate / key review",
+    "flags": [],
+    "evidence": [
+     "personalcustdetails: 1,212 rows / 1,000 keys; 101 keys repeat (200 exact copies, 12 conflicting). Matching key counts do not establish equal grain.",
+     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
+    ],
+    "rule": "Candidate direct key mapping; preserve repeated rows and qualify the key before joining.",
+    "sql": "`party_id`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1212,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 0.88,
+     "band": "High",
+     "name_score": 0.8,
+     "yield": 1.0
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S01",
+     "S16"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA000.CUSCAT",
+    "target_table": "BA000",
+    "target_field": "CUSCAT",
+    "description": "Customer category segment",
+    "target_type": "CHAR(3)",
+    "source": null,
+    "candidates": [],
+    "category": "Open mapping",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, ets_idv_sample_file."
+    ],
+    "rule": "Do not invent defaults; obtain an approved source or derivation.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA000.IDCHKSTA",
+    "target_table": "BA000",
+    "target_field": "IDCHKSTA",
+    "description": "Identity verification check status",
+    "target_type": "CHAR(1)",
+    "source": {
+     "table": "ets_idv_sample_file",
+     "column": "decision",
+     "score": 0.5
+    },
+    "candidates": [
+     {
+      "table": "ets_idv_sample_file",
+      "column": "decision",
+      "score": 0.5
+     }
+    ],
+    "category": "Low confidence",
+    "flags": [
+     "Candidate / key review",
+     "Code / type mapping"
+    ],
+    "evidence": [
+     "43 keys carry conflicting decision values across repeated rows.",
+     "Profile: 849/910 populated, 27 NULL, 34 blank; validity (IDV decision PASS / REFER / FAIL) 100.0%."
+    ],
+    "rule": "Candidate status mapping only (PASS->V, REFER->P, FAIL->F, matched on value distribution); do not apply until decision semantics are confirmed.",
+    "sql": "m.target_code  -- LEFT JOIN idv_decision_mapping m ON m.source_code = `decision`  (PROPOSED)",
+    "crosswalk": "idv_decision",
+    "outcomes": {
+     "loaded": 27,
+     "transformed": 849,
+     "nullified": 34,
+     "nullified_reasons": {
+      "blank code": 34
+     }
+    },
+    "confidence": {
+     "score": 0.59,
+     "band": "Low",
+     "name_score": 0.5,
+     "yield": 0.96
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S10"
+    ],
+    "decision": "defer",
+    "decision_comment": "Low confidence: deferred until decision semantics are confirmed",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA000.INCIDENTAL_PAN",
+    "target_table": "BA000",
+    "target_field": "INCIDENTAL_PAN",
+    "description": "Incidental primary account number card",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [],
+    "category": "Open mapping",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, ets_idv_sample_file."
+    ],
+    "rule": "Do not invent defaults; obtain an approved source or derivation.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA000.LOAD_TIMESTAMP",
+    "target_table": "BA000",
+    "target_field": "LOAD_TIMESTAMP",
+    "description": "Load timestamp of the batch",
+    "target_type": "TIMESTAMP",
+    "source": null,
+    "candidates": [],
+    "category": "Open mapping",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, ets_idv_sample_file."
+    ],
+    "rule": "Do not invent defaults; obtain an approved source or derivation.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA001.PARTY_ID",
+    "target_table": "BA001",
+    "target_field": "PARTY_ID",
+    "description": "Party identifier key",
+    "target_type": "STRING",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "party_id",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "party_id",
+      "score": 1.0
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "ets_party_id",
+      "score": 1.0
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "cdm_party_id",
+      "score": 1.0
+     }
+    ],
+    "category": "Key role decision",
+    "flags": [
+     "Candidate / key review"
+    ],
+    "evidence": [
+     "cdm_party_id matches 100.0% of personalcustdetails keys (1000 distinct); ets_party_id has 960 distinct values, 30 missing and 10 shared by more than one party. Chosen join key: cdm_party_id.",
+     "personalcustdetails: 1,212 rows / 1,000 keys; 101 keys repeat (200 exact copies, 12 conflicting). Matching key counts do not establish equal grain.",
+     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
+    ],
+    "rule": "Load PARTY_ID from personalcustdetails.party_id and join prep_cust_details on the evidence-chosen key role; never coalesce ETS and CDM keys.",
+    "sql": "`party_id`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1212,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S01",
+     "S07",
+     "S16"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.DTEBIR",
+    "target_table": "BA001",
+    "target_field": "DTEBIR",
+    "description": "Date of birth",
+    "target_type": "INTEGER (yyyyMMdd)",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "date_of_birth",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "date_of_birth",
+      "score": 1.0
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "ets_country_of_birth",
+      "score": 0.5
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "cdm_country_of_birth",
+      "score": 0.5
+     }
+    ],
+    "category": "Type conversion",
+    "flags": [
+     "Code / type mapping"
+    ],
+    "evidence": [
+     "Profile: 1,177/1,212 populated, 24 NULL, 11 blank; validity (strict yyyy-MM-dd date) 63.0%."
+    ],
+    "rule": "Parse with the declared masks (format-aware), apply the two-digit-year century rule, write yyyyMMdd; sentinels and unparseable values load as NULL with an exception, never guessed.",
+    "sql": "CAST(date_format(\n  CASE WHEN d > DATE'2026-11-30' THEN add_months(d, -1200) ELSE d END, 'yyyyMMdd') AS INT)\n  -- d = coalesce(try_to_date(`date_of_birth`,'yyyy-MM-dd'), try_to_date(`date_of_birth`,'dd-MM-yyyy'), try_to_date(`date_of_birth`,'MMM-dd-yy'),\n  --              try_to_date(`date_of_birth`,'yyyyMMdd'), try_to_date(`date_of_birth`,'dd/MM/yyyy')), with NULLIF(`date_of_birth`, '1900-01-01')",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 752,
+     "transformed": 423,
+     "nullified": 37,
+     "nullified_reasons": {
+      "blank date": 11,
+      "unparseable date": 13,
+      "sentinel date": 13
+     }
+    },
+    "confidence": {
+     "score": 0.99,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 0.969
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S04"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.NAMFST1",
+    "target_table": "BA001",
+    "target_field": "NAMFST1",
+    "description": "First given forename",
+    "target_type": "STRING",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "first_name",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "first_name",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`first_name`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1212,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.NAMFST2",
+    "target_table": "BA001",
+    "target_field": "NAMFST2",
+    "description": "Second given forename",
+    "target_type": "STRING",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "middle_name",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "middle_name",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 478/1,212 populated, 663 NULL, 71 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`middle_name`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1212,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [
+     "S09"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.NAMFST3",
+    "target_table": "BA001",
+    "target_field": "NAMFST3",
+    "description": "Third given forename",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
+    ],
+    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA001.NAMFAM1",
+    "target_table": "BA001",
+    "target_field": "NAMFAM1",
+    "description": "Family surname last name",
+    "target_type": "STRING",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "last_name",
+     "score": 0.86
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "last_name",
+      "score": 0.86
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 1,212/1,212 populated, 0 NULL, 0 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`last_name`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1212,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 0.92,
+     "band": "High",
+     "name_score": 0.86,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.NAMTTL",
+    "target_table": "BA001",
+    "target_field": "NAMTTL",
+    "description": "Name title salutation",
+    "target_type": "STRING",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "title",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "title",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 1,031/1,212 populated, 120 NULL, 61 blank; validity (known title) 100.0%."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`title`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1212,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.SEX",
+    "target_table": "BA001",
+    "target_field": "SEX",
+    "description": "Gender sex",
+    "target_type": "CHAR(1)",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "gender",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "gender",
+      "score": 1.0
+     }
+    ],
+    "category": "Code / type mapping",
+    "flags": [],
+    "evidence": [
+     "Profile: 1,143/1,212 populated, 36 NULL, 33 blank; validity (code in the agreed gender crosswalk) 98.0%."
+    ],
+    "rule": "Map through the agreed code lookup; codes with no agreed target value load as NULL with an exception.",
+    "sql": "m.target_code  -- LEFT JOIN gender_code_mapping m ON m.source_code = `gender`",
+    "crosswalk": "gender",
+    "outcomes": {
+     "loaded": 538,
+     "transformed": 618,
+     "nullified": 56,
+     "nullified_reasons": {
+      "blank code": 33,
+      "no agreed target code for 'X'": 23
+     }
+    },
+    "confidence": {
+     "score": 0.98,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 0.951
+    },
+    "status": "proposed",
+    "scenarios": [
+     "S06"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.MRTSTA",
+    "target_table": "BA001",
+    "target_field": "MRTSTA",
+    "description": "Marital status",
+    "target_type": "CHAR(1)",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "marital_status",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "marital_status",
+      "score": 1.0
+     }
+    ],
+    "category": "Code / type mapping",
+    "flags": [
+     "Candidate / key review"
+    ],
+    "evidence": [
+     "12 keys carry conflicting marital_status values across repeated rows.",
+     "Profile: 937/1,212 populated, 275 NULL, 0 blank; validity (code in the agreed marital-status crosswalk) 97.2%."
+    ],
+    "rule": "Map through the agreed code lookup; codes with no agreed target value load as NULL with an exception.",
+    "sql": "m.target_code  -- LEFT JOIN marital_status_mapping m ON m.source_code = `marital_status`",
+    "crosswalk": "marital_status",
+    "outcomes": {
+     "loaded": 822,
+     "transformed": 364,
+     "nullified": 26,
+     "nullified_reasons": {
+      "no agreed target code for 'Separated'": 26
+     }
+    },
+    "confidence": {
+     "score": 0.99,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 0.972
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S02",
+     "S06"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.NINNBR",
+    "target_table": "BA001",
+    "target_field": "NINNBR",
+    "description": "National insurance number",
+    "target_type": "CHAR(9)",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "national_insurance_number",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "national_insurance_number",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [
+     "Code / type mapping"
+    ],
+    "evidence": [
+     "Profile: 1,034/1,212 populated, 178 NULL, 0 blank; validity (NIN screening pattern (prefix rules, 6 digits, suffix A-D)) 74.2%."
+    ],
+    "rule": "Remove spaces and upper-case; values that still fail screening (masked, temporary, disallowed prefix) load as NULL with an exception.",
+    "sql": "CASE WHEN upper(replace(`national_insurance_number`, ' ', '')) RLIKE '^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][0-9]{6}[A-D]$'\n          AND substr(upper(replace(`national_insurance_number`, ' ', '')), 1, 2) NOT IN ('BG','GB','KN','NK','NT','TN','ZZ')\n     THEN upper(replace(`national_insurance_number`, ' ', '')) END",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 945,
+     "transformed": 145,
+     "nullified": 122,
+     "nullified_reasons": {
+      "masked at source": 81,
+      "disallowed prefix": 21,
+      "temporary number": 20
+     }
+    },
+    "confidence": {
+     "score": 0.95,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 0.882
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S05"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.COUBIRISO",
+    "target_table": "BA001",
+    "target_field": "COUBIRISO",
+    "description": "Country of birth ISO",
+    "target_type": "CHAR(2)",
+    "source": {
+     "table": "prep_cust_details",
+     "column": "cdm_country_of_birth",
+     "score": 0.8
+    },
+    "candidates": [
+     {
+      "table": "prep_cust_details",
+      "column": "ets_country_of_birth",
+      "score": 0.8
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "cdm_country_of_birth",
+      "score": 0.8
+     },
+     {
+      "table": "personalcustdetails",
+      "column": "date_of_birth",
+      "score": 0.4
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "ets_country_of_nationality_1",
+      "score": 0.4
+     }
+    ],
+    "category": "Layer / code review",
+    "flags": [
+     "Code / type mapping"
+    ],
+    "evidence": [
+     "Both layers match by name (0.8). Profile settles it: cdm_country_of_birth is 99.1% valid ISO 3166 codes vs 0.0% for ets_country_of_birth.",
+     "Profile: 980/1,000 populated, 20 NULL, 0 blank; validity (ISO 3166 alpha-2) 99.1%."
+    ],
+    "rule": "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception.",
+    "sql": "CASE WHEN `cdm_country_of_birth` IN (SELECT iso2 FROM iso_3166) THEN `cdm_country_of_birth` ELSE m.target_code END  -- LEFT JOIN country_mapping m",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 991,
+     "transformed": 9,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 0.88,
+     "band": "High",
+     "name_score": 0.8,
+     "yield": 1.0
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S08"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.COUNAT1",
+    "target_table": "BA001",
+    "target_field": "COUNAT1",
+    "description": "First nationality country",
+    "target_type": "CHAR(2)",
+    "source": {
+     "table": "prep_cust_details",
+     "column": "cdm_nationality",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "prep_cust_details",
+      "column": "ets_country_of_nationality_1",
+      "score": 1.0
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "cdm_nationality",
+      "score": 1.0
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "ets_country_of_birth",
+      "score": 0.5
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "cdm_country_of_birth",
+      "score": 0.5
+     }
+    ],
+    "category": "Layer / code review",
+    "flags": [],
+    "evidence": [
+     "Both layers match by name (1.0). Profile settles it: cdm_nationality is 100.0% valid ISO 3166 codes vs 0.0% for ets_country_of_nationality_1.",
+     "Profile: 980/1,000 populated, 20 NULL, 0 blank; validity (ISO 3166 alpha-2) 100.0%."
+    ],
+    "rule": "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception.",
+    "sql": "CASE WHEN `cdm_nationality` IN (SELECT iso2 FROM iso_3166) THEN `cdm_nationality` ELSE m.target_code END  -- LEFT JOIN country_mapping m",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1000,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [
+     "S08"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.COUNAT2",
+    "target_table": "BA001",
+    "target_field": "COUNAT2",
+    "description": "Second nationality country",
+    "target_type": "CHAR(2)",
+    "source": {
+     "table": "prep_cust_details",
+     "column": "cdm_secondary_nationality",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "prep_cust_details",
+      "column": "ets_country_of_nationality_2",
+      "score": 1.0
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "cdm_secondary_nationality",
+      "score": 1.0
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "ets_country_of_birth",
+      "score": 0.5
+     },
+     {
+      "table": "prep_cust_details",
+      "column": "cdm_country_of_birth",
+      "score": 0.5
+     }
+    ],
+    "category": "Layer / code review",
+    "flags": [],
+    "evidence": [
+     "Both layers match by name (1.0). Profile settles it: cdm_secondary_nationality is 100.0% valid ISO 3166 codes vs 0.0% for ets_country_of_nationality_2.",
+     "Profile: 68/1,000 populated, 932 NULL, 0 blank; validity (ISO 3166 alpha-2) 100.0%."
+    ],
+    "rule": "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception.",
+    "sql": "CASE WHEN `cdm_secondary_nationality` IN (SELECT iso2 FROM iso_3166) THEN `cdm_secondary_nationality` ELSE m.target_code END  -- LEFT JOIN country_mapping m",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1000,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.CUSINI",
+    "target_table": "BA001",
+    "target_field": "CUSINI",
+    "description": "Customer initials",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [],
+    "category": "Open mapping",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
+    ],
+    "rule": "Do not invent defaults; obtain an approved source or derivation.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA001.DNPFACIND",
+    "target_table": "BA001",
+    "target_field": "DNPFACIND",
+    "description": "Do not process fax marketing consent",
+    "target_type": "CHAR(1)",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
+    ],
+    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [
+     "S13"
+    ],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA001.DNPINTIND",
+    "target_table": "BA001",
+    "target_field": "DNPINTIND",
+    "description": "Do not process internet marketing consent",
+    "target_type": "CHAR(1)",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
+    ],
+    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [
+     "S13"
+    ],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA001.NOTFAXIND",
+    "target_table": "BA001",
+    "target_field": "NOTFAXIND",
+    "description": "Notify by fax contact preference",
+    "target_type": "CHAR(1)",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
+    ],
+    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [
+     "S13"
+    ],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BA001.NOTSMSMKT",
+    "target_table": "BA001",
+    "target_field": "NOTSMSMKT",
+    "description": "Notify by SMS marketing preference",
+    "target_type": "CHAR(1)",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in personalcustdetails, prep_cust_details."
+    ],
+    "rule": "Leave unresolved; do not infer consent or communication preference from contact-method fields.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [
+     "S13"
+    ],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BC001.PARTY_ID",
+    "target_table": "BC001",
+    "target_field": "PARTY_ID",
+    "description": "Party identifier key for the address",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "party_id",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "party_id",
+      "score": 1.0
+     }
+    ],
+    "category": "Candidate / key review",
+    "flags": [],
+    "evidence": [
+     "paf_address_cleansed: 1,173 rows / 1,000 keys; 173 keys repeat (53 exact copies, 120 conflicting). Matching key counts do not establish equal grain.",
+     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank."
+    ],
+    "rule": "Candidate direct key mapping; preserve repeated rows and qualify the key before joining.",
+    "sql": "`party_id`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S03"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.CMNPNTNBR",
+    "target_table": "BC001",
+    "target_field": "CMNPNTNBR",
+    "description": "Common point identifier reference",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in paf_address_cleansed."
+    ],
+    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BC001.OUTCDE",
+    "target_table": "BC001",
+    "target_field": "OUTCDE",
+    "description": "Postcode outward code",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-pc-outer",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-pc-outer",
+      "score": 1.0
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-pc-inner",
+      "score": 0.5
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [
+     "Candidate / key review",
+     "Code / type mapping"
+    ],
+    "evidence": [
+     "120 keys carry conflicting m-ad-pc-outer values across repeated rows.",
+     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank; validity (postcode outward code (upper case)) 96.0%."
+    ],
+    "rule": "Trim and upper-case; preserve NULL and blank.",
+    "sql": "upper(trim(`m-ad-pc-outer`))",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1126,
+     "transformed": 47,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S17"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.INNCDE",
+    "target_table": "BC001",
+    "target_field": "INNCDE",
+    "description": "Postcode inward code",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-pc-inner",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-pc-inner",
+      "score": 1.0
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-pc-outer",
+      "score": 0.5
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [
+     "Candidate / key review"
+    ],
+    "evidence": [
+     "120 keys carry conflicting m-ad-pc-inner values across repeated rows.",
+     "Profile: 1,152/1,173 populated, 21 NULL, 0 blank; validity (postcode inward code) 100.0%."
+    ],
+    "rule": "Trim and upper-case; preserve NULL and blank.",
+    "sql": "upper(trim(`m-ad-pc-inner`))",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "needs_decision",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.PAFIND",
+    "target_table": "BC001",
+    "target_field": "PAFIND",
+    "description": "PAF validated indicator",
+    "target_type": "CHAR(1)",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-paf-ind",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-paf-ind",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 1,090/1,173 populated, 0 NULL, 83 blank; validity (PAF indicator Y / N) 100.0%."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`m-ad-paf-ind`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.ADRBFPNBR",
+    "target_table": "BC001",
+    "target_field": "ADRBFPNBR",
+    "description": "BFPO forces post number",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-bfpo-num",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-bfpo-num",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 8/1,173 populated, 1165 NULL, 0 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`m-ad-bfpo-num`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.ADRBLDNAM",
+    "target_table": "BC001",
+    "target_field": "ADRBLDNAM",
+    "description": "Building name",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-bldg-nam",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-bldg-nam",
+      "score": 1.0
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-sub-bldg-nam",
+      "score": 0.67
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-house-no",
+      "score": 0.4
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 140/1,173 populated, 0 NULL, 1033 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`m-ad-bldg-nam`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [
+     "S09"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.ADRBLDNBR",
+    "target_table": "BC001",
+    "target_field": "ADRBLDNBR",
+    "description": "Building house number",
+    "target_type": "INTEGER",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-house-no",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-house-no",
+      "score": 1.0
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-bldg-nam",
+      "score": 0.4
+     }
+    ],
+    "category": "Type conversion",
+    "flags": [
+     "Candidate / key review",
+     "Code / type mapping"
+    ],
+    "evidence": [
+     "120 keys carry conflicting m-ad-house-no values across repeated rows.",
+     "Profile: 1,123/1,173 populated, 0 NULL, 50 blank; validity (positive whole number (ADRBLDNBR is numeric)) 91.5%."
+    ],
+    "rule": "Cast to INTEGER only where the value is all digits; leading zeros are dropped (flagged); alphanumeric values load NULL with an exception.",
+    "sql": "CASE WHEN `m-ad-house-no` RLIKE '^[0-9]+$' THEN CAST(`m-ad-house-no` AS INT) END",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1027,
+     "transformed": 34,
+     "nullified": 112,
+     "nullified_reasons": {
+      "blank house number": 50,
+      "alphanumeric house number": 62
+     }
+    },
+    "confidence": {
+     "score": 0.96,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 0.9
+    },
+    "status": "needs_decision",
+    "scenarios": [
+     "S11"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.COUISOCDE",
+    "target_table": "BC001",
+    "target_field": "COUISOCDE",
+    "description": "Country ISO",
+    "target_type": "CHAR(2)",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-cntry",
+     "score": 0.67
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-cntry",
+      "score": 0.67
+     }
+    ],
+    "category": "Code / type mapping",
+    "flags": [],
+    "evidence": [
+     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank; validity (ISO 3166 alpha-2 as stored) 93.9%."
+    ],
+    "rule": "Map through the agreed code lookup; codes with no agreed target value load as NULL with an exception.",
+    "sql": "m.target_code  -- LEFT JOIN country_code_mapping m ON m.source_code = `m-ad-cntry`",
+    "crosswalk": "m-ad-cntry",
+    "outcomes": {
+     "loaded": 1101,
+     "transformed": 72,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 0.8,
+     "band": "High",
+     "name_score": 0.67,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [
+     "S17"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.ADRDPDTHF",
+    "target_table": "BC001",
+    "target_field": "ADRDPDTHF",
+    "description": "Dependent thoroughfare street",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in paf_address_cleansed."
+    ],
+    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BC001.ADRTHF",
+    "target_table": "BC001",
+    "target_field": "ADRTHF",
+    "description": "Thoroughfare street",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in paf_address_cleansed."
+    ],
+    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BC001.ADRTWN",
+    "target_table": "BC001",
+    "target_field": "ADRTWN",
+    "description": "Post town",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-town",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-town",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 1,173/1,173 populated, 0 NULL, 0 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`m-ad-town`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.SUBBLDNAM",
+    "target_table": "BC001",
+    "target_field": "SUBBLDNAM",
+    "description": "Sub building name flat",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-sub-bldg-nam",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-sub-bldg-nam",
+      "score": 1.0
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-bldg-nam",
+      "score": 0.67
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 248/1,173 populated, 925 NULL, 0 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`m-ad-sub-bldg-nam`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.DVYPNTSFX",
+    "target_table": "BC001",
+    "target_field": "DVYPNTSFX",
+    "description": "Delivery point suffix",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-dp-sfx",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-dp-sfx",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [
+     "Candidate / key review"
+    ],
+    "evidence": [
+     "120 keys carry conflicting m-ad-dp-sfx values across repeated rows.",
+     "Profile: 1,056/1,173 populated, 117 NULL, 0 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`m-ad-dp-sfx`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "needs_decision",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.GEOTYPCPP",
+    "target_table": "BC001",
+    "target_field": "GEOTYPCPP",
+    "description": "Geographic area type classification",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [],
+    "category": "Unmapped",
+    "flags": [],
+    "evidence": [
+     "No source candidate scored above the threshold in paf_address_cleansed."
+    ],
+    "rule": "Leave unresolved: no source column carries this meaning in the reviewed inventory.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "no_source",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BC001.ADRDCT",
+    "target_table": "BC001",
+    "target_field": "ADRDCT",
+    "description": "District locality",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-local-1",
+      "score": 1.0
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-local-2",
+      "score": 0.8
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-county",
+      "score": 0.5
+     }
+    ],
+    "category": "Ambiguous",
+    "flags": [],
+    "evidence": [
+     "Several plausible candidates: m-ad-local-1 (1.0), m-ad-local-2 (0.8), m-ad-county (0.5)."
+    ],
+    "rule": "Do not choose a source without data-dictionary or SME confirmation.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "needs_decision",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   },
+   {
+    "target": "BC001.ADRBOXNBR",
+    "target_table": "BC001",
+    "target_field": "ADRBOXNBR",
+    "description": "PO box number",
+    "target_type": "STRING",
+    "source": {
+     "table": "paf_address_cleansed",
+     "column": "m-ad-po-box",
+     "score": 1.0
+    },
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-po-box",
+      "score": 1.0
+     }
+    ],
+    "category": "Semantic candidate",
+    "flags": [],
+    "evidence": [
+     "Profile: 23/1,173 populated, 1150 NULL, 0 blank."
+    ],
+    "rule": "Carry the value as is; preserve NULL and blank distinctly.",
+    "sql": "`m-ad-po-box`",
+    "crosswalk": null,
+    "outcomes": {
+     "loaded": 1173,
+     "transformed": 0,
+     "nullified": 0,
+     "nullified_reasons": {}
+    },
+    "confidence": {
+     "score": 1.0,
+     "band": "High",
+     "name_score": 1.0,
+     "yield": 1.0
+    },
+    "status": "proposed",
+    "scenarios": [],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BC001.ADRDPDDCT",
+    "target_table": "BC001",
+    "target_field": "ADRDPDDCT",
+    "description": "Dependent district locality",
+    "target_type": "STRING",
+    "source": null,
+    "candidates": [
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-local-2",
+      "score": 1.0
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-local-1",
+      "score": 0.8
+     },
+     {
+      "table": "paf_address_cleansed",
+      "column": "m-ad-county",
+      "score": 0.4
+     }
+    ],
+    "category": "Ambiguous",
+    "flags": [],
+    "evidence": [
+     "Several plausible candidates: m-ad-local-2 (1.0), m-ad-local-1 (0.8), m-ad-county (0.4)."
+    ],
+    "rule": "Do not choose a source without data-dictionary or SME confirmation.",
+    "sql": null,
+    "crosswalk": null,
+    "outcomes": null,
+    "confidence": null,
+    "status": "needs_decision",
+    "scenarios": [],
+    "decision": null,
+    "decision_comment": null,
+    "decision_by": null
+   }
+  ],
+  "fixtures": {
+   "date_formats": {
+    "values": 3,
+    "masks": [
+     "yyyy-MM-dd",
+     "dd-MM-yyyy",
+     "MMM-dd-yy"
+    ],
+    "strict_pass": 1,
+    "strict_fail": 2,
+    "per_row_mask_pass": 3,
+    "note": "One strict mask passes 1 of 3; declared per-row masks pass 3 of 3."
+   },
+   "region_value_set": {
+    "source_values": 10,
+    "target_codes": 9,
+    "symmetric_difference": 19,
+    "mapped": 9,
+    "unmapped": [
+     "Northern Ireland"
+    ],
+    "note": "Labels and codes share no values; only the explicit map connects them, and one label has no code."
+   }
+  },
+  "summary": {
+   "Candidate / key review": 2,
+   "Open mapping": 4,
+   "Low confidence": 1,
+   "Key role decision": 1,
+   "Type conversion": 2,
+   "Semantic candidate": 14,
+   "Unmapped": 9,
+   "Code / type mapping": 3,
+   "Layer / code review": 3,
+   "Ambiguous": 2
+  },
+  "criteria": {
+   "MIN_SCORE": 0.35,
+   "CONFIDENT": 0.6,
+   "AMBIGUITY_GAP": 0.25
+  },
+  "crosswalks": {
+   "gender": {
+    "target": "BA001.SEX",
+    "map": {
+     "M": "M",
+     "Male": "M",
+     "1": "M",
+     "F": "F",
+     "Female": "F",
+     "2": "F",
+     "U": "U"
+    }
+   },
+   "marital_status": {
+    "target": "BA001.MRTSTA",
+    "map": {
+     "S": "S",
+     "Single": "S",
+     "M": "M",
+     "Married": "M",
+     "D": "D",
+     "Divorced": "D",
+     "W": "W",
+     "Widowed": "W",
+     "P": "C",
+     "Civil Partner": "C"
+    }
+   },
+   "m-ad-cntry": {
+    "target": "BC001.COUISOCDE",
+    "map": {
+     "GB": "GB",
+     "UK": "GB",
+     "United Kingdom": "GB",
+     "GBR": "GB"
+    }
+   }
+  },
+  "open_decisions": [
+   "BC001.ADRDCT",
+   "BC001.ADRDPDDCT"
+  ]
+ },
  "hypotheses": [
   {
    "id": "H1",
@@ -13326,7 +14611,7 @@ window.REPORT_DATA = {
     "expected": 871,
     "actual": 834,
     "status": "explained",
-    "explanation": "37 parties have source code U (unknown) where the baseline holds M or F (S06).",
+    "explanation": "37 parties have source code U (unknown) where the baseline holds M or F.",
     "agreement_pct": 95.8
    },
    {
@@ -13852,7 +15137,7 @@ window.REPORT_DATA = {
     "disagree_source_unknown": 37,
     "unexplained": 0,
     "status": "explained",
-    "explanation": "37 parties have source code U (unknown) where the baseline holds M or F (S06)."
+    "explanation": "37 parties have source code U (unknown) where the baseline holds M or F."
    },
    {
     "field": "MRTSTA",
@@ -13873,525 +15158,166 @@ window.REPORT_DATA = {
    "BC001": 868
   }
  },
- "scenarios": [
-  {
-   "scenario": "S01",
-   "order": 1,
-   "title": "Repeated party profiles",
-   "persona": "Data steward",
-   "status_label": "Observed risk",
-   "signal": "grain.exact_repeat_rows",
-   "signal_value": 200,
-   "detected": true,
-   "insight": "101 of 1,000 party keys repeat in personalcustdetails and 200 rows are exact copies (up to 4 rows per key). A raw join to paf_address_cleansed returns 1,436 row pairs.",
-   "decision_ask": "Confirm the record grain of personalcustdetails and approve a current-record rule before repeated rows are collapsed.",
-   "owner": "Data owner",
-   "mapping": {
-    "targets": [
-     "BA001.PARTY_ID",
-     "BA000.CUSNBR"
-    ],
-    "category": "Candidate / key review"
+ "readout": {
+  "kpis": {
+   "parties": 1000,
+   "source_tables": 4,
+   "baseline_tables": 3,
+   "target_fields": 41,
+   "checks_failing": 10,
+   "checks_review": 2,
+   "findings": 17,
+   "mappings_by_category": {
+    "Candidate / key review": 2,
+    "Open mapping": 4,
+    "Low confidence": 1,
+    "Key role decision": 1,
+    "Type conversion": 2,
+    "Semantic candidate": 14,
+    "Unmapped": 9,
+    "Code / type mapping": 3,
+    "Layer / code review": 3,
+    "Ambiguous": 2
    },
-   "ui": "profile/personalcustdetails",
-   "planted_steps": 1,
-   "business_question": "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key? (H5)",
-   "reconcile": {
-    "outcome": "collapsed",
-    "expect": "equals_planted"
+   "decisions": {
+    "accept": 25,
+    "defer": 1
    },
-   "steps": [
-    "exact_repeat_rows"
-   ]
+   "open_decisions": 2,
+   "controls": {
+    "controls": 51,
+    "pass": 49,
+    "explained": 2,
+    "fail": 0,
+    "unexplained": 0
+   },
+   "target_rows": {
+    "BA000": 988,
+    "BA001": 988,
+    "BC001": 868
+   }
   },
-  {
-   "scenario": "S02",
-   "order": 2,
-   "title": "Conflicting party profile versions",
-   "persona": "Data steward",
-   "status_label": "Observed risk",
-   "signal": "grain.conflicting_keys",
-   "signal_value": 12,
-   "detected": true,
-   "insight": "12 party keys carry two different values for marital_status. No effective date or load sequence says which version is current.",
-   "decision_ask": "Decide the current-record rule (latest load, most complete, or steward choice). Until then these parties are held out of BA001.",
-   "owner": "Data owner",
-   "mapping": {
-    "targets": [
-     "BA001.MRTSTA"
-    ],
-    "category": "Candidate / key review"
+  "checks": [
+   {
+    "id": "C01",
+    "rule": "party_id is a unique record key in personalcustdetails",
+    "table": "personalcustdetails",
+    "column": "party_id",
+    "severity": "high",
+    "count": 101,
+    "denominator": 1000,
+    "status": "fail"
    },
-   "ui": "profile/personalcustdetails",
-   "planted_steps": 1,
-   "business_question": "When a party key repeats, do the repeated rows agree on business attributes?",
-   "reconcile": {
-    "outcome": "held",
-    "expect": "equals_planted"
+   {
+    "id": "C02",
+    "rule": "No party carries conflicting profile versions",
+    "table": "personalcustdetails",
+    "column": "party_id",
+    "severity": "high",
+    "count": 12,
+    "denominator": 1000,
+    "status": "fail"
    },
-   "steps": [
-    "conflicting_version"
-   ]
-  },
-  {
-   "scenario": "S03",
-   "order": 3,
-   "title": "Address repeats vs address versions",
-   "persona": "Data steward",
-   "status_label": "Observed risk",
-   "signal": "grain.multi_version_keys",
-   "signal_value": 120,
-   "detected": true,
-   "insight": "120 parties have more than one distinct address and 53 rows are exact repeat loads. Effective dates present: no, so address history cannot be told apart from duplicate ingestion.",
-   "decision_ask": "Define the primary-address and address-history rule (and an effective-dating source) before BC001 is loaded for these parties.",
-   "owner": "Data owner",
-   "mapping": {
-    "targets": [
-     "BC001.PARTY_ID"
-    ],
-    "category": "Candidate / key review"
+   {
+    "id": "C03",
+    "rule": "One current address per party",
+    "table": "paf_address_cleansed",
+    "column": "party_id",
+    "severity": "high",
+    "count": 120,
+    "denominator": 1000,
+    "status": "fail"
    },
-   "ui": "profile/paf_address_cleansed",
-   "planted_steps": 2,
-   "business_question": "Are repeated address rows separate versions or duplicate loads? (H6)",
-   "reconcile": {
-    "outcome": [
-     "collapsed",
-     "held"
-    ],
-    "expect": "equals_planted"
+   {
+    "id": "C04",
+    "rule": "Every IDV row references a known party",
+    "table": "ets_idv_sample_file",
+    "column": "party_id",
+    "severity": "high",
+    "count": 8,
+    "denominator": 910,
+    "status": "fail"
    },
-   "steps": [
-    "multi_version_no_effective_date",
-    "exact_repeat_rows"
-   ]
-  },
-  {
-   "scenario": "S04",
-   "order": 4,
-   "title": "Date of birth stored as mixed-format strings",
-   "persona": "Data engineer",
-   "status_label": "Observed risk",
-   "signal": "validity.strict_vs_aware",
-   "signal_value": 436,
-   "detected": true,
-   "insight": "A strict yyyy-MM-dd parser accepts 741 of 1,177 populated dates; a format-aware parser accepts 1,151. 26 values (sentinels and impossible dates) need review. Formats found: yyyy-MM-dd (728), dd-MM-yyyy (245), yyyyMMdd (89), MMM-dd-yy (89). 89 two-digit years need a century rule (a date after the as-of date moves back 100 years).",
-   "decision_ask": "Approve the per-row mask rule and the treatment of 1900-01-01 sentinels and impossible dates (load as NULL and raise an exception).",
-   "owner": "Data engineering + data owner",
-   "mapping": {
-    "targets": [
-     "BA001.DTEBIR"
-    ],
-    "category": "Type conversion"
+   {
+    "id": "C05",
+    "rule": "One IDV decision per party",
+    "table": "ets_idv_sample_file",
+    "column": "decision",
+    "severity": "medium",
+    "count": 43,
+    "denominator": 867,
+    "status": "fail"
    },
-   "ui": "mapping/BA001.DTEBIR",
-   "planted_steps": 2,
-   "business_question": "Can date_of_birth be converted to the 8-digit numeric DTEBIR without losing records?",
-   "reconcile": {
-    "outcome": [
-     "transformed",
-     "nullified"
-    ],
-    "expect": "accounted"
+   {
+    "id": "C07",
+    "rule": "ets_party_id is populated and unique per party",
+    "table": "prep_cust_details",
+    "column": "ets_party_id",
+    "severity": "high",
+    "count": 40,
+    "denominator": 1000,
+    "status": "fail"
    },
-   "steps": [
-    "null_vs_blank",
-    "mixed_date_formats"
-   ]
-  },
-  {
-   "scenario": "S05",
-   "order": 5,
-   "title": "National Insurance number screening",
-   "persona": "Data steward",
-   "status_label": "Observed risk",
-   "signal": "validity.pattern",
-   "signal_value": 267,
-   "detected": true,
-   "insight": "767 of 1,034 populated NIN values match the screening pattern as stored. 145 only need spaces removed; 81 are masked at source; 21 use a disallowed prefix and 20 look like temporary numbers. Treat failures as review candidates, not confirmed defects.",
-   "decision_ask": "Confirm permitted use, masking and retention of NIN, and whether masked or temporary values may be loaded.",
-   "owner": "Data protection + data owner",
-   "mapping": {
-    "targets": [
-     "BA001.NINNBR"
-    ],
-    "category": "Semantic candidate"
+   {
+    "id": "C10",
+    "rule": "No sentinel dates of birth (1900-01-01 and similar)",
+    "table": "personalcustdetails",
+    "column": "date_of_birth",
+    "severity": "medium",
+    "count": 13,
+    "denominator": 1212,
+    "status": "fail"
    },
-   "ui": "mapping/BA001.NINNBR",
-   "planted_steps": 5,
-   "business_question": "How many NIN values pass the UK screening pattern, and why do the rest fail?",
-   "reconcile": {
-    "outcome": [
-     "transformed",
-     "nullified"
-    ],
-    "expect": "accounted"
+   {
+    "id": "C12",
+    "rule": "Every party has an IDV decision",
+    "table": "ets_idv_sample_file",
+    "column": "party_id",
+    "severity": "low",
+    "count": 141,
+    "denominator": 1000,
+    "status": "review"
    },
-   "steps": [
-    "null_vs_blank",
-    "invalid_pattern",
-    "masked_values",
-    "invalid_pattern",
-    "invalid_pattern"
-   ]
-  },
-  {
-   "scenario": "S06",
-   "order": 6,
-   "title": "Gender and marital codes need lookups",
-   "persona": "Business analyst",
-   "status_label": "Observed risk",
-   "signal": "crosswalk.unmapped",
-   "signal_value": 641,
-   "detected": true,
-   "insight": "gender uses 8 distinct source codes (4 spellings of the same values). 23 rows carry codes with no agreed target value: X.",
-   "decision_ask": "Approve the gender_code_mapping and marital_status_mapping crosswalks and decide the target value for the unmapped codes.",
-   "owner": "Business data steward",
-   "mapping": {
-    "targets": [
-     "BA001.SEX",
-     "BA001.MRTSTA"
-    ],
-    "category": "Code / type mapping"
+   {
+    "id": "C15",
+    "rule": "CUSNBR is a unique record key in baseline_ba000",
+    "table": "baseline_ba000",
+    "column": "CUSNBR",
+    "severity": "medium",
+    "count": 286,
+    "denominator": 955,
+    "status": "fail"
    },
-   "ui": "mapping/BA001.SEX",
-   "planted_steps": 4,
-   "business_question": "Do gender and marital_status values all have an agreed SEX / MRTSTA code?",
-   "reconcile": {
-    "outcome": [
-     "transformed",
-     "nullified"
-    ],
-    "expect": "accounted"
+   {
+    "id": "C16",
+    "rule": "PARTY_ID is a unique record key in baseline_ba001",
+    "table": "baseline_ba001",
+    "column": "PARTY_ID",
+    "severity": "medium",
+    "count": 382,
+    "denominator": 955,
+    "status": "fail"
    },
-   "steps": [
-    "null_vs_blank",
-    "code_variants",
-    "null_vs_blank",
-    "code_variants"
-   ]
-  },
-  {
-   "scenario": "S07",
-   "order": 7,
-   "title": "ETS vs CDM party key role",
-   "persona": "Data architect",
-   "status_label": "Observed risk",
-   "signal": "join.key_match",
-   "signal_value": 40,
-   "detected": true,
-   "insight": "cdm_party_id has 1,000 distinct keys and matches personalcustdetails; ets_party_id has 960 distinct keys, 30 missing and 10 shared by more than one party. The keys must not be coalesced or joined by assumption.",
-   "decision_ask": "Confirm cdm_party_id as the key for the CIS layer and record the ETS key only for lineage.",
-   "owner": "Data architect",
-   "mapping": {
-    "targets": [
-     "BA001.PARTY_ID"
-    ],
-    "category": "Key role decision"
+   {
+    "id": "C17",
+    "rule": "PARTY_ID is a unique record key in baseline_bc001",
+    "table": "baseline_bc001",
+    "column": "PARTY_ID",
+    "severity": "medium",
+    "count": 215,
+    "denominator": 861,
+    "status": "fail"
    },
-   "ui": "profile/prep_cust_details",
-   "planted_steps": 2,
-   "business_question": "Which prep_cust_details key should link to BA001.PARTY_ID: ets_party_id or cdm_party_id?",
-   "reconcile": {
-    "outcome": "loaded",
-    "expect": "accounted"
-   },
-   "steps": [
-    "missing_key",
-    "key_collision"
-   ]
-  },
-  {
-   "scenario": "S08",
-   "order": 8,
-   "title": "ETS raw vs CDM normalised country layer",
-   "persona": "Data architect",
-   "status_label": "Observed risk",
-   "signal": "mapping.layer_tiebreak",
-   "signal_value": 99.1,
-   "detected": true,
-   "insight": "Both layers match the target by name. The profile settles it: cdm_country_of_birth is 99.1% valid ISO 3166 codes, against 0.0% for ets_country_of_birth.",
-   "decision_ask": "Approve the CDM layer as the source for COUBIRISO / COUNAT1 and the fix for its non-ISO values (e.g. UK).",
-   "owner": "Data architect",
-   "mapping": {
-    "targets": [
-     "BA001.COUBIRISO",
-     "BA001.COUNAT1"
-    ],
-    "category": "Layer / code review"
-   },
-   "ui": "mapping/BA001.COUBIRISO",
-   "planted_steps": 2,
-   "business_question": "Should COUBIRISO and COUNAT1 come from the ETS input or the CDM-normalised layer?",
-   "reconcile": {
-    "outcome": "transformed",
-    "expect": "accounted"
-   },
-   "steps": [
-    "layer_divergence",
-    "layer_divergence"
-   ]
-  },
-  {
-   "scenario": "S09",
-   "order": 9,
-   "title": "NULL vs blank",
-   "persona": "Data engineer",
-   "status_label": "Observed risk",
-   "signal": "completeness.blank",
-   "signal_value": 71,
-   "detected": true,
-   "insight": "middle_name: 663 NULL and 71 empty-string values out of 1,212. They mean different things and are reported separately; the load preserves the distinction.",
-   "decision_ask": "Agree whether empty strings should load as blank or NULL in BA001 / BC001, and the acceptable null rate for optional names.",
-   "owner": "Data owner",
-   "mapping": {
-    "targets": [
-     "BA001.NAMFST2",
-     "BC001.ADRBLDNAM"
-    ],
-    "category": "Semantic candidate"
-   },
-   "ui": "profile/personalcustdetails",
-   "planted_steps": 4,
-   "business_question": "Are missing values NULL or empty strings, and does the target need them kept apart?",
-   "reconcile": {
-    "outcome": "loaded",
-    "expect": "accounted"
-   },
-   "steps": [
-    "null_vs_blank",
-    "null_vs_blank",
-    "null_vs_blank",
-    "null_vs_blank"
-   ]
-  },
-  {
-   "scenario": "S10",
-   "order": 10,
-   "title": "IDV decision conflicts and orphans",
-   "persona": "Data steward",
-   "status_label": "Observed risk",
-   "signal": "join.orphans",
-   "signal_value": 8,
-   "detected": true,
-   "insight": "8 IDV rows reference parties that do not exist and 43 parties have contradictory decisions. The decision codes have no agreed meaning in IDCHKSTA yet.",
-   "decision_ask": "Provide the IDCHKSTA code dictionary and the rule for parties with more than one IDV decision.",
-   "owner": "Financial crime operations",
-   "mapping": {
-    "targets": [
-     "BA000.IDCHKSTA"
-    ],
-    "category": "Low confidence"
-   },
-   "ui": "mapping/BA000.IDCHKSTA",
-   "planted_steps": 3,
-   "business_question": "Can ets_idv_sample_file.decision populate BA000.IDCHKSTA?",
-   "reconcile": {
-    "outcome": [
-     "held",
-     "rejected"
-    ],
-    "expect": "equals_planted"
-   },
-   "steps": [
-    "null_vs_blank",
-    "conflicting_version",
-    "orphan_keys"
-   ]
-  },
-  {
-   "scenario": "S11",
-   "order": 11,
-   "title": "House number type risk",
-   "persona": "Data engineer",
-   "status_label": "Observed risk",
-   "signal": "validity.type",
-   "signal_value": 96,
-   "detected": true,
-   "insight": "1,027 of 1,123 house numbers cast cleanly to a number. 34 have leading zeros that a numeric target drops and 62 are alphanumeric (e.g. 12A) and cannot be stored in ADRBLDNBR.",
-   "decision_ask": "Decide where alphanumeric house numbers go (building name or a text field) and whether ADRBLDNBR should stay numeric.",
-   "owner": "Data architect",
-   "mapping": {
-    "targets": [
-     "BC001.ADRBLDNBR"
-    ],
-    "category": "Type conversion"
-   },
-   "ui": "mapping/BC001.ADRBLDNBR",
-   "planted_steps": 1,
-   "business_question": "Can m-ad-house-no be cast to the numeric ADRBLDNBR without losing meaning?",
-   "reconcile": {
-    "outcome": [
-     "transformed",
-     "nullified"
-    ],
-    "expect": "accounted"
-   },
-   "steps": [
-    "type_risk"
-   ]
-  },
-  {
-   "scenario": "S12",
-   "order": 12,
-   "title": "Region reference-data value-set difference",
-   "persona": "Business analyst",
-   "status_label": "Fixture tested",
-   "signal": "refdata.symmetric_diff",
-   "signal_value": 1,
-   "detected": true,
-   "insight": "10 source labels and 9 target codes share no values directly (19 values in the symmetric difference). 9 labels have an explicit mapping; unmapped: Northern Ireland.",
-   "decision_ask": "Add a target code for the unmapped region label(s) or agree a fallback before region is used in reporting.",
-   "owner": "Reference data owner",
-   "mapping": {},
-   "ui": "mapping/refdata",
-   "planted_steps": 1,
-   "business_question": "Do source region labels and target region codes describe the same value set?",
-   "reconcile": {
-    "outcome": "nullified",
-    "expect": "equals_planted"
-   },
-   "steps": [
-    "value_set_gap"
-   ]
-  },
-  {
-   "scenario": "S13",
-   "order": 13,
-   "title": "Consent and contact flags cannot be inferred",
-   "persona": "Data protection officer",
-   "status_label": "Observed risk",
-   "signal": "mapping.unmapped",
-   "signal_value": 4,
-   "detected": true,
-   "insight": "No source column supports BA001.DNPFACIND, BA001.DNPINTIND, BA001.NOTFAXIND, BA001.NOTSMSMKT. These are consent and contact-preference indicators: they must not be inferred from contact-method fields.",
-   "decision_ask": "Identify the system of record for marketing and contact consent, or approve loading these indicators as unset with a remediation plan.",
-   "owner": "Data protection officer",
-   "mapping": {
-    "targets": [
-     "BA001.DNPFACIND",
-     "BA001.DNPINTIND",
-     "BA001.NOTFAXIND",
-     "BA001.NOTSMSMKT"
-    ],
-    "category": "Unmapped"
-   },
-   "ui": "mapping/unmapped",
-   "planted_steps": 0,
-   "business_question": "Is there a source for the BA001 consent and contact-preference indicators?",
-   "reconcile": {
-    "outcome": "n/a",
-    "expect": "n/a"
-   },
-   "steps": []
-  },
-  {
-   "scenario": "S14",
-   "order": 14,
-   "title": "Joint balances double-counted across holders",
-   "persona": "Finance analyst",
-   "status_label": "Scenario tested · source open",
-   "signal": "hypothesis.joint_double_count",
-   "signal_value": 1556101.28,
-   "detected": true,
-   "insight": "Summing savings over relationship rows gives £10,498,306.99 against £8,942,205.71 at account grain: £1,556,101.28 is repeated by 120 joint accounts. For 40 joint mortgages, exposure is overstated by £9,318,743.02.",
-   "decision_ask": "Adopt holder-share attribution for all customer-level monetary measures and validate against approved servicing controls on real account data.",
-   "owner": "Finance + data owner",
-   "mapping": {},
-   "ui": "hypotheses/H1",
-   "planted_steps": 0,
-   "business_question": "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)",
-   "reconcile": {
-    "outcome": "control",
-    "expect": "accounted"
-   },
-   "steps": []
-  },
-  {
-   "scenario": "S15",
-   "order": 15,
-   "title": "Posted vs available balance (H2 fixture)",
-   "persona": "Finance analyst",
-   "status_label": "Fixture tested",
-   "signal": "hypothesis.h2_fixture",
-   "signal_value": 2,
-   "detected": true,
-   "insight": "Across 7 controlled cases, available = posted − holds − pending debits + pending credits reconciles 5 times, leaves 1 residual and cannot be evaluated 1 time(s) because an input is missing. This proves the check path, not the meaning of any live field.",
-   "decision_ask": "Product owners to confirm sign conventions, timing and overdraft rules before BAL_1 / BAL_2 are given business names.",
-   "owner": "Product owner",
-   "mapping": {},
-   "ui": "hypotheses/H2",
-   "planted_steps": 0,
-   "business_question": "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?",
-   "reconcile": {
-    "outcome": "control",
-    "expect": "accounted"
-   },
-   "steps": []
-  },
-  {
-   "scenario": "S16",
-   "order": 16,
-   "title": "Baseline snapshot repeats",
-   "persona": "Migration lead",
-   "status_label": "Observed risk",
-   "signal": "grain.exact_repeat_rows",
-   "signal_value": 435,
-   "detected": true,
-   "insight": "baseline_ba000: 1,390 rows for 955 keys; 286 keys repeat and 435 rows are exact copies (up to 3 rows per key). Counts must use distinct keys before any parallel-run comparison.",
-   "decision_ask": "Confirm the baseline snapshots are de-duplicated on CUSNBR / PARTY_ID before they are used as the parallel-run control.",
-   "owner": "Migration lead",
-   "mapping": {
-    "targets": [
-     "BA000.CUSNBR",
-     "BA001.PARTY_ID"
-    ],
-    "category": "Candidate / key review"
-   },
-   "ui": "profile/baseline_ba001",
-   "planted_steps": 3,
-   "business_question": "Can the CIS baseline snapshots be used as a parallel-run control, or do repeated rows inflate the counts? (runbook §10)",
-   "reconcile": {
-    "outcome": "collapsed",
-    "expect": "equals_planted"
-   },
-   "steps": [
-    "exact_repeat_rows",
-    "exact_repeat_rows",
-    "exact_repeat_rows"
-   ]
-  },
-  {
-   "scenario": "S17",
-   "order": 17,
-   "title": "Address standardisation",
-   "persona": "Data steward",
-   "status_label": "Observed risk",
-   "signal": "crosswalk.unmapped",
-   "signal_value": 72,
-   "detected": true,
-   "insight": "m-ad-cntry holds 4 distinct values where one ISO code is expected; 3 are spelling variants (72 rows) that a crosswalk must map to GB; 0 rows hold codes with no crosswalk entry.",
-   "decision_ask": "Approve the country crosswalk (UK / United Kingdom / GBR -> GB) and upper-casing of postcode outward codes for BC001.",
-   "owner": "Data steward",
-   "mapping": {
-    "targets": [
-     "BC001.COUISOCDE",
-     "BC001.OUTCDE"
-    ],
-    "category": "Code / type mapping"
-   },
-   "ui": "profile/paf_address_cleansed",
-   "planted_steps": 3,
-   "business_question": "Do the address country and postcode values need standardising before they load to BC001?",
-   "reconcile": {
-    "outcome": "transformed",
-    "expect": "accounted"
-   },
-   "steps": [
-    "code_variants",
-    "invalid_pattern",
-    "null_vs_blank"
-   ]
-  }
- ]
+   {
+    "id": "C18",
+    "rule": "Source parties not yet in the CIS baseline (new to CIS: load as inserts)",
+    "table": "baseline_ba001",
+    "column": "PARTY_ID",
+    "severity": "low",
+    "count": 45,
+    "denominator": 1000,
+    "status": "review"
+   }
+  ]
+ }
 };

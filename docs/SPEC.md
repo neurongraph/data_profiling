@@ -149,6 +149,17 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
 | 5 Hypotheses | H1–H6 cards with status tags and computed figures; H2 formula and fixture outcomes |
 | 6 Load & reconciliation | Gate status, control totals, held and rejected reasons, segmentation reconciliation, next actions for owners and engineering |
 
+**Revised after the UX review (phase 8b).** The page now follows the demo, not the report:
+- **Setup** comes first and has three parts:
+  1. **Connect:** source, target and baseline schemas with tables, rows and columns.
+  2. **Metadata:** source and target dictionaries, key roles, lineage scope, crosswalks, value sets, validity rules, the 18 business rules, privacy classes and segmentation bands.
+  3. **Run:** a stepper (profile → propose → steward review → load → reconcile), started by a button or by a copyable Claude Code prompt.
+- **Tab order:** the other tabs unlock stage by stage. The readout comes last.
+- **Two modes:**
+  - *Live*: `python -m smig.serve` runs the real steps and writes decisions to `out/decisions.json`, so the gate really blocks the load. A changed decision clears the load.
+  - *Replay*: the published page walks through the recorded run.
+- **Audience wording:** findings are presented as found in the data, never as "planted". Scenario ids and the Scenario coverage tab appear only in presenter mode, behind the gear icon, which also holds skip-to-results and reset.
+
 ### 2.9 Acceptance criteria
 1. `python -m smig.workflow run-all --accept-all` runs offline with the standard library only and produces `report_data.js`. Without `--accept-all` it stops at the steward gate.
 2. Grain checks hit 1,000 / 1,600 / 1,800 / 11,520, and every reconciliation control shows 0 unexplained.
@@ -267,8 +278,8 @@ Every planted record must land in exactly one bucket. Row level: `source rows = 
 ### 3.5 UI and skills
 - **UI:**
   - Readout: a **Decision asks** panel (one card per scenario: insight, owner, ask, status).
-  - Every finding, mapping row and reconcile line carries its scenario tag.
-  - A **Scenarios** tab shows define → detected → reconciled with pass ticks.
+  - Every finding, mapping row and hypothesis carries its scenario tag in presenter mode only (see §2.8, phase 8b).
+  - A presenter-only **Scenario coverage** tab shows define → injected → detected → reconciled.
   - Deep links from `demo.ui`.
 - **Skills:**
   - New `design-scenario`: interviews the presenter (story, persona, question, target field, desired outcome), picks or proposes an injector, writes the TOML, then runs `check`, `run-all` and `verify` and shows the rendered insight. If verification fails it adjusts rate/params, or reports that a new injector is needed.

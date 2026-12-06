@@ -7,12 +7,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;600&display=swap">
 <style>
-/* VOICE work: a migration readout for leads and data stewards
-   IDEA an IBM Carbon product screen (UI shell, tabs, data tables, tags) for a steward-gated migration
-   PICTURE "where every source row went": one stacked bar per source table, loaded / collapsed / held / rejected
+/* VOICE work: a migration workbench for leads and data stewards, run live or replayed
+   IDEA an IBM Carbon product screen: connect two databases, read the metadata, run, decide, load, reconcile
+   PICTURE the run stepper on Setup; "where every source row went" (stacked bucket bars) on the readout
    COLOUR Carbon g10 by day, g100 by night; blue 60 leads, purple, yellow and red mark the row buckets
-   TYPE IBM Plex Sans (300 for figures) + IBM Plex Mono for codes and SQL
-   LAYOUT laptop: finding title + KPI row, then the bucket chart beside the decision asks; phone: title, chart, KPIs, asks */
+   TYPE IBM Plex Sans (300 for figures) + IBM Plex Mono for codes, prompts and SQL
+   LAYOUT laptop: Connect cards in a row, metadata grid, then stepper beside the agent prompt; phone: one column */
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f4f4,#161616);--layer:light-dark(#ffffff,#262626);--layer2:light-dark(#e8e8e8,#393939);--ink:light-dark(#161616,#f4f4f4);
 --mute:light-dark(#525252,#c6c6c6);--line:light-dark(#e0e0e0,#393939);--strong:light-dark(#8d8d8d,#6f6f6f);--acc:light-dark(#0f62fe,#78a9ff);
@@ -28,19 +28,30 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;letter-spacing:.16px;overflow-x:clip}
 code,pre,.mono{font-family:'IBM Plex Mono',Menlo,Consolas,monospace;font-size:13px}
-header{background:var(--shell);color:var(--shellink);border-bottom:1px solid #393939}
-.shell{display:flex;align-items:center;gap:12px;height:48px;padding:0 max(16px,2vw);font-size:14px}
-.shell b{font-weight:600}.shell span{color:#c6c6c6}.shell .prov{margin-left:auto;font-size:12px;color:#c6c6c6;white-space:nowrap}
+header{background:var(--shell);color:var(--shellink);border-bottom:1px solid #393939;position:relative}
+.shell{display:flex;align-items:center;gap:12px;height:48px;padding:0 0 0 max(16px,2vw);font-size:14px}
+.shell b{font-weight:600;white-space:nowrap}.shell .ctx{color:#c6c6c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mode{margin-left:auto;font-size:12px;color:#c6c6c6;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.mode i{width:8px;height:8px;border-radius:50%;background:#8d8d8d;display:inline-block}.mode.live i{background:#42be65}
+.gear{width:48px;height:48px;padding:0;background:transparent;color:#f4f4f4;display:grid;place-items:center;flex:none}
+.gear:hover,.gear[aria-expanded=true]{background:#393939}
+.panel{position:absolute;right:0;top:48px;width:min(360px,100vw);background:var(--layer);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:10;padding:16px 20px 20px}
+.panel h2{font-size:16px;font-weight:600;margin:0 0 12px}.panel .row{display:grid;gap:8px;margin:12px 0}
+.panel label.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.panel input[type=checkbox]{width:16px;height:16px;margin:2px 0 0;accent-color:var(--acc);flex:none}
 nav{background:var(--layer);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 nav .in{display:flex;padding:0 max(16px,2vw);width:max-content}
-nav a{display:block;padding:0 16px;line-height:46px;border-bottom:3px solid transparent;color:var(--mute);text-decoration:none;white-space:nowrap}
+nav a{display:flex;align-items:center;gap:6px;padding:0 16px;line-height:46px;border-bottom:3px solid transparent;color:var(--mute);text-decoration:none;white-space:nowrap}
 nav a:hover{background:var(--layer2);color:var(--ink)}nav a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+nav a.locked{color:var(--strong)}nav a .n{font-size:12px;color:var(--strong);font-weight:400}
+nav .sep{width:1px;background:var(--line);margin:10px 8px}nav a.pres{color:var(--purple)}
 main{padding:24px max(16px,2vw) 48px;max-width:1584px;margin:0 auto}
 section.tab{display:none}section.tab.on{display:block}
-h1{font-size:clamp(26px,3.2vw,40px);line-height:1.12;font-weight:300;letter-spacing:-.01em;margin:0 0 8px;max-width:30ch}
+h1{font-size:clamp(26px,3.2vw,40px);line-height:1.12;font-weight:300;letter-spacing:-.01em;margin:0 0 8px;max-width:32ch}
 h2{font-size:20px;line-height:1.3;font-weight:400;margin:0 0 4px}h3{font-size:16px;font-weight:600;margin:20px 0 8px}
 .lede{color:var(--mute);font-size:16px;margin:0 0 20px;max-width:75ch}
 .sub{color:var(--mute);margin:0 0 16px;max-width:80ch}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.32px;color:var(--mute);margin:28px 0 8px;display:flex;align-items:center;gap:8px}
+.eyebrow b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:24px}
 .kpi{background:var(--layer);padding:14px 16px}.kpi b{display:block;font-size:clamp(26px,2.6vw,34px);font-weight:300;line-height:1.15;white-space:nowrap}
 .kpi small{color:var(--mute);font-size:13px}.kpi.alert b{color:var(--bad)}.kpi.ok b{color:var(--good)}
@@ -48,6 +59,24 @@ h2{font-size:20px;line-height:1.3;font-weight:400;margin:0 0 4px}h3{font-size:16
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .card{background:var(--layer);padding:16px 20px 20px;margin-bottom:16px}
 .card.flush{padding:0}.card.flush>.hd{padding:16px 20px 8px}
+.db{border-top:3px solid var(--acc)}.db.tgt{border-top-color:var(--purple)}.db.base{border-top-color:var(--strong)}
+.db .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.db .schema{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.tlist{margin-top:12px;border-top:1px solid var(--line)}
+.tlist details{border-bottom:1px solid var(--line)}.tlist summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;cursor:pointer;color:var(--ink)}
+.tlist summary span:last-child{color:var(--mute);font-size:13px;white-space:nowrap}.tlist .cols{padding:0 0 10px;font-size:13px}
+.tlist .cols div{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:2px 12px;padding:2px 0}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.meta>div{background:var(--layer);padding:14px 16px}.meta b{font-size:28px;font-weight:300;line-height:1.1}.meta h3{margin:0 0 6px;font-size:14px}
+.meta p{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.steps .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--strong);display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.steps li.done .dot{background:var(--good);border-color:var(--good);color:#fff}.steps li.run .dot{border-color:var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.wait .dot{border-color:var(--warn);color:var(--warn)}.steps li.now{background:var(--accbg);margin:0 -12px;padding:12px}
+.steps b{font-weight:600}.steps p{margin:2px 0 0;color:var(--mute);font-size:13px}.steps .who{font-size:12px;color:var(--mute);float:right;margin-left:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.prompt{background:var(--bg);padding:12px 14px;font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.5;white-space:pre-wrap;border-left:3px solid var(--purple)}
+.log{background:#161616;color:#c6c6c6;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px 12px;max-height:180px;overflow:auto;white-space:pre-wrap;margin-top:12px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{font-weight:600;text-align:left;padding:10px 12px;background:var(--layer2);white-space:nowrap;border-bottom:1px solid var(--strong)}
@@ -80,55 +109,67 @@ tr.detail>td{background:var(--bg);padding:16px 20px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
 .ctl label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
 select,input[type=search],input[type=text]{font:14px 'IBM Plex Sans',sans-serif;height:40px;padding:0 12px;background:var(--layer);color:var(--ink);border:0;border-bottom:1px solid var(--strong);min-width:150px}
-select:focus,input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.card select,.card input[type=text],tr.detail input[type=text]{background:var(--bg)}tr.detail input[type=text]{background:var(--layer)}
+select:focus,input:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 button{font:14px 'IBM Plex Sans',sans-serif;height:40px;padding:0 16px;border:0;cursor:pointer;background:var(--acc);color:#fff}
-button.ghost{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}button.sec{background:#393939;color:#fff}
+button.ghost{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}button.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.4;cursor:default}
 .seg{display:inline-flex;flex-wrap:wrap}.seg button{background:var(--layer);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 pre{background:var(--layer);padding:12px;overflow-x:auto;margin:6px 0;white-space:pre}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:8px 0 12px}
 .kv div{background:var(--layer);padding:10px 12px}.kv b{display:block;font-size:22px;font-weight:300}.kv small{color:var(--mute);font-size:12px}
-.verdict{padding:10px 14px;background:var(--warnbg);color:var(--ink);border-left:3px solid var(--warn);margin:8px 0}
-.verdict.ok{background:var(--goodbg);border-color:var(--good)}
+.verdict{padding:10px 14px;background:var(--warnbg);color:var(--ink);border-left:3px solid var(--warn);margin:8px 0 16px}
+.verdict.ok{background:var(--goodbg);border-color:var(--good)}.verdict.info{background:var(--accbg);border-color:var(--acc)}.verdict.err{background:var(--badbg);border-color:var(--bad)}
+.verdict a{color:var(--acc)}
 .dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 20px}
 .note{font-size:13px;color:var(--mute)}
-details summary{cursor:pointer;color:var(--acc);margin:8px 0}
+details>summary{cursor:pointer;color:var(--acc);margin:8px 0}.tlist details>summary{margin:0}
 .empty{padding:40px;text-align:center;color:var(--mute)}
-@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.asks{max-height:none}}
-@media(max-width:600px){.shell .prov{display:none}table{font-size:13px}th,td{padding:6px 6px}.flow .row{grid-template-columns:minmax(0,1fr) auto}.flow .bar{grid-column:1/-1;grid-row:2}
+.lockcard{background:var(--layer);padding:40px 24px;text-align:center}.lockcard h2{margin-bottom:8px}.lockcard p{color:var(--mute);max-width:60ch;margin:0 auto 16px}
+.lockcard .ctl{justify-content:center}
+#banner:empty{display:none}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.asks{max-height:none}.shell .ctx{display:none}}
+@media(max-width:600px){.mode span{display:none}table{font-size:13px}th,td{padding:6px 6px}.flow .row{grid-template-columns:minmax(0,1fr) auto}.flow .bar{grid-column:1/-1;grid-row:2}
 .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 8px;text-align:right}
 .stack td::before{content:attr(data-l);color:var(--mute);text-align:left;font-weight:600}.stack td.n{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.steps li.run .dot{animation:none}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
 </style>
 </head>
 <body>
-<header><div class="shell"><b>Business Data Profiling</b><span>customer savings · VM-aligned source → CIS-aligned target</span><span class="prov" id="prov"></span></div></header>
-<nav aria-label="Report sections"><div class="in" id="tabs">
-<a href="#readout" data-tab="readout">Executive readout</a><a href="#profile" data-tab="profile">Classic DQ profile</a>
-<a href="#mapping" data-tab="mapping">Source → target lineage</a><a href="#segmentation" data-tab="segmentation">Segmentation</a>
-<a href="#hypotheses" data-tab="hypotheses">Hypotheses</a><a href="#reconcile" data-tab="reconcile">Load &amp; reconciliation</a><a href="#scenarios" data-tab="scenarios">Scenarios</a>
-</div></nav>
+<header><div class="shell"><b>Business Data Profiling</b><span class="ctx">customer savings · VM-aligned source → CIS-aligned target</span>
+  <span class="mode" id="mode"><i></i><span id="mode-text">Loading</span></span>
+  <button type="button" class="gear" id="gear" aria-label="Presenter settings" aria-expanded="false" aria-controls="panel" title="Presenter settings">
+    <svg width="20" height="20" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M27 16.76V15.24l1.92-1.68A2 2 0 0 0 29.3 11l-2.36-4a2 2 0 0 0-1.73-1 2 2 0 0 0-.64.1l-2.43.82a11.35 11.35 0 0 0-1.31-.75l-.51-2.52a2 2 0 0 0-2-1.61h-4.68a2 2 0 0 0-2 1.61l-.51 2.52a11.48 11.48 0 0 0-1.32.75L7.43 6.06A2 2 0 0 0 6.79 6a2 2 0 0 0-1.730 1l-2.36 4a2 2 0 0 0 .41 2.51L5 15.24v1.52L3.11 18.44A2 2 0 0 0 2.7 21l2.36 4a2 2 0 0 0 1.73 1 2 2 0 0 0 .64-.1l2.43-.82a11.35 11.35 0 0 0 1.31.75l.51 2.52a2 2 0 0 0 2 1.61h4.72a2 2 0 0 0 2-1.610l.51-2.52a11.48 11.48 0 0 0 1.32-.75l2.42.82a2 2 0 0 0 .64.1 2 2 0 0 0 1.730-1l2.28-4a2 2 0 0 0-.41-2.51ZM25.21 24l-3.43-1.16a8.86 8.86 0 0 1-2.71 1.57L18.36 28h-4.72l-.71-3.55a9.36 9.36 0 0 1-2.7-1.57L6.79 24l-2.36-4 2.72-2.4a8.9 8.9 0 0 1 0-3.13L4.43 12l2.36-4 3.43 1.16a8.86 8.86 0 0 1 2.71-1.570L13.64 4h4.72l.71 3.55a9.36 9.36 0 0 1 2.7 1.57L25.21 8l2.36 4-2.72 2.4a8.9 8.9 0 0 1 0 3.13L27.57 20Z"/><path d="M16 22a6 6 0 1 1 6-6 5.94 5.94 0 0 1-6 6Zm0-10a3.91 3.91 0 0 0-4 4 3.910 3.910 0 0 0 4 4 3.91 3.91 0 0 0 4-4 3.91 3.91 0 0 0-4-4Z"/></svg>
+  </button></div>
+  <div class="panel" id="panel" role="dialog" aria-label="Presenter settings" hidden></div>
+</header>
+<nav aria-label="Report sections"><div class="in" id="tabs"></div></nav>
 <main>
-<div id="nodata" class="empty" hidden>report_data.js was not found. Run <code>python -m smig.workflow run-all --accept-all</code> next to this page.</div>
-<section class="tab" id="tab-readout"></section>
+<div id="banner"></div>
+<div id="nodata" class="empty" hidden>report_data.js was not found. Run <code>python -m smig.workflow run-all --accept-all</code>, or start the live demo with <code>python -m smig.serve</code>.</div>
+<section class="tab" id="tab-setup"></section>
 <section class="tab" id="tab-profile"></section>
 <section class="tab" id="tab-mapping"></section>
 <section class="tab" id="tab-segmentation"></section>
 <section class="tab" id="tab-hypotheses"></section>
 <section class="tab" id="tab-reconcile"></section>
+<section class="tab" id="tab-readout"></section>
 <section class="tab" id="tab-scenarios"></section>
 </main>
 <script src="report_data.js"></script>
 <script>
-{
-const D = window.REPORT_DATA;
+(async () => {
+const FULL = window.REPORT_DATA;                    // the recorded run (replay mode)
+let D = FULL, LIVE = false;                         // D is what the page shows: the recorded run, or the live server's report
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => v === null || v === undefined ? 'n<10' : typeof v === 'number' ? v.toLocaleString('en-GB') : esc(v);
 const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
 const money = v => '£' + Number(v).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CAT = {'Candidate / key review':'purple','Key role decision':'magenta','Type conversion':'cyan','Semantic candidate':'green','Code / type mapping':'teal',
   'Layer / code review':'blue','Low confidence':'warm','Ambiguous':'red','Unmapped':'red','Open mapping':'gray'};
 const STATUS = {'Observed risk':'red','Scenario tested · source open':'blue','Fixture tested':'teal'};
@@ -140,55 +181,205 @@ const bar = (parts, total, labels = true) => `<div class="bar" role="img" aria-l
 const table = (heads, rows, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${heads.map(h => `<th class="${h.n ? 'n' : ''}">${esc(h.t ?? h)}</th>`).join('')}</tr></thead><tbody>${
   rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(heads[i].t ?? heads[i])}" class="${heads[i].n ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const link = (ui, text) => `<a href="#${esc(ui)}">${esc(text)}</a>`;
-const state = {decisions: {}, mpFilter: {table: 'All', cat: '', q: ''}, cx: {combo: '', q: '', size: 25, page: 0}, open: null, pfTable: 'personalcustdetails'};
+const localStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
 
-if (!D) { $('#nodata').hidden = false; }
-else {
-$('#prov').textContent = `${D.meta.provenance.data_status} · as of ${D.meta.provenance.as_of} · aggregate-only, n<${D.meta.suppress_below} suppressed`;
-for (const m of D.mapping.mappings) if (m.decision) state.decisions[m.target] = {decision: m.decision, comment: m.decision_comment || '', by: 'pipeline run', at: ''};
-const K = D.readout.kpis, R = D.reconcile;
+/* ---------------------------------------------------------------- run state */
+const ORDER = ['ready', 'profiled', 'proposed', 'reviewed', 'reconciled'];
+const TABS = [['setup', 'Setup', 0], ['profile', 'Profile', 1], ['mapping', 'Mapping & review', 2], ['segmentation', 'Segmentation', 1],
+  ['hypotheses', 'Hypotheses', 2], ['reconcile', 'Load & reconcile', 4], ['readout', 'Readout', 4]];
+const PRES_TABS = [['scenarios', 'Scenario coverage', 1]];
+const NEED = Object.fromEntries([...TABS, ...PRES_TABS].map(([k, , n]) => [k, n]));
+const LABEL = Object.fromEntries([...TABS, ...PRES_TABS].map(([k, l]) => [k, l]));
+const store = {get: (k, d) => { try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+const R = store.get('bdp-replay', {stage: 'ready', decisions: {}});            // replay: how far the presenter has run, and their decisions
+let PRESENTER = (() => { try { return localStorage.getItem('bdp-presenter') === '1'; } catch { return false; } })();
+const ui = {running: null, busy: false, log: [], mpFilter: {table: 'All', cat: '', q: ''}, cx: {combo: '', q: '', size: 25, page: 0}, open: null, pfTable: 'personalcustdetails'};
+const saveR = () => store.set('bdp-replay', R);
+const recorded = () => Object.fromEntries((FULL?.mapping?.mappings || []).filter(m => m.decision).map(m => [m.target, {decision: m.decision, comment: m.decision_comment || '', by: m.decision_by || 'recorded run', at: ''}]));
+const decisions = () => LIVE ? Object.fromEntries((D.mapping?.mappings || []).filter(m => m.decision).map(m => [m.target, {decision: m.decision, comment: m.decision_comment || '', by: m.decision_by || '', at: ''}])) : R.decisions;
+const pending = () => (D.mapping?.mappings || []).filter(m => m.source && !decisions()[m.target]);
+function stage() {
+  if (LIVE) return D.run.stage;
+  let s = R.stage;
+  if (s === 'proposed' && !pending().length) s = 'reviewed';
+  if (s === 'reviewed' && pending().length) s = 'proposed';
+  return s;
+}
+const at = n => ORDER.indexOf(stage()) >= n;
+const sid = s => PRESENTER ? `<span class="tag purple">${esc(s)}</span>` : '';
+function fastForward(n) {                                         // replay only: jump the recorded run forward to stage n
+  if (ORDER.indexOf(R.stage) < n) R.stage = ORDER[Math.min(n, 4)];
+  if (n >= 4) R.loaded = true;
+  if (n >= 3) for (const [t, d] of Object.entries(recorded())) if (!R.decisions[t]) R.decisions[t] = d;
+  saveR();
+}
+
+const WHAT = {'/api/run': b => `Running ${b.step}`, '/api/decision': b => `Recording ${b.decision} for ${b.target}`, '/api/accept-remaining': () => 'Recording the remaining decisions', '/api/reset': () => 'Regenerating the data and clearing the run'};
+async function api(path, body) {
+  ui.busy = true; $('#banner').innerHTML = `<div class="verdict info" role="status">${esc((WHAT[path] || (() => 'Working'))(body || {}))}…</div>`;
+  try {
+    const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST', headers: {'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store'});
+    const j = await r.json();
+    if (j.log) ui.log.push(...j.log.trim().split('\n').filter(Boolean));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    D = j.report; $('#banner').innerHTML = ''; return j;
+  } catch (e) { $('#banner').innerHTML = `<div class="verdict err">${esc(e.message)}</div>`; throw e; }
+  finally { ui.busy = false; }
+}
+
+/* ---------------------------------------------------------------- run steps */
+const STEPS = [
+  {id: 'profile', name: 'Profile the source and baseline', who: 'agent', calls: ['segment', 'profile'], reach: 1,
+   result: d => `${Object.keys(d.profile.tables).length} tables profiled; ${d.profile.checks.filter(c => c.status === 'fail').length} business-rule checks fail, ${d.profile.checks.filter(c => c.status === 'review').length} to review; ${d.findings.filter(f => f.detected).length} findings raised`},
+  {id: 'propose', name: 'Propose source-to-target mappings', who: 'agent', calls: ['propose', 'hypotheses'], reach: 2,
+   result: d => `${d.mapping.mappings.filter(m => m.source).length} of ${d.mapping.mappings.length} target fields have a candidate source; ${d.mapping.mappings.filter(m => m.status === 'needs_decision').length} need a steward decision`},
+  {id: 'review', name: 'Steward review', who: 'data steward', reach: 3,
+   result: d => `${Object.keys(decisions()).length} mappings decided; ${d.mapping.open_decisions.length} open with no source proposed`},
+  {id: 'load', name: 'Load the target', who: 'agent', calls: ['load'], reach: 4,
+   result: d => { const rows = LIVE ? Object.fromEntries(d.setup.target.map(t => [t.table, t.rows])) : d.reconcile.target_rows; return `${num(rows.BA001)} parties to BA000 / BA001, ${num(rows.BC001)} addresses to BC001`; }},
+  {id: 'reconcile', name: 'Reconcile', who: 'agent', calls: ['reconcile'], reach: 4,
+   result: d => `${d.reconcile.summary.controls} controls: ${d.reconcile.summary.pass} pass, ${d.reconcile.summary.explained} explained, ${d.reconcile.summary.unexplained} unexplained`},
+];
+function stepState(s) {
+  if (ui.running === s.id) return 'run';
+  if (s.id === 'load' && (LIVE ? D.setup.target.some(t => t.rows > 0) : R.loaded)) return 'done';
+  if (at(s.reach)) return 'done';
+  if (s.id === 'review' && at(2)) return 'wait';
+  return 'todo';
+}
+async function runSteps(ids) {
+  for (const id of ids) {
+    const s = STEPS.find(x => x.id === id); ui.running = id; route();
+    try {
+      if (LIVE) { for (const c of s.calls) await api('/api/run', {step: c}); }
+      else { await sleep(900); if (s.id === 'load') { R.loaded = true; saveR(); } else fastForward(s.reach); }
+    } catch { ui.running = null; route(); return false; }
+    ui.running = null; ui.log.push(`${s.name}: ${s.result(LIVE ? D : FULL)}`); route();
+  }
+  return true;
+}
+async function acceptRemaining() {
+  if (LIVE) { try { await api('/api/accept-remaining', {}); } catch { return route(); } }
+  else { for (const m of pending()) R.decisions[m.target] = recorded()[m.target] || {decision: 'accept', comment: 'bulk accept for the demo run', by: 'demo', at: localStamp()}; saveR(); }
+  ui.log.push('Steward review: remaining proposals decided with the demo shortcut (Low confidence deferred)'); route();
+}
+async function decide(target, decision, comment) {
+  if (LIVE) { try { await api('/api/decision', {target, decision, comment, by: 'steward (live page)'}); } catch {} }
+  else { R.decisions[target] = {decision, comment, by: 'steward (browser)', at: localStamp()}; saveR(); }
+  route();
+}
+async function resetDemo() {
+  if (LIVE) { if (!confirm('Regenerate the data and clear every run output and steward decision?')) return; try { await api('/api/reset', {}); } catch {} }
+  else { R.stage = 'ready'; R.decisions = {}; R.loaded = false; saveR(); }
+  ui.log = []; if (location.hash.replace('#', '') !== 'setup') location.hash = 'setup'; else route();
+}
+async function skipToResults() {
+  if (LIVE) { if (!at(2) && !(await runSteps(['profile', 'propose']))) return; if (pending().length) await acceptRemaining(); if (!at(4)) await runSteps(['load', 'reconcile']); }
+  else { fastForward(4); route(); }
+}
+
+/* ---------------------------------------------------------------- setup */
+function setup() {
+  const S = D.setup, srcRows = S.source.reduce((a, t) => a + t.rows, 0), fields = S.target.reduce((a, t) => a + t.fields.length, 0);
+  const loaded = LIVE ? S.target.some(t => t.rows > 0) : (R.loaded || at(4)), tgtRows = t => loaded ? t.rows : 0;
+  const cols = c => `<div><span class="mono">${esc(c.name)}</span><span>${c.description ? esc(c.description) : '<span class="st-review">no description</span>'} <span class="note">${esc(c.type)}</span> ${c.pii ? tag(c.pii, 'flag') : ''}</span></div>`;
+  const next = !at(2) ? 'profile' : !at(3) ? 'review' : !at(4) ? 'load' : 'profile';
+  const firstTodo = STEPS.find(x => stepState(x) === 'todo');
+  const steps = STEPS.map(s => { const k = stepState(s), isNow = !ui.running && ((s.id === 'review' && k === 'wait') || (k === 'todo' && firstTodo === s && !(at(2) && !at(3))));
+    return `<li class="${k}${isNow ? ' now' : ''}"><span class="dot">${k === 'done' ? '✓' : k === 'wait' ? '!' : ''}</span><div><span class="who">${esc(s.who)}</span><b>${esc(s.name)}</b>
+      <p>${k === 'done' ? esc(s.result(LIVE ? D : FULL)) : k === 'run' ? 'Running…' : k === 'wait' ? `${pending().length} proposals waiting for a decision. ${link('mapping', 'Review them')}` : 'Not run yet'}</p></div></li>`; }).join('');
+  $('#tab-setup').innerHTML = `
+  <h1>Connect the source and target, give the profiler its metadata, then run</h1>
+  <p class="lede">${S.source.length} VM-aligned source tables (${num(srcRows)} rows) and ${S.baseline.length} CIS baseline snapshots, profiled against the CIS-aligned target: ${fields} fields across BA000, BA001 and BC001. ${esc(D.meta.provenance.note)}</p>
+  <div class="eyebrow"><b>1</b>CONNECT</div>
+  <div class="grid3">
+    <div class="card db"><div class="top"><h2>Source database</h2>${tag(LIVE ? 'Connected' : 'Connected · recorded', 'green')}</div><div class="schema">${esc(S.schemas.source)} · VM-aligned extract</div>
+      <div class="tlist">${S.source.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(t.rows)} rows · ${t.columns.length} cols</span></summary>
+        <div class="cols"><p class="note">Feeds ${t.feeds.map(esc).join(', ')}${t.key_roles.length ? ` · candidate keys: ${t.key_roles.map(esc).join(', ')}` : ''}</p>${t.columns.map(cols).join('')}</div></details>`).join('')}</div></div>
+    <div class="card db tgt"><div class="top"><h2>Target database</h2>${tag(LIVE ? 'Connected' : 'Connected · recorded', 'green')}</div><div class="schema">${esc(S.schemas.target)} · CIS-aligned</div>
+      <div class="tlist">${S.target.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(tgtRows(t))} rows · ${t.fields.length} fields</span></summary>
+        <div class="cols"><p class="note">Sources in scope: ${t.sources.map(esc).join(' + ')}</p>${t.fields.map(f => `<div><span class="mono">${esc(f.name)}</span><span>${esc(f.description)} <span class="note">${esc(f.type)}${f.kind !== 'business' ? ' · ' + esc(f.kind.replace('_', ' ')) : ''}</span></span></div>`).join('')}</div></details>`).join('')}</div>
+      <p class="note">${loaded ? 'Loaded by this run.' : 'Empty until the load step.'}</p></div>
+    <div class="card db base"><div class="top"><h2>CIS baseline snapshots</h2>${tag('Read only', 'flag')}</div><div class="schema">${esc(S.schemas.source)} · existing target-side data</div>
+      <div class="tlist">${S.baseline.map(t => `<details><summary><span class="mono">${esc(t.table)}</span><span>${num(t.rows)} rows · ${t.columns.length} cols</span></summary>
+        <div class="cols"><p class="note">${t.columns.map(c => `<span class="mono">${esc(c)}</span>`).join(', ')}</p></div></details>`).join('')}</div>
+      <p class="note">Used for the runbook §10 checks and the parallel run after the load.</p></div>
+  </div>
+  <div class="eyebrow"><b>2</b>METADATA</div>
+  <p class="sub">What the profiler is given before it reads a single row: dictionaries, keys, reference data and rules, all versioned in the repository.</p>
+  <div class="meta">${S.metadata.map(m => `<div><h3>${esc(m.name)}</h3><b>${num(m.count)}${m.of ? `<span class="note"> / ${num(m.of)}</span>` : ''}</b> <span class="note">${esc(m.unit)}</span>
+    <p>${esc(m.detail)}</p>${m.gaps.length ? `<p class="st-review">${m.gaps.length} gaps: ${m.gaps.map(esc).join(', ')}</p>` : ''}
+    ${m.items ? `<details><summary>Show the ${m.items.length} rules</summary><div class="mini" style="grid-template-columns:auto minmax(0,1fr)">${m.items.map(i => `<span class="mono">${esc(i.id)}</span><span>${esc(i.rule)}</span>`).join('')}</div></details>` : ''}</div>`).join('')}</div>
+  <div class="eyebrow" id="run"><b>3</b>RUN</div>
+  <div class="grid2">
+    <div class="card"><h2>Workflow</h2><p class="sub">${LIVE ? 'Live: each button runs the real workflow step on this machine.' : `Replay of the run recorded as of ${esc(D.meta.provenance.as_of)}. Start <code>python -m smig.serve</code> to run it live.`}</p>
+      <ol class="steps">${steps}</ol>
+      <div class="ctl" style="margin-top:16px">
+        <button type="button" id="run-profile" ${ui.busy || ui.running || at(2) ? 'disabled' : ''}>Run profiling</button>
+        ${at(2) && !at(3) ? `<button type="button" class="ghost" id="run-review">Review mappings</button><button type="button" class="ghost" id="run-accept" ${ui.busy || ui.running ? 'disabled' : ''}>Accept remaining (demo)</button>` : ''}
+        <button type="button" id="run-load" ${ui.busy || ui.running || !at(3) || at(4) ? 'disabled' : ''} data-loaded="${stepState(STEPS[3]) === 'done'}">Load &amp; reconcile</button>
+        ${at(4) ? '<button type="button" class="ghost" id="run-readout">Open the readout</button>' : ''}
+      </div>
+      ${ui.log.length ? `<div class="log" id="run-log" aria-live="polite">${ui.log.map(esc).join('\n')}</div>` : ''}</div>
+    <div class="card"><h2>Or ask the agent</h2><p class="sub">Paste into Claude Code in this repository. The agent runs the same steps through the project skills and stops at the steward gate.</p>
+      <div class="prompt" id="prompt">${esc(S.prompts[next])}</div>
+      <div class="ctl" style="margin-top:8px"><button type="button" class="ghost" id="copy-prompt">Copy prompt</button><span class="note" id="copied" aria-live="polite"></span></div>
+      <details><summary>All prompts</summary>${Object.entries(S.prompts).map(([k, v]) => `<h3>${esc(k[0].toUpperCase() + k.slice(1))}</h3><div class="prompt">${esc(v)}</div>`).join('')}</details></div>
+  </div>`;
+  $('#run-profile').onclick = () => runSteps(['profile', 'propose']);
+  $('#run-load').onclick = () => runSteps(stepState(STEPS[3]) === 'done' ? ['reconcile'] : ['load', 'reconcile']);
+  if ($('#run-accept')) $('#run-accept').onclick = acceptRemaining;
+  if ($('#run-review')) $('#run-review').onclick = () => { location.hash = 'mapping'; };
+  if ($('#run-readout')) $('#run-readout').onclick = () => { location.hash = 'readout'; };
+  $('#copy-prompt').onclick = async () => { const t = S.prompts[next];
+    try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('#prompt')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copied').textContent = 'Selected: press Ctrl+C'; } };
+  const lg = $('#run-log'); if (lg) lg.scrollTop = lg.scrollHeight;
+}
 
 /* ---------------------------------------------------------------- readout */
 function readout() {
-  const pending = D.mapping.mappings.filter(m => m.source && !state.decisions[m.target]).length;
-  const rb = R.row_buckets;
+  const K = D.readout.kpis, RC = D.reconcile, rb = RC.row_buckets;
+  const changed = !LIVE && Object.entries(R.decisions).some(([t, d]) => (recorded()[t] || {}).decision !== d.decision);
   $('#tab-readout').innerHTML = `
-  <h1>${K.scenarios_detected} of ${K.scenarios} planted issues found; every source row accounted for, ${R.summary.unexplained} unexplained</h1>
+  <h1>${K.findings} findings in the source data; every source row accounted for, ${RC.summary.unexplained} unexplained</h1>
   <p class="lede">${esc(D.meta.provenance.note)} ${num(K.parties)} parties across ${K.source_tables} VM-aligned source tables and ${K.baseline_tables} CIS baseline snapshots, mapped to ${K.target_fields} BA000 / BA001 / BC001 fields.</p>
+  ${changed ? '<p class="verdict info">This replay shows the recorded load. Decisions changed in this page take effect when the run is repeated live.</p>' : ''}
   <div class="kpis">
-    <div class="kpi ok"><b>${K.scenarios_detected}/${K.scenarios}</b><small>scenarios detected by the profiler</small></div>
+    <div class="kpi"><b>${K.findings}</b><small>findings, each with a decision ask</small></div>
     <div class="kpi alert"><b>${K.checks_failing}</b><small>business-rule checks failing (${K.checks_review} to review)</small></div>
-    <div class="kpi"><b>${D.mapping.mappings.filter(m => m.status === 'needs_decision').length}</b><small>mappings needing a steward decision</small></div>
-    <div class="kpi"><b>${num(R.target_rows.BA001)}</b><small>parties loaded to BA000 / BA001</small></div>
-    <div class="kpi"><b>${num(R.target_rows.BC001)}</b><small>addresses loaded to BC001</small></div>
-    <div class="kpi ${R.summary.unexplained ? 'alert' : 'ok'}"><b>${R.summary.unexplained}</b><small>unexplained of ${R.summary.controls} reconciliation controls</small></div>
+    <div class="kpi"><b>${Object.values(K.decisions).reduce((a, b) => a + b, 0)}</b><small>mappings decided by the steward (${K.open_decisions} open)</small></div>
+    <div class="kpi"><b>${num(RC.target_rows.BA001)}</b><small>parties loaded to BA000 / BA001</small></div>
+    <div class="kpi"><b>${num(RC.target_rows.BC001)}</b><small>addresses loaded to BC001</small></div>
+    <div class="kpi ${RC.summary.unexplained ? 'alert' : 'ok'}"><b>${RC.summary.unexplained}</b><small>unexplained of ${RC.summary.controls} reconciliation controls</small></div>
   </div>
   <div class="grid2">
     <div class="card"><h2>Where every source row went</h2><p class="sub">Each source table splits into loaded, collapsed (exact repeats), held (needs a decision) and rejected (cannot load). Every bar adds up to its source rows.</p>
       <div class="flow">${Object.entries(rb).map(([t, b]) => `<div class="row"><div class="lbl">${esc(t)}<small>${num(b.source_rows)} source rows</small></div>${bar(BK.map(k => [k, b[k]]), b.source_rows)}<div class="note">${b.held + b.rejected ? `${num(b.held + b.rejected)} to act on` : 'all loaded or collapsed'}</div></div>`).join('')}</div>
       <div class="legend">${BK.map(k => `<span><i class="b-${k}"></i>${k}</span>`).join('')}</div>
       <h3>Dataset grain</h3>${table(['Object', 'Layer', {t: 'Rows', n: 1}, {t: 'Distinct keys', n: 1}, 'Verdict'],
-        D.readout.grains.map(g => [esc(g.object), esc(g.layer), num(g.rows), num(g.distinct_keys), esc(g.verdict)]), 'stack')}
-      <p class="note">Steward gate: ${Object.keys(state.decisions).length} decided, ${pending} pending, ${K.open_decisions} open with no source proposed.</p>
+        D.profile.grains.map(g => [esc(g.object), esc(g.layer), num(g.rows), num(g.distinct_keys), esc(g.verdict)]), 'stack')}
     </div>
-    <div><h2>Decision asks</h2><p class="sub">One per demo scenario, with the figure from this run and the owner who decides.</p>
-      <div class="asks">${D.readout.decision_asks.map(a => `<div class="ask"><div class="t"><b>${esc(a.scenario)} ${esc(a.title)}</b>${tag(a.status_label)}</div>
+    <div><h2>Decision asks</h2><p class="sub">One per finding, with the figure from this run and the owner who decides.</p>
+      <div class="asks">${D.findings.map(a => `<div class="ask"><div class="t">${sid(a.scenario)}<b>${esc(a.title)}</b>${tag(a.status_label)}</div>
         <p>${esc(a.insight)}</p><p class="q">${esc(a.decision_ask)} <i>Owner: ${esc(a.owner)}.</i></p>${link(a.ui, 'Show the evidence')}</div>`).join('')}</div>
     </div>
   </div>
   <div class="card flush"><div class="hd"><h2>What matters now</h2><p class="sub">Business-rule checks that fail or need review. Counts only; no keys are shown.</p></div>
     ${table(['Check', 'Rule', 'Table', {t: 'Count', n: 1}, {t: 'Of', n: 1}, 'Severity', 'Status'],
-      D.readout.findings.map(c => [esc(c.id), esc(c.rule), link('profile/' + c.table, c.table), num(c.count), num(c.denominator), esc(c.severity), st(c.status)]), 'stack')}</div>`;
+      D.readout.checks.map(c => [esc(c.id), esc(c.rule), link('profile/' + c.table, c.table), num(c.count), num(c.denominator), esc(c.severity), st(c.status)]), 'stack')}</div>`;
 }
 
 /* ---------------------------------------------------------------- profile */
 function profile(arg) {
-  if (arg && D.profile.tables[arg]) state.pfTable = arg;
-  const t = state.pfTable, P = D.profile.tables[t], g = P.grain;
+  if (arg && D.profile.tables[arg]) ui.pfTable = arg;
+  const t = ui.pfTable, P = D.profile.tables[t], g = P.grain;
+  const fs = D.findings.filter(f => (f.ui || '') === 'profile/' + t);
   $('#tab-profile').innerHTML = `
   <h1>${esc(t)}: ${esc(g.verdict)}</h1>
   <p class="lede">NULL and empty string are counted separately; validity is screening, not proof of a defect. Personal columns show value shapes only (A = letter, 9 = digit).</p>
   <div class="ctl"><label>Table<select id="pf-table">${Object.entries(D.profile.tables).map(([k, v]) => `<option value="${esc(k)}" ${k === t ? 'selected' : ''}>${esc(k)} · ${esc(v.layer)}</option>`).join('')}</select></label></div>
+  ${fs.length ? `<div class="card"><h2>Findings on this table</h2>${fs.map(f => `<div class="ask"><div class="t">${sid(f.scenario)}<b>${esc(f.title)}</b>${tag(f.status_label)}</div><p>${esc(f.insight)}</p><p class="q">${esc(f.decision_ask)}</p></div>`).join('')}</div>` : ''}
   <div class="grid2"><div class="card"><h2>Grain</h2>
     <div class="kv"><div><b>${num(g.rows)}</b><small>rows</small></div><div><b>${num(g.distinct_keys)}</b><small>distinct ${esc(g.key)}</small></div>
     <div><b>${num(g.exact_repeat_rows)}</b><small>exact repeat rows</small></div><div><b>${num(g.repeating_keys)}</b><small>keys that repeat</small></div>
@@ -213,20 +404,21 @@ function profile(arg) {
 
 /* ---------------------------------------------------------------- mapping */
 const fingerprint = m => m.source ? `${m.source.table}.${m.source.column}|${m.category}` : null;
-const localStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 function mapping(arg) {
-  if (arg === 'unmapped') state.mpFilter = {table: 'All', cat: 'Unmapped', q: ''};
-  else if (arg === 'refdata') state.mpFilter = {table: 'All', cat: '', q: ''};
-  else if (arg && arg !== 'refdata' && D.mapping.mappings.some(m => m.target === arg)) { state.open = arg; state.mpFilter = {table: 'All', cat: '', q: ''}; }
-  const M = D.mapping.mappings, f = state.mpFilter;
+  if (arg === 'unmapped') ui.mpFilter = {table: 'All', cat: 'Unmapped', q: ''};
+  else if (arg === 'refdata') ui.mpFilter = {table: 'All', cat: '', q: ''};
+  else if (arg && D.mapping.mappings.some(m => m.target === arg)) { ui.open = arg; ui.mpFilter = {table: 'All', cat: '', q: ''}; }
+  const M = D.mapping.mappings, f = ui.mpFilter, dec = decisions();
   const rows = M.filter(m => (f.table === 'All' || m.target_table === f.table) && (!f.cat || m.category === f.cat) &&
     (!f.q || (m.target + ' ' + (m.source ? m.source.column : '') + ' ' + m.description).toLowerCase().includes(f.q.toLowerCase())));
-  const pending = M.filter(m => m.source && !state.decisions[m.target]).length;
-  const fx = D.mapping.fixtures;
+  const pend = pending().length, fx = D.mapping.fixtures;
   $('#tab-mapping').innerHTML = `
   <h1>${M.filter(m => m.source).length} of ${M.length} target fields have a candidate source; ${M.filter(m => m.status === 'needs_decision').length} need a steward decision</h1>
   <p class="lede">Candidates are scored by meaning against the target data dictionary, then settled on profile evidence. A candidate mapping is not a claim of row-level equivalence.</p>
+  ${pend ? `<div class="verdict info"><b>Steward gate:</b> ${Object.keys(dec).length} decided, ${pend} pending. The load stays blocked until every proposal with a source is accepted, rejected or deferred.
+     <div class="ctl" style="margin:8px 0 0"><button type="button" id="mp-accept" class="ghost" ${ui.busy ? 'disabled' : ''}>Accept remaining (demo)</button></div></div>`
+    : `<div class="verdict ok"><b>Steward gate clear:</b> ${Object.keys(dec).length} decided. ${at(4) ? link('reconcile', 'See the load and reconciliation') : link('setup/run', 'Load and reconcile from Setup')}.</div>`}
   <div class="card"><h2>Source → target</h2><div class="grid3">${['BA000', 'BA001', 'BC001'].map(tt => { const ms = M.filter(m => m.target_table === tt);
     const srcs = [...new Set(ms.filter(m => m.source).map(m => m.source.table))];
     return `<div><h3>${esc(srcs.join(' + ') || '-')} → ${tt}</h3><p class="note">${ms.length} fields</p>${Object.entries(ms.reduce((a, m) => (a[m.category] = (a[m.category] || 0) + 1, a), {})).map(([c, n]) => `${tag(c)} ${n}`).join(' ')}</div>`; }).join('')}</div></div>
@@ -234,17 +426,17 @@ function mapping(arg) {
     <div class="seg" role="group" aria-label="Target table">${['All', 'BA000', 'BA001', 'BC001'].map(t => `<button type="button" data-mt="${t}" aria-pressed="${f.table === t}">${t}</button>`).join('')}</div>
     <label>Category<select id="mp-cat"><option value="">All categories</option>${Object.keys(CAT).map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
     <label>Search<input id="mp-search" type="search" placeholder="Field or column" value="${esc(f.q)}"></label>
-    <button type="button" id="dl-csv" class="ghost">Export mapping spec (CSV)</button><button type="button" id="dl-decisions">Export decisions.json</button>
+    <button type="button" id="dl-csv" class="ghost">Export mapping spec (CSV)</button><button type="button" id="dl-decisions" class="ghost">Export decisions.json</button>
   </div>
-  <p class="note">Steward gate: ${Object.keys(state.decisions).length} decided, ${pending} pending. Decisions made here stay in this page until exported; drop decisions.json into out/ and the load honours it.</p>
-  <div class="card flush"><div class="scroll"><table id="mp-table"><thead><tr><th>Target</th><th>Candidate source</th><th>Category</th><th class="n">Confidence</th><th>Decision</th><th>Scenarios</th></tr></thead><tbody>
-  ${rows.map(m => { const d = state.decisions[m.target]; return `<tr class="click ${state.open === m.target ? 'open' : ''}" data-t="${esc(m.target)}" tabindex="0">
+  <p class="note">${LIVE ? 'Live: decisions are written to out/decisions.json and the load honours them.' : 'Replay: decisions stay in this page. Export decisions.json into out/ and the workflow honours it.'}</p>
+  <div class="card flush"><div class="scroll"><table id="mp-table"><thead><tr><th>Target</th><th>Candidate source</th><th>Category</th><th class="n">Confidence</th><th>Decision</th>${PRESENTER ? '<th>Scenarios</th>' : ''}</tr></thead><tbody>
+  ${rows.map(m => { const d = dec[m.target]; return `<tr class="click ${ui.open === m.target ? 'open' : ''}" data-t="${esc(m.target)}" tabindex="0">
     <td><span class="mono">${esc(m.target)}</span><br><span class="note">${esc(m.description)}</span></td>
     <td>${m.source ? `<span class="mono">${esc(m.source.table)}.${esc(m.source.column)}</span>` : '<span class="note">none</span>'}</td>
     <td>${tag(m.category)}${m.flags.map(x => tag(x, 'flag')).join('')}</td>
     <td class="n">${m.confidence ? `${esc(m.confidence.band)} ${m.confidence.score.toFixed(2)}` : '-'}</td>
     <td>${d ? esc(d.decision) : m.source ? '<span class="st-review">pending</span>' : '<span class="note">' + (m.category === 'Ambiguous' ? 'open' : 'no source') + '</span>'}</td>
-    <td>${m.scenarios.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</td></tr>${state.open === m.target ? `<tr class="detail"><td colspan="6">${detail(m)}</td></tr>` : ''}`; }).join('')}
+    ${PRESENTER ? `<td>${m.scenarios.map(s => `<span class="tag purple">${esc(s)}</span>`).join('')}</td>` : ''}</tr>${ui.open === m.target ? `<tr class="detail"><td colspan="${PRESENTER ? 6 : 5}">${detail(m, d)}</td></tr>` : ''}`; }).join('')}
   </tbody></table></div>${rows.length ? '' : '<p class="empty">No fields match these filters.</p>'}</div>
   <div class="grid2" id="refdata"><div class="card"><h2>Date-format fixture</h2><p class="sub">${esc(fx.date_formats.note)}</p>
     <div class="kv"><div><b>${fx.date_formats.strict_pass} / ${fx.date_formats.values}</b><small>pass one strict mask</small></div><div><b>${fx.date_formats.per_row_mask_pass} / ${fx.date_formats.values}</b><small>pass declared per-row masks</small></div></div>
@@ -254,24 +446,24 @@ function mapping(arg) {
     <div><b>${fx.region_value_set.symmetric_difference}</b><small>symmetric difference</small></div><div><b>${fx.region_value_set.mapped}</b><small>explicitly mapped</small></div></div>
     <p>Unmapped: ${fx.region_value_set.unmapped.map(u => tag(u, 'red')).join('')}</p></div></div>
   <div class="card"><h2>Agreed crosswalks</h2><div class="grid3">${Object.entries(D.mapping.crosswalks).map(([k, x]) => `<div><h3>${esc(k)} → ${esc(x.target)}</h3>${table(['Source', 'Target'], Object.entries(x.map).map(([a, b]) => [`<span class="mono">${esc(a)}</span>`, `<span class="mono">${esc(b)}</span>`]))}</div>`).join('')}</div></div>`;
-  document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { state.mpFilter.table = b.dataset.mt; mapping(); });
-  $('#mp-cat').onchange = e => { state.mpFilter.cat = e.target.value; mapping(); };
-  $('#mp-search').oninput = e => { state.mpFilter.q = e.target.value; const pos = e.target.selectionStart; mapping(); const s = $('#mp-search'); s.focus(); s.setSelectionRange(pos, pos); };
-  document.querySelectorAll('#mp-table tr.click').forEach(tr => { const go = () => { state.open = state.open === tr.dataset.t ? null : tr.dataset.t; mapping(); };
+  if ($('#mp-accept')) $('#mp-accept').onclick = acceptRemaining;
+  document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { ui.mpFilter.table = b.dataset.mt; mapping(); });
+  $('#mp-cat').onchange = e => { ui.mpFilter.cat = e.target.value; mapping(); };
+  $('#mp-search').oninput = e => { ui.mpFilter.q = e.target.value; const pos = e.target.selectionStart; mapping(); const s = $('#mp-search'); s.focus(); s.setSelectionRange(pos, pos); };
+  document.querySelectorAll('#mp-table tr.click').forEach(tr => { const go = () => { ui.open = ui.open === tr.dataset.t ? null : tr.dataset.t; mapping(); };
     tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
-  document.querySelectorAll('[data-dec]').forEach(b => b.onclick = e => { e.stopPropagation();
-    state.decisions[b.dataset.t] = {decision: b.dataset.dec, comment: $('#dec-comment').value, by: 'steward (browser)', at: localStamp()}; mapping(); });
-  $('#dl-csv').onclick = () => { const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    download('mapping_spec.csv', [['target', 'source', 'category', 'flags', 'confidence', 'decision', 'rule', 'databricks_sql', 'scenarios'].join(',')].concat(M.map(m => [m.target, m.source ? m.source.table + '.' + m.source.column : '', m.category, m.flags.join('; '),
-      m.confidence ? m.confidence.band : '', (state.decisions[m.target] || {}).decision || '', m.rule, m.sql || '', m.scenarios.join(' ')].map(q).join(','))).join('\n'), 'text/csv'); };
-  $('#dl-decisions').onclick = () => { const out = {};
-    for (const m of M) { const d = state.decisions[m.target]; if (d && m.source) out[m.target] = {decision: d.decision, fingerprint: fingerprint(m), category: m.category, by: d.by, comment: d.comment, at: d.at || localStamp()}; }
+  document.querySelectorAll('[data-dec]').forEach(b => b.onclick = e => { e.stopPropagation(); decide(b.dataset.t, b.dataset.dec, $('#dec-comment').value); });
+  $('#dl-csv').onclick = () => { const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, dd = decisions();
+    download('mapping_spec.csv', [['target', 'source', 'category', 'flags', 'confidence', 'decision', 'rule', 'databricks_sql'].join(',')].concat(M.map(m => [m.target, m.source ? m.source.table + '.' + m.source.column : '', m.category, m.flags.join('; '),
+      m.confidence ? m.confidence.band : '', (dd[m.target] || {}).decision || '', m.rule, m.sql || ''].map(q).join(','))).join('\n'), 'text/csv'); };
+  $('#dl-decisions').onclick = () => { const out = {}, dd = decisions();
+    for (const m of M) { const d = dd[m.target]; if (d && m.source) out[m.target] = {decision: d.decision, fingerprint: fingerprint(m), category: m.category, by: d.by, comment: d.comment, at: d.at || localStamp()}; }
     download('decisions.json', JSON.stringify({decisions: out}, null, 1), 'application/json'); };
   if (arg === 'refdata') $('#refdata').scrollIntoView();
-  else if (arg && state.open === arg) document.querySelector('#mp-table tr.open')?.scrollIntoView({block: 'center'});
+  else if (arg && ui.open === arg) document.querySelector('#mp-table tr.open')?.scrollIntoView({block: 'center'});
 }
-function detail(m) {
-  const o = m.outcomes, d = state.decisions[m.target];
+function detail(m, d) {
+  const o = m.outcomes, fromRun = d && /recorded run|accept-all|demo/.test(d.by || '');
   return `<div class="grid2"><div>
     <h3>Rule</h3><p>${esc(m.rule)}</p>${m.sql ? `<h3>Databricks SQL</h3><pre>${esc(m.sql)}</pre>` : ''}
     <h3>Evidence</h3><ul>${m.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
@@ -281,9 +473,9 @@ function detail(m) {
     ${o ? `<h3>What the rule does to the source rows</h3>${bar([['loaded', o.loaded], ['transformed', o.transformed], ['nullified', o.nullified]], o.loaded + o.transformed + o.nullified)}
       <div class="legend"><span><i class="b-loaded"></i>loaded ${num(o.loaded)}</span><span><i class="b-transformed"></i>transformed ${num(o.transformed)}</span><span><i class="b-nullified"></i>nullified ${num(o.nullified)}</span></div>
       ${Object.keys(o.nullified_reasons).length ? `<p class="note">Nullified: ${Object.entries(o.nullified_reasons).map(([r, n]) => `${esc(r)} (${num(n)})`).join('; ')}</p>` : ''}` : ''}
-    ${m.source ? `<h3>Steward decision</h3><p class="note">Current: ${d ? `${esc(d.decision)} by ${esc(d.by)}${d.comment ? ' · ' + esc(d.comment) : ''}` : 'pending'}</p>
-      <div class="ctl"><label style="flex:1">Comment<input id="dec-comment" type="text" value="${esc(d && d.by !== 'pipeline run' ? d.comment : '')}" placeholder="Reason for the decision"></label></div>
-      <div class="ctl">${['accept', 'reject', 'defer'].map(x => `<button type="button" data-dec="${x}" data-t="${esc(m.target)}" class="${x === 'accept' ? '' : 'ghost'}" aria-pressed="${d && d.decision === x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>`
+    ${m.source ? `<h3>Steward decision</h3><p class="note">Current: ${d ? `${esc(d.decision)}${d.by ? ' by ' + esc(d.by) : ''}${d.comment ? ' · ' + esc(d.comment) : ''}` : 'pending'}</p>
+      <div class="ctl"><label style="flex:1">Comment<input id="dec-comment" type="text" value="${esc(d && !fromRun ? d.comment : '')}" placeholder="Reason for the decision"></label></div>
+      <div class="ctl">${['accept', 'reject', 'defer'].map(x => `<button type="button" data-dec="${x}" data-t="${esc(m.target)}" class="${x === 'accept' ? '' : 'ghost'}" aria-pressed="${!!d && d.decision === x}" ${ui.busy ? 'disabled' : ''}>${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>`
       : `<p class="verdict">${m.category === 'Ambiguous' ? 'No source is proposed: confirm the field with the address dictionary or an SME first.' : 'Nothing to decide: no source carries this field.'}</p>`}
   </div></div>`;
 }
@@ -291,12 +483,11 @@ function detail(m) {
 /* ---------------------------------------------------------------- segmentation */
 function segmentation() {
   const S = D.segmentation, grains = S.checks.filter(c => /^segmentation_.* rows$/.test(c.check));
-  const sav = R.controls.find(c => c.control.startsWith('§11 customer attributed savings'));
   $('#tab-segmentation').innerHTML = `
   <h1>Four inputs at the runbook grains; attributed savings reconcile to the account total</h1>
   <p class="lede">Customer, account and relationship grains plus monthly balance history. Bands are working thresholds pending approval; cells under ${D.meta.suppress_below} are suppressed.</p>
   <div class="kpis">${grains.map(g => `<div class="kpi"><b>${num(g.got)}</b><small>${esc(g.check.replace('segmentation_', '').replace('_scenario rows', ''))} rows (expected ${num(g.expected)})</small></div>`).join('')}
-    <div class="kpi ok"><b>${sav ? esc(sav.actual) : '-'}</b><small>£ difference, customer-attributed vs account savings</small></div></div>
+    <div class="kpi ${S.checks.some(c => c.status === 'fail') ? 'alert' : 'ok'}"><b>${S.checks.filter(c => c.status === 'fail').length}</b><small>segmentation checks failing of ${S.checks.length}</small></div></div>
   <div class="card"><h2>Twelve dimensions</h2><div class="dims">${Object.entries(S.dimensions).map(([d, bands]) => { const mx = Math.max(...bands.map(b => b.count || 0));
     return `<div><h3>${esc(d.replace(/_/g, ' '))}</h3><div class="mini">${bands.map(b => `<span>${esc(b.band)}</span><span class="tr"><i style="width:${b.count ? pct(b.count, mx) : 0}%"></i></span><span class="n">${num(b.count)}</span>`).join('')}</div></div>`; }).join('')}</div></div>
   <div class="card flush"><div class="hd"><h2>Cross-dimension explorer</h2><p class="sub">${S.cross_dimension.length} rows across ${S.combinations.length} combinations.</p>
@@ -310,14 +501,14 @@ function segmentation() {
     <div class="card"><h2>Checks</h2><p class="sub">${S.checks.filter(c => c.status === 'pass').length} pass, ${S.checks.filter(c => c.status === 'note').length} explained note, ${S.checks.filter(c => c.status === 'fail').length} fail.</p>
     <details><summary>Show all ${S.checks.length} checks</summary>${table(['Check', 'Got', 'Status'], S.checks.map(c => [esc(c.check), esc(JSON.stringify(c.got)), st(c.status)]))}</details>
     ${S.checks.filter(c => c.why).map(c => `<p class="verdict">${esc(c.check)}: ${esc(c.why)}</p>`).join('')}</div></div>`;
-  $('#cx-combo').value = state.cx.combo; $('#cx-search').value = state.cx.q; $('#cx-size').value = String(state.cx.size);
-  $('#cx-combo').onchange = e => { state.cx.combo = e.target.value; state.cx.page = 0; cxRender(); };
-  $('#cx-search').oninput = e => { state.cx.q = e.target.value; state.cx.page = 0; cxRender(); };
-  $('#cx-size').onchange = e => { state.cx.size = +e.target.value; state.cx.page = 0; cxRender(); };
+  $('#cx-combo').value = ui.cx.combo; $('#cx-search').value = ui.cx.q; $('#cx-size').value = String(ui.cx.size);
+  $('#cx-combo').onchange = e => { ui.cx.combo = e.target.value; ui.cx.page = 0; cxRender(); };
+  $('#cx-search').oninput = e => { ui.cx.q = e.target.value; ui.cx.page = 0; cxRender(); };
+  $('#cx-size').onchange = e => { ui.cx.size = +e.target.value; ui.cx.page = 0; cxRender(); };
   cxRender();
 }
 function cxRender() {
-  const c = state.cx, q = c.q.trim().toLowerCase();
+  const c = ui.cx, q = c.q.trim().toLowerCase();
   const rows = D.segmentation.cross_dimension.filter(r => (!c.combo || r.combination === c.combo) &&
     (!q || [r.combination, r.band_1, r.band_2, r.band_3, r.dimension_1, r.dimension_2, r.dimension_3].join(' ').toLowerCase().includes(q)));
   const pages = Math.max(1, Math.ceil(rows.length / c.size)); c.page = Math.min(c.page, pages - 1);
@@ -326,7 +517,7 @@ function cxRender() {
     slice.map(r => `<tr><td data-l="Combination">${esc(r.combination)}</td><td data-l="Band 1">${esc(r.band_1)}</td><td data-l="Band 2">${esc(r.band_2)}</td><td data-l="Band 3">${esc(r.band_3 || '-')}</td>
       <td data-l="Count" class="n">${r.suppressed ? '<span class="note">n<10</span>' : num(r.entity_count)}</td><td data-l="Mean" class="n">${r.suppressed ? '<span class="note">suppressed</span>' : num(r.mean_metric_value)}</td><td data-l="Metric" class="note">${esc(r.metric_name)}</td></tr>`).join('')}</tbody></table></div>
     ${rows.length ? '' : '<p class="empty">No rows match.</p>'}
-    <div class="pager" style="padding-left:20px;padding-right:20px"><button type="button" id="cx-prev" class="ghost" ${c.page === 0 ? 'disabled' : ''}>Previous</button>
+    <div class="pager"><button type="button" id="cx-prev" class="ghost" ${c.page === 0 ? 'disabled' : ''}>Previous</button>
     <span id="cx-info">Page ${c.page + 1} of ${pages} · rows ${rows.length ? c.page * c.size + 1 : 0}–${c.page * c.size + slice.length} of ${rows.length}</span>
     <button type="button" id="cx-next" class="ghost" ${c.page >= pages - 1 ? 'disabled' : ''}>Next</button></div>`;
   $('#cx-prev').onclick = () => { c.page--; cxRender(); }; $('#cx-next').onclick = () => { c.page++; cxRender(); };
@@ -343,7 +534,7 @@ function hypotheses(arg) {
     if (h.id === 'H3') extra = table(['Product', {t: 'Active', n: 1}, {t: 'Dormant', n: 1}, {t: 'Closed', n: 1}], Object.entries(f.product_status).map(([p, v]) => [esc(p), num(v.ACTIVE), num(v.DORMANT), num(v.CLOSED)]));
     return `<div class="card" id="${esc(h.id)}"><div class="ask" style="border:0;padding:0;background:none"><div class="t"><b>${esc(h.id)} · ${esc(h.question)}</b>${tag(h.status_label)}</div></div>
       <p>${esc(h.statement)}</p>${extra}<p class="note"><b>Source:</b> ${esc(h.source_note)}</p><p class="note"><b>Next:</b> ${esc(h.next_step)}</p>
-      ${h.scenarios.length ? `<p class="note">Scenarios: ${h.scenarios.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</p>` : ''}</div>`; };
+      ${PRESENTER && h.scenarios.length ? `<p class="note">Scenarios: ${h.scenarios.map(s => `<span class="tag purple">${esc(s)}</span>`).join('')}</p>` : ''}</div>`; };
   $('#tab-hypotheses').innerHTML = `<h1>Two risks observed in the source; four proven only on scenario or fixture data</h1>
   <p class="lede">${Object.entries(D.status_labels).map(([k, v]) => `${tag(k)} ${esc(v)}`).join(' &nbsp; ')}</p><div class="grid3">${H.map(card).join('')}</div>`;
   if (arg) document.getElementById(arg)?.scrollIntoView();
@@ -351,39 +542,40 @@ function hypotheses(arg) {
 
 /* ---------------------------------------------------------------- reconcile */
 function reconcile() {
-  const groups = [...new Set(R.controls.map(c => c.group))];
-  const held = Object.entries(R.row_buckets).flatMap(([t, b]) => b.reasons.filter(r => r.bucket === 'held' || r.bucket === 'rejected').map(r => [t, r]));
-  const deferred = D.mapping.mappings.filter(m => (state.decisions[m.target] || {}).decision === 'defer');
+  const RC = D.reconcile, groups = [...new Set(RC.controls.map(c => c.group))];
+  const held = Object.entries(RC.row_buckets).flatMap(([t, b]) => b.reasons.filter(r => r.bucket === 'held' || r.bucket === 'rejected').map(r => [t, r]));
+  const dec = decisions(), deferred = D.mapping.mappings.filter(m => (dec[m.target] || {}).decision === 'defer');
   $('#tab-reconcile').innerHTML = `
-  <h1>${R.summary.controls} controls: ${R.summary.pass} pass, ${R.summary.explained} explained, ${R.summary.unexplained} unexplained</h1>
+  <h1>${RC.summary.controls} controls: ${RC.summary.pass} pass, ${RC.summary.explained} explained, ${RC.summary.unexplained} unexplained</h1>
   <p class="lede">Every source row lands in exactly one bucket: source = loaded + collapsed + held + rejected. Value-level outcomes add up to each field's target rows, and every value set to NULL has an exception.</p>
   <div class="card flush"><div class="hd"><h2>Row buckets per source table</h2></div>${table(['Source table', {t: 'Source rows', n: 1}, 'Split', {t: 'Loaded', n: 1}, {t: 'Collapsed', n: 1}, {t: 'Held', n: 1}, {t: 'Rejected', n: 1}],
-    Object.entries(R.row_buckets).map(([t, b]) => [esc(t), num(b.source_rows), bar(BK.map(k => [k, b[k]]), b.source_rows, false), num(b.loaded), num(b.collapsed), num(b.held), num(b.rejected)]), 'stack')}</div>
+    Object.entries(RC.row_buckets).map(([t, b]) => [esc(t), num(b.source_rows), bar(BK.map(k => [k, b[k]]), b.source_rows, false), num(b.loaded), num(b.collapsed), num(b.held), num(b.rejected)]), 'stack')}</div>
   <div class="grid2"><div class="card"><h2>Held and rejected: who acts</h2>${table(['Source', 'Bucket', 'Reason', {t: 'Rows', n: 1}],
       held.map(([t, r]) => [esc(t), st(r.bucket === 'held' ? 'review' : 'fail') + ' ' + esc(r.bucket), esc(r.reason), num(r.rows)]), 'stack')}
     <h3>Next actions</h3><ul><li><b>Data owners:</b> approve a current-record rule for the held conflicting versions and multi-address parties.</li>
       <li><b>Source system:</b> fix or remove the rejected orphan rows.</li>
-      ${deferred.map(m => `<li><b>Steward:</b> ${esc(m.target)} is deferred (${esc((state.decisions[m.target] || {}).comment)}).</li>`).join('')}
+      ${deferred.map(m => `<li><b>Steward:</b> ${esc(m.target)} is deferred (${esc((dec[m.target] || {}).comment)}).</li>`).join('')}
       ${D.mapping.open_decisions.length ? `<li><b>Address SME:</b> choose sources for ${D.mapping.open_decisions.map(esc).join(', ')}.</li>` : ''}
       <li><b>Engineering:</b> keep balances at account grain and attribute by holder share; never re-sum over holder rows.</li></ul></div>
     <div class="card"><h2>Parallel run against the CIS baseline</h2><p class="sub">Migrated BA001 compared with baseline_ba001 per party present in both.</p>
-      ${table(['Field', {t: 'Compared', n: 1}, {t: 'Agree', n: 1}, {t: 'Agreement', n: 1}, 'Status'], R.parallel_run.map(p => [`<span class="mono">BA001.${esc(p.field)}</span>`, num(p.compared), num(p.agree), p.agreement_pct + '%', st(p.status)]), 'stack')}
-      ${R.parallel_run.filter(p => p.explanation).map(p => `<p class="verdict">${esc(p.field)}: ${esc(p.explanation)}</p>`).join('')}</div></div>
+      ${table(['Field', {t: 'Compared', n: 1}, {t: 'Agree', n: 1}, {t: 'Agreement', n: 1}, 'Status'], RC.parallel_run.map(p => [`<span class="mono">BA001.${esc(p.field)}</span>`, num(p.compared), num(p.agree), p.agreement_pct + '%', st(p.status)]), 'stack')}
+      ${RC.parallel_run.filter(p => p.explanation).map(p => `<p class="verdict">${esc(p.field)}: ${esc(p.explanation)}</p>`).join('')}</div></div>
   <div class="card flush"><div class="hd"><h2>Value outcomes per target field</h2></div>${table(['Field', 'Split', {t: 'Loaded', n: 1}, {t: 'Transformed', n: 1}, {t: 'Nullified', n: 1}, {t: 'Unmapped', n: 1}, 'Nullified because'],
-    R.value_outcomes.filter(v => v.loaded + v.transformed + v.nullified > 0).map(v => { const tot = v.loaded + v.transformed + v.nullified + v.unmapped + v.no_source_row;
+    RC.value_outcomes.filter(v => v.loaded + v.transformed + v.nullified > 0).map(v => { const tot = v.loaded + v.transformed + v.nullified + v.unmapped + v.no_source_row;
       return [`<span class="mono">${esc(v.field)}</span>`, bar([['loaded', v.loaded], ['transformed', v.transformed], ['nullified', v.nullified], ['unmapped', v.unmapped], ['no_source_row', v.no_source_row]], tot, false),
         num(v.loaded), num(v.transformed), num(v.nullified), num(v.unmapped), Object.entries(v.reasons).map(([r, n]) => `${esc(r)} (${num(n)})`).join('; ')]; }), 'stack')}
-    <p class="note" style="padding:0 20px 12px">${R.value_outcomes.filter(v => v.loaded + v.transformed + v.nullified === 0).length} fields load NULL because no source is agreed (unmapped, open, ambiguous or deferred).</p></div>
+    <p class="note" style="padding:0 20px 12px">${RC.value_outcomes.filter(v => v.loaded + v.transformed + v.nullified === 0).length} fields load NULL because no source is agreed (unmapped, open, ambiguous or deferred).</p></div>
   ${groups.map(g => `<div class="card flush"><div class="hd"><h2>${esc(g)}</h2></div>${table(['Control', 'Expected', 'Actual', 'Status', 'Explanation'],
-    R.controls.filter(c => c.group === g).map(c => [esc(c.control), esc(typeof c.expected === 'object' ? JSON.stringify(c.expected) : c.expected), esc(typeof c.actual === 'object' ? JSON.stringify(c.actual) : c.actual), st(c.status), esc(c.explanation)]), 'stack')}</div>`).join('')}`;
+    RC.controls.filter(c => c.group === g).map(c => [esc(c.control), esc(typeof c.expected === 'object' ? JSON.stringify(c.expected) : c.expected), esc(typeof c.actual === 'object' ? JSON.stringify(c.actual) : c.actual), st(c.status), esc(c.explanation)]), 'stack')}</div>`).join('')}`;
 }
 
-/* ---------------------------------------------------------------- scenarios */
+/* ---------------------------------------------------------------- scenarios (presenter) */
 function scenarios() {
   const S = D.scenarios;
-  $('#tab-scenarios').innerHTML = `<h1>${S.filter(s => s.detected).length} of ${S.length} scenarios planted, detected and carried to a reconcile outcome</h1>
-  <p class="lede">Each scenario is one TOML file: it plants data through the injector library, names the signal the profiler must surface, and states the outcome the load must account for. This list is the demo script order.</p>
-  <div class="card flush">${table(['#', 'Scenario', 'Status', 'Planted', 'Detected', 'Mapping', 'Expected outcome', 'Show'],
+  $('#tab-scenarios').innerHTML = `<p class="eyebrow">PRESENTER VIEW · NOT FOR THE AUDIENCE</p>
+  <h1>${S.filter(s => s.detected).length} of ${S.length} test scenarios behind the findings were detected</h1>
+  <p class="lede">Each finding is backed by a scenario file that injects a known defect into the clean synthetic base, names the signal the profiler must raise, and states the outcome the load must account for. The profiler never reads these files. This list is the demo script order.</p>
+  <div class="card flush">${table(['#', 'Scenario', 'Status', 'Injected into the data', 'Detected', 'Mapping', 'Expected outcome', 'Show'],
     S.map(s => [String(s.order), `<b>${esc(s.scenario)} ${esc(s.title)}</b><br><span class="note">${esc(s.business_question)}</span>`, tag(s.status_label),
       s.steps.length ? s.steps.map(x => `<span class="mono">${esc(x)}</span>`).join('<br>') : '<span class="note">existing data</span>',
       `${s.detected ? '<span class="st-pass">detected</span>' : '<span class="st-fail">missed</span>'}<br><span class="mono note">${esc(s.signal)} = ${num(s.signal_value)}</span>`,
@@ -391,18 +583,67 @@ function scenarios() {
       esc([].concat(s.reconcile.outcome || []).join(' + ')), link(s.ui, 'Open')]), 'stack')}</div>`;
 }
 
-/* ---------------------------------------------------------------- routing */
-const views = {readout, profile, mapping, segmentation, hypotheses, reconcile, scenarios};
+/* ---------------------------------------------------------------- shell: tabs, presenter panel, routing */
+function nav(current) {
+  const a = ([k, l, n]) => `<a href="#${k}" data-tab="${k}" class="${k === current ? 'on' : ''} ${at(n) ? '' : 'locked'} ${PRES_TABS.some(p => p[0] === k) ? 'pres' : ''}" ${k === current ? 'aria-current="page"' : ''}>${esc(l)}${at(n) ? '' : '<span class="n">· not run</span>'}</a>`;
+  $('#tabs').innerHTML = TABS.map(a).join('') + (PRESENTER ? '<span class="sep" aria-hidden="true"></span>' + PRES_TABS.map(a).join('') : '');
+}
+function panel() {
+  $('#panel').innerHTML = `<h2>Presenter settings</h2>
+    <label class="chk"><input type="checkbox" id="pp-pres" ${PRESENTER ? 'checked' : ''}><span>Presenter mode<br><span class="note">Adds the Scenario coverage tab and shows scenario IDs on findings, mappings and hypotheses.</span></span></label>
+    <div class="row"><button type="button" class="ghost" id="pp-skip" ${ui.busy || ui.running || at(4) ? 'disabled' : ''}>Skip to results</button>
+    <button type="button" class="danger" id="pp-reset" ${ui.busy || ui.running ? 'disabled' : ''}>Reset the demo</button></div>
+    <p class="note">${LIVE ? 'Live mode: connected to <code>python -m smig.serve</code>. Reset regenerates the data and clears every run output and decision.' : 'Replay mode: the recorded run. Reset returns to Setup with nothing run. For live runs start <code>python -m smig.serve</code> and open the page it serves.'}</p>`;
+  $('#pp-pres').onchange = e => { PRESENTER = e.target.checked; try { localStorage.setItem('bdp-presenter', PRESENTER ? '1' : '0'); } catch {}
+    if (!PRESENTER && location.hash.startsWith('#scenarios')) location.hash = 'setup'; else route(); };
+  $('#pp-skip').onclick = () => { togglePanel(false); skipToResults(); };
+  $('#pp-reset').onclick = () => { togglePanel(false); resetDemo(); };
+}
+function togglePanel(open) { $('#panel').hidden = !open; $('#gear').setAttribute('aria-expanded', String(open)); if (open) { panel(); $('#pp-pres').focus(); } }
+$('#gear').onclick = e => { e.stopPropagation(); togglePanel($('#panel').hidden); };
+document.addEventListener('click', e => { if (!$('#panel').hidden && !$('#panel').contains(e.target)) togglePanel(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { togglePanel(false); $('#gear').focus(); } });
+
+function lockedView(tab) {
+  const n = NEED[tab], after = n <= 1 ? 'profiling' : n === 2 ? 'mapping proposals' : 'the load and reconciliation';
+  return `<div class="lockcard"><h2>${esc(LABEL[tab])} fills in after ${after}</h2>
+    <p>${n >= 3 ? 'Decide the pending mappings, then load and reconcile from Setup.' : 'Run profiling from Setup, or ask the agent with the prompt shown there.'}</p>
+    <div class="ctl"><button type="button" id="go-run">Go to Run</button>${LIVE ? '' : `<button type="button" class="ghost" data-ff="${n}">Replay to here</button>`}</div></div>`;
+}
+const views = {setup, profile, mapping, segmentation, hypotheses, reconcile, readout, scenarios};
 function route() {
-  const [tab, ...rest] = (location.hash.slice(1) || 'readout').split('/'); const t = views[tab] ? tab : 'readout'; const arg = decodeURIComponent(rest.join('/'));
+  const [tab, ...rest] = (location.hash.slice(1) || 'setup').split('/'); const arg = decodeURIComponent(rest.join('/'));
+  const t = views[tab] ? tab : 'setup';
+  if (t === 'scenarios' && !PRESENTER) { PRESENTER = true; try { localStorage.setItem('bdp-presenter', '1'); } catch {} }
+  $('#mode').className = 'mode' + (LIVE ? ' live' : '');
+  $('#mode-text').textContent = LIVE ? 'Live · local workflow' : `Replay · recorded run as of ${D.meta.provenance.as_of}`;
+  nav(t);
   document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
-  document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.tab === t); if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  views[t](arg || undefined);
-  if (!arg) window.scrollTo(0, 0);
+  if (!at(NEED[t])) {
+    $('#tab-' + t).innerHTML = lockedView(t);
+    $('#go-run').onclick = () => { location.hash = 'setup/run'; };
+    document.querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { fastForward(+b.dataset.ff); route(); });
+  } else views[t](arg || undefined);
+  if (t === 'setup' && arg === 'run') $('#run')?.scrollIntoView();
+  if (!$('#panel').hidden) panel();
+  return t;
 }
-window.addEventListener('hashchange', route); route();
+let lastTab = null;
+window.addEventListener('hashchange', () => { const t = route(); if (t !== lastTab && !location.hash.includes('/')) window.scrollTo(0, 0); lastTab = t; });
+
+/* ---------------------------------------------------------------- start: live if the local server answers, else replay */
+if (location.protocol !== 'file:') try {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 5000);
+  const r = await fetch('/api/state', {cache: 'no-store', signal: ctl.signal}); clearTimeout(timer);
+  if (r.ok) { const j = await r.json(); if (j && j.live && j.report) { LIVE = true; D = j.report; } }
+} catch {}
+if (!D) { $('#nodata').hidden = false; $('#mode-text').textContent = 'No data'; return; }
+if (!LIVE) {                                                     // a shared deep link opens straight onto its evidence
+  const [tab] = (location.hash.slice(1) || 'setup').split('/');
+  if (views[tab] && !at(NEED[tab])) fastForward(NEED[tab]);
 }
-}
+lastTab = route();
+})();
 </script>
 </body>
 </html>

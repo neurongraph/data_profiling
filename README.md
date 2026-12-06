@@ -10,17 +10,23 @@ Banking savings-customer domain. Legacy core-banking extract -> new savings plat
 | Target model, transformation rules, mapping suggestion engine | `smig/rules.py` |
 | Workflow with steward gate, load, reconciliation, report, audit log | `smig/workflow.py` |
 | Agent skills (profile, propose, steward review, reconcile) | `.claude/skills/*/SKILL.md` |
-| Interactive UI (standalone, runs in the browser) | `index.html` |
+| Live demo server (page buttons run the real workflow) | `smig/serve.py` |
+| UI: Setup (connect, metadata, run) → profile → mapping & review → load & reconcile → readout | `index.html` + `report_data.js` |
 
-## Run
+## Demo
 ```bash
-python3 -m smig.workflow run-all --accept-all   # whole pipeline; --accept-all skips the steward for the demo
-python3 -m smig.workflow run-all                # stops at the steward gate (12 mappings need a decision)
+python3 -m smig.serve --reset          # live: open http://127.0.0.1:8765/ and press Run profiling
 ```
-Stepwise: `generate | profile | propose | review [--approve-auto] | load | reconcile | report`. Outputs land in `out/`
-(`migration.db`, `profile.json`, `checks.json`, `mapping_proposed.json`, `decisions.json`, `reconciliation.json`, `report.md`, `audit.jsonl`).
-Python 3.9+, standard library only.
+The page opens on **Setup**: the source and target databases, the metadata the profiler is given, then the run. Profiling and
+mapping proposals run from the button (or from the copyable prompt in Claude Code), the steward decides in **Mapping & review**,
+and the load stays blocked until every proposal is decided. Opened without the server (as a file or a published artifact) the same
+page replays the recorded run in `report_data.js`. The gear icon (top right) holds presenter settings: presenter mode adds the
+**Scenario coverage** tab and scenario IDs, plus skip-to-results and reset.
 
-## Note on the UI
-`index.html` generates its own seeded synthetic data in the browser (same schema, same defect types) and re-implements the profiling and
-mapping logic in JavaScript, so counts differ slightly from the Python pipeline. Wiring it to `out/*.json` is the natural next step.
+## Run the pipeline
+```bash
+python3 -m smig.workflow run-all --accept-all   # whole pipeline and the recorded run in report_data.js
+python3 -m smig.workflow run-all                # stops at the steward gate (exit 3)
+```
+Stepwise: `generate | segment | profile | propose | hypotheses | review | load | reconcile | export | report`. Outputs land in `out/`.
+Python 3.11+, standard library only.

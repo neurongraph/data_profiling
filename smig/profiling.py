@@ -34,6 +34,28 @@ PARTNER = {"personalcustdetails": "personal_address", "paf_address_cleansed": "p
            "prep_cust_details": "personal_prep_cdm", "baseline_ba000": "ba000_ba001", "baseline_ba001": "ba000_ba001", "baseline_bc001": "bc001_ba001"}
 
 
+CHECK_RULES = {  # the business-rule catalogue: id -> (rule, table, column, severity, review). Profiler.checks counts each one
+    "C01": ("party_id is a unique record key in personalcustdetails", "personalcustdetails", "party_id", "high", False),
+    "C02": ("No party carries conflicting profile versions", "personalcustdetails", "party_id", "high", False),
+    "C03": ("One current address per party", "paf_address_cleansed", "party_id", "high", False),
+    "C04": ("Every IDV row references a known party", "ets_idv_sample_file", "party_id", "high", False),
+    "C05": ("One IDV decision per party", "ets_idv_sample_file", "decision", "medium", False),
+    "C06": ("Every party has a CDM record in prep_cust_details", "prep_cust_details", "cdm_party_id", "high", False),
+    "C07": ("ets_party_id is populated and unique per party", "prep_cust_details", "ets_party_id", "high", False),
+    "C08": ("Every address row references a known party", "paf_address_cleansed", "party_id", "medium", False),
+    "C09": ("Parseable dates of birth give an age of 16-110 at the as-of date", "personalcustdetails", "date_of_birth", "medium", False),
+    "C10": ("No sentinel dates of birth (1900-01-01 and similar)", "personalcustdetails", "date_of_birth", "medium", False),
+    "C11": ("Every party has an address", "paf_address_cleansed", "party_id", "low", True),
+    "C12": ("Every party has an IDV decision", "ets_idv_sample_file", "party_id", "low", True),
+    "C13": ("Every BA000 customer key has a BA001 party (runbook §10)", "baseline_ba000", "CUSNBR", "high", False),
+    "C14": ("Every BC001 address row has a BA001 party (runbook §10)", "baseline_bc001", "PARTY_ID", "high", False),
+    "C15": ("CUSNBR is a unique record key in baseline_ba000", "baseline_ba000", "CUSNBR", "medium", False),
+    "C16": ("PARTY_ID is a unique record key in baseline_ba001", "baseline_ba001", "PARTY_ID", "medium", False),
+    "C17": ("PARTY_ID is a unique record key in baseline_bc001", "baseline_bc001", "PARTY_ID", "medium", False),
+    "C18": ("Source parties not yet in the CIS baseline (new to CIS: load as inserts)", "baseline_ba001", "PARTY_ID", "low", True),
+}
+
+
 def shape(v, collapse=False):
     s = re.sub(r"[A-Za-z]", "A", re.sub(r"\d", "9", str(v)))
     return re.sub(r"(A)A+|(9)9+", lambda m: (m.group(1) or m.group(2)) + "+", s) if collapse else s
@@ -201,35 +223,31 @@ class Profiler:
     def checks(self):
         """Cross-table business rules. status: pass | fail (must be resolved) | review (needs a decision, not necessarily wrong)."""
         g = self.grain; j = self.join; out = []
-        def add(cid, rule, table, column, severity, count, denominator, review=False):
+        def add(cid, count, denominator):
+            rule, table, column, severity, review = CHECK_RULES[cid]
             out.append({"id": cid, "rule": rule, "table": table, "column": column, "severity": severity, "count": count,
                         "denominator": denominator, "status": "pass" if count == 0 else ("review" if review else "fail")})
         pc, ad, idv, prep = g("personalcustdetails"), g("paf_address_cleansed"), g("ets_idv_sample_file"), g("prep_cust_details")
-        add("C01", "party_id is a unique record key in personalcustdetails", "personalcustdetails", "party_id", "high", pc["repeating_keys"], pc["distinct_keys"])
-        add("C02", "No party carries conflicting profile versions", "personalcustdetails", "party_id", "high", pc["conflicting_keys"], pc["distinct_keys"])
-        add("C03", "One current address per party", "paf_address_cleansed", "party_id", "high", ad["conflicting_keys"], ad["distinct_keys"])
-        add("C04", "Every IDV row references a known party", "ets_idv_sample_file", "party_id", "high", j("personal_idv")["right_orphan_rows"], idv["rows"])
-        add("C05", "One IDV decision per party", "ets_idv_sample_file", "decision", "medium", idv["conflicting_keys"], idv["distinct_keys"])
-        add("C06", "Every party has a CDM record in prep_cust_details", "prep_cust_details", "cdm_party_id", "high",
-            j("personal_prep_cdm")["left_only_keys"], pc["distinct_keys"])
+        add("C01", pc["repeating_keys"], pc["distinct_keys"])
+        add("C02", pc["conflicting_keys"], pc["distinct_keys"])
+        add("C03", ad["conflicting_keys"], ad["distinct_keys"])
+        add("C04", j("personal_idv")["right_orphan_rows"], idv["rows"])
+        add("C05", idv["conflicting_keys"], idv["distinct_keys"])
+        add("C06", j("personal_prep_cdm")["left_only_keys"], pc["distinct_keys"])
         _, prows = self.rows("prep_cust_details"); ets = Counter(r["ets_party_id"] for r in prows if not blank(r["ets_party_id"]))
-        add("C07", "ets_party_id is populated and unique per party", "prep_cust_details", "ets_party_id", "high",
-            sum(blank(r["ets_party_id"]) for r in prows) + sum(1 for n in ets.values() if n > 1), len(prows))
-        add("C08", "Every address row references a known party", "paf_address_cleansed", "party_id", "medium", j("personal_address")["right_orphan_rows"], ad["rows"])
+        add("C07", sum(blank(r["ets_party_id"]) for r in prows) + sum(1 for n in ets.values() if n > 1), len(prows))
+        add("C08", j("personal_address")["right_orphan_rows"], ad["rows"])
         bad, sentinel = self.dob_plausibility()
-        add("C09", "Parseable dates of birth give an age of 16-110 at the as-of date", "personalcustdetails", "date_of_birth", "medium", bad, pc["rows"])
-        add("C10", "No sentinel dates of birth (1900-01-01 and similar)", "personalcustdetails", "date_of_birth", "medium", sentinel, pc["rows"])
-        add("C11", "Every party has an address", "paf_address_cleansed", "party_id", "low", j("personal_address")["left_only_keys"], pc["distinct_keys"], review=True)
-        add("C12", "Every party has an IDV decision", "ets_idv_sample_file", "party_id", "low", j("personal_idv")["left_only_keys"], pc["distinct_keys"], review=True)
+        add("C09", bad, pc["rows"])
+        add("C10", sentinel, pc["rows"])
+        add("C11", j("personal_address")["left_only_keys"], pc["distinct_keys"])
+        add("C12", j("personal_idv")["left_only_keys"], pc["distinct_keys"])
         bc = self.baseline_checks()
-        add("C13", "Every BA000 customer key has a BA001 party (runbook §10)", "baseline_ba000", "CUSNBR", "high",
-            bc["BA000_to_BA001"]["customer_keys"] - bc["BA000_to_BA001"]["matched_customer_keys"], bc["BA000_to_BA001"]["customer_keys"])
-        add("C14", "Every BC001 address row has a BA001 party (runbook §10)", "baseline_bc001", "PARTY_ID", "high",
-            j("bc001_ba001")["left_only_keys"], g("baseline_bc001")["rows"])
+        add("C13", bc["BA000_to_BA001"]["customer_keys"] - bc["BA000_to_BA001"]["matched_customer_keys"], bc["BA000_to_BA001"]["customer_keys"])
+        add("C14", j("bc001_ba001")["left_only_keys"], g("baseline_bc001")["rows"])
         for t, k in (("baseline_ba000", "CUSNBR"), ("baseline_ba001", "PARTY_ID"), ("baseline_bc001", "PARTY_ID")):
-            add(f"C{15 + PROFILED.index(t) - 4}", f"{k} is a unique record key in {t}", t, k, "medium", g(t)["repeating_keys"], g(t)["distinct_keys"])
-        add("C18", "Source parties not yet in the CIS baseline (new to CIS: load as inserts)", "baseline_ba001", "PARTY_ID", "low",
-            j("personal_baseline")["left_only_keys"], pc["distinct_keys"], review=True)
+            add(f"C{15 + PROFILED.index(t) - 4}", g(t)["repeating_keys"], g(t)["distinct_keys"])
+        add("C18", j("personal_baseline")["left_only_keys"], pc["distinct_keys"])
         return {"provenance": PROVENANCE, "checks": out}
 
 

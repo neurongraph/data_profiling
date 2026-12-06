@@ -57,7 +57,8 @@ class FullRun(unittest.TestCase):
         self.assertEqual(cols, ["target_table", "source_table", "reason", "action", "rows"]); con.close()
 
     def test_export_sections_and_suppression(self):
-        self.assertEqual(set(self.rep), {"meta", "readout", "profile", "mapping", "segmentation", "hypotheses", "status_labels", "reconcile", "scenarios"})
+        self.assertEqual(set(self.rep), {"meta", "setup", "run", "readout", "profile", "findings", "mapping", "segmentation", "hypotheses", "status_labels", "reconcile", "scenarios"})
+        self.assertEqual(self.rep["run"]["stage"], "reconciled")
         cross = self.rep["segmentation"]["cross_dimension"]
         self.assertEqual(len(self.rep["segmentation"]["combinations"]), 8)
         for c in cross:
@@ -73,7 +74,7 @@ class FullRun(unittest.TestCase):
         con.close()
         self.assertEqual(wf.pii_scan(self.rep, ids), [])
         for leak in (party, nin, "LS12 3AB", "1961-04-02"):
-            bad = copy.deepcopy(self.rep); bad["readout"]["findings"].append({"note": leak})
+            bad = copy.deepcopy(self.rep); bad["readout"]["checks"].append({"note": leak})
             self.assertTrue(wf.pii_scan(bad, ids), leak)
         bad = copy.deepcopy(self.rep); bad["profile"]["tables"]["personalcustdetails"]["columns"][8]["patterns"][0]["pattern"] = nin
         self.assertTrue(wf.pii_scan(bad, ids))                                   # a real value in a pattern field is still caught
@@ -82,6 +83,16 @@ class FullRun(unittest.TestCase):
         h = hashlib.sha256(wf.REPORT_JS.read_bytes()).hexdigest()
         wf.step_export()
         self.assertEqual(hashlib.sha256(wf.REPORT_JS.read_bytes()).hexdigest(), h)
+
+    def test_setup_lists_schemas_and_metadata(self):
+        s = self.rep["setup"]
+        self.assertEqual([t["table"] for t in s["target"]], ["BA000", "BA001", "BC001"])
+        self.assertEqual(sum(len(t["fields"]) for t in s["target"]), 41)
+        self.assertEqual(len(s["source"]), 4); self.assertEqual(len(s["baseline"]), 3)
+        ids = {m["id"] for m in s["metadata"]}
+        self.assertTrue({"source_dictionary", "target_dictionary", "key_roles", "crosswalks", "business_rules"} <= ids)
+        self.assertEqual(next(m for m in s["metadata"] if m["id"] == "business_rules")["count"], 18)
+        self.assertEqual(set(s["prompts"]), {"profile", "review", "load"})
 
     def test_report_written(self):
         md = (gen.OUT / "report.md").read_text()
