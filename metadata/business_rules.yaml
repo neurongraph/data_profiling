@@ -1,0 +1,27 @@
+# Business rules: the cross-table checks the profiler runs, by id.
+#   rule      what must hold, in business words
+#   table     the table the count is reported against
+#   column    the column it concerns
+#   severity  high | medium | low
+#   review    true: a breach needs a decision rather than a fix (status review, not fail)
+# Each check's logic is code in smig/profiling.py (Profiler.checks): a rule listed here with no implementation,
+# or an implemented check missing here, stops the profile.
+
+C01: {rule: party_id is a unique record key in personalcustdetails, table: personalcustdetails, column: party_id, severity: high, review: false}
+C02: {rule: No party carries conflicting profile versions, table: personalcustdetails, column: party_id, severity: high, review: false}
+C03: {rule: One current address per party, table: paf_address_cleansed, column: party_id, severity: high, review: false}
+C04: {rule: Every IDV row references a known party, table: ets_idv_sample_file, column: party_id, severity: high, review: false}
+C05: {rule: One IDV decision per party, table: ets_idv_sample_file, column: decision, severity: medium, review: false}
+C06: {rule: Every party has a CDM record in prep_cust_details, table: prep_cust_details, column: cdm_party_id, severity: high, review: false}
+C07: {rule: ets_party_id is populated and unique per party, table: prep_cust_details, column: ets_party_id, severity: high, review: false}
+C08: {rule: Every address row references a known party, table: paf_address_cleansed, column: party_id, severity: medium, review: false}
+C09: {rule: Parseable dates of birth give an age of 16-110 at the as-of date, table: personalcustdetails, column: date_of_birth, severity: medium, review: false}
+C10: {rule: No sentinel dates of birth (1900-01-01 and similar), table: personalcustdetails, column: date_of_birth, severity: medium, review: false}
+C11: {rule: Every party has an address, table: paf_address_cleansed, column: party_id, severity: low, review: true}
+C12: {rule: Every party has an IDV decision, table: ets_idv_sample_file, column: party_id, severity: low, review: true}
+C13: {rule: "Every BA000 customer key has a BA001 party (runbook \xA710)", table: baseline_ba000, column: CUSNBR, severity: high, review: false}
+C14: {rule: "Every BC001 address row has a BA001 party (runbook \xA710)", table: baseline_bc001, column: PARTY_ID, severity: high, review: false}
+C15: {rule: CUSNBR is a unique record key in baseline_ba000, table: baseline_ba000, column: CUSNBR, severity: medium, review: false}
+C16: {rule: PARTY_ID is a unique record key in baseline_ba001, table: baseline_ba001, column: PARTY_ID, severity: medium, review: false}
+C17: {rule: PARTY_ID is a unique record key in baseline_bc001, table: baseline_bc001, column: PARTY_ID, severity: medium, review: false}
+C18: {rule: 'Source parties not yet in the CIS baseline (new to CIS: load as inserts)', table: baseline_ba001, column: PARTY_ID, severity: low, review: true}

@@ -8,7 +8,7 @@ EXPECTED = {"profile-source", "propose-mapping", "steward-review", "reconcile-lo
 WORKFLOW_STEPS = {"generate", "connect", "metadata", "segment", "profile", "propose", "hypotheses", "review", "load", "reconcile", "verify", "export", "report", "run-all"}
 WORKFLOW_FLAGS = {"--accept-all", "--accept", "--reject", "--defer", "--comment", "--by", "--reset", "--seed"}
 SCENARIO_CMDS = {"list", "check", "verify", "injectors", "signals"}
-MODULES = {"workflow", "scenarios", "serve", "segmentation", "hypotheses", "profiling", "rules"}
+MODULES = {"workflow", "metadata", "scenarios", "serve", "segmentation", "hypotheses", "profiling", "rules"}
 OUT_FILES = {"connection.json", "metadata.json", "profile.json", "checks.json", "signals.json", "mapping_proposed.json", "mapping_spec.csv", "hypotheses.json", "decisions.json",
              "audit.jsonl", "load_result.json", "reconciliation.json", "report.md", "segmentation_checks.json", "scenario_verify.json",
              "customer_savings_source.db", "customer_savings_l2.db", "business_data_profiling.db", "scenario_manifest.json"}

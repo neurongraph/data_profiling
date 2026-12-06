@@ -1,0 +1,37 @@
+# Segmentation bands: working thresholds, pending business approval.
+#   dimensions  the customer dimensions profiled and cross-tabulated, in report order
+#   bands       threshold ladders for the bands computed from a measure. Each ladder is read top to bottom and the
+#               first matching step wins: [label, op, bound] with op one of ==, <, <=; the last step is [label] and
+#               catches everything else. Other band columns are derived in smig/sql/*.sql.
+
+dimensions: [age_band, income_band, savings_balance_band, customer_tenure_band, employment_status, region, savings_behaviour,
+             transaction_activity_band, product_holdings_band, digital_engagement, credit_risk_band, customer_value_band]
+
+bands:
+  tenure_band:      # account tenure in months
+    - [LT_6M, '<', 6]
+    - [6_12M, '<', 12]
+    - [1_3Y, '<', 36]
+    - [3_5Y, '<', 60]
+    - [5_10Y, '<', 120]
+    - [GT_10Y]
+  balance_band:     # current balance, GBP
+    - [ZERO, '==', 0]
+    - [LT_1K, '<', 1000]
+    - [1K_5K, '<', 5000]
+    - [5K_25K, '<', 25000]
+    - [25K_100K, '<', 100000]
+    - [GT_100K]
+  rate_band:        # interest rate, percent
+    - [ZERO, '==', 0]
+    - [LT_2PCT, '<', 2]
+    - [2_3PCT, '<', 3]
+    - [3_4PCT, '<', 4]
+    - [4_5PCT, '<', 5]
+    - [GE_5PCT]
+  activity_band:    # transactions in the last 12 months
+    - [INACTIVE, '==', 0]
+    - [LOW, '<=', 12]
+    - [MEDIUM, '<=', 52]
+    - [HIGH, '<=', 260]
+    - [VERY_HIGH]

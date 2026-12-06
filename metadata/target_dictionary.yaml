@@ -1,0 +1,53 @@
+# Target data dictionary for customer_savings_l2: one entry per field, by table.
+#   description  what the field means (scored against the source dictionary)
+#   type         target type, default STRING
+#   kind         key | business | consent | target_only, default business
+#   transform    a rule from the transformation library in smig/rules.py (TRANSFORMS), default direct;
+#                null when no rule applies until a source is agreed
+#   crosswalk    the crosswalk the transform uses: a name in crosswalks.yaml, or idv_decision (a proposed
+#                mapping kept in smig/rules.py until its meaning is confirmed)
+
+BA000:
+  CUSNBR: {description: Customer number party identifier key, kind: key}
+  CUSCAT: {description: Customer category segment, type: CHAR(3), kind: target_only, transform: null}
+  IDCHKSTA: {description: Identity verification check status, type: CHAR(1), transform: idv_status, crosswalk: idv_decision}
+  INCIDENTAL_PAN: {description: Incidental primary account number card, kind: target_only, transform: null}
+  LOAD_TIMESTAMP: {description: Load timestamp of the batch, type: TIMESTAMP, kind: target_only, transform: null}
+BA001:
+  PARTY_ID: {description: Party identifier key, kind: key}
+  DTEBIR: {description: Date of birth, type: INTEGER (yyyyMMdd), transform: dob_yyyymmdd}
+  NAMFST1: {description: First given forename}
+  NAMFST2: {description: Second given forename}
+  NAMFST3: {description: Third given forename}
+  NAMFAM1: {description: Family surname last name}
+  NAMTTL: {description: Name title salutation}
+  SEX: {description: Gender sex, type: CHAR(1), transform: crosswalk, crosswalk: gender}
+  MRTSTA: {description: Marital status, type: CHAR(1), transform: crosswalk, crosswalk: marital_status}
+  NINNBR: {description: National insurance number, type: CHAR(9), transform: nin}
+  COUBIRISO: {description: Country of birth ISO, type: CHAR(2), transform: iso_country}
+  COUNAT1: {description: First nationality country, type: CHAR(2), transform: iso_country}
+  COUNAT2: {description: Second nationality country, type: CHAR(2), transform: iso_country}
+  CUSINI: {description: Customer initials, kind: target_only, transform: null}
+  DNPFACIND: {description: Do not process fax marketing consent, type: CHAR(1), kind: consent, transform: null}
+  DNPINTIND: {description: Do not process internet marketing consent, type: CHAR(1), kind: consent, transform: null}
+  NOTFAXIND: {description: Notify by fax contact preference, type: CHAR(1), kind: consent, transform: null}
+  NOTSMSMKT: {description: Notify by SMS marketing preference, type: CHAR(1), kind: consent, transform: null}
+BC001:
+  PARTY_ID: {description: Party identifier key for the address, kind: key}
+  CMNPNTNBR: {description: Common point identifier reference, transform: null}
+  OUTCDE: {description: Postcode outward code, transform: upper}
+  INNCDE: {description: Postcode inward code, transform: upper}
+  PAFIND: {description: PAF validated indicator, type: CHAR(1)}
+  ADRBFPNBR: {description: BFPO forces post number}
+  ADRBLDNAM: {description: Building name}
+  ADRBLDNBR: {description: Building house number, type: INTEGER, transform: house_number}
+  COUISOCDE: {description: Country ISO, type: CHAR(2), transform: crosswalk, crosswalk: m-ad-cntry}
+  ADRDPDTHF: {description: Dependent thoroughfare street, transform: null}
+  ADRTHF: {description: Thoroughfare street, transform: null}
+  ADRTWN: {description: Post town}
+  SUBBLDNAM: {description: Sub building name flat}
+  DVYPNTSFX: {description: Delivery point suffix}
+  GEOTYPCPP: {description: Geographic area type classification, transform: null}
+  ADRDCT: {description: District locality}
+  ADRBOXNBR: {description: PO box number}
+  ADRDPDDCT: {description: Dependent district locality}

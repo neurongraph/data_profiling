@@ -21,7 +21,7 @@ uv run python -m smig.serve --reset
 Open http://127.0.0.1:8765/. The page opens on **Setup** with nothing connected:
 
 1. **Connect:** press **Connect & read metadata**. It connects the source (4 VM-aligned tables), the CIS baseline snapshots and the empty target.
-2. **Metadata:** the same button then reads what the profiler is given before it reads any data: source and target dictionaries, key roles, lineage scope, code crosswalks and value sets, validity and business rules, privacy classes and segmentation bands.
+2. **Metadata:** the same button then reads what the profiler is given before it reads any data: source and target dictionaries, key roles, lineage scope, code crosswalks and value sets, validity and business rules, privacy classes and segmentation bands. Each set is a YAML file under `metadata/` (see [Metadata](#metadata)).
 3. **Run:** press **Run profiling**, or copy the agent prompt into Claude Code, which uses the skills below.
 
 Then:
@@ -83,9 +83,33 @@ uv run python -m smig.scenarios list
 ```
 The `scenarios` module also takes `check`, `verify`, `injectors` and `signals`.
 
+## Metadata
+Everything the profiler is given before it reads any data is one YAML file per set under `metadata/`. Each file opens with a comment
+that explains its fields. Edit the file, not the code.
+
+| File | Holds |
+|---|---|
+| `source_dictionary.yaml` | Business description of each source column; the mapping scores target fields against these words |
+| `target_dictionary.yaml` | BA000 / BA001 / BC001 fields: description, type, kind, transformation rule, crosswalk |
+| `key_roles.yaml` | Tables with more than one candidate party key |
+| `lineage_scope.yaml` | Agreed source tables and the anchor table for each target table |
+| `crosswalks.yaml` | Agreed code crosswalks, source value to target code |
+| `value_sets.yaml` | ISO country codes, declared date masks, sentinel dates, NIN screening |
+| `validity.yaml` | Validity screening rule per column, declared as one check |
+| `business_rules.yaml` | Business-rule checks C01–C18: wording, table, column, severity, review |
+| `privacy.yaml` | Columns classed as personal data, by class |
+| `segmentation.yaml` | Segmentation dimensions and the band threshold ladders |
+
+`python -m smig.metadata` checks every file: types, quoting (`'NO'`, `'1'`, `'Y'` must be quoted or YAML reads them as booleans or
+numbers) and cross-references (a validity rule's crosswalk or date mask, a target field's transform). Code still holds what is
+logic rather than data: each business rule's check (`smig/profiling.py`), the transformation rules and their SQL (`smig/rules.py`),
+and the bands computed in `smig/sql/`. A business rule listed in YAML with no check in code, or the reverse, stops the profile.
+The live server reads the files when it starts; restart it after editing them.
+
 ## Code
 | Part | Where |
 |---|---|
+| Metadata loader and checks | `smig/metadata.py`, `metadata/` |
 | Base data and databases | `smig/gen.py` |
 | Scenario framework and injectors | `smig/scenarios.py`, `smig/injectors.py`, `scenarios/` |
 | Segmentation inputs and derived profiles (SQLite port of runbook §6–§9) | `smig/segmentation.py`, `smig/sql/` |

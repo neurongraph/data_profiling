@@ -1,0 +1,39 @@
+# Validity screening rules: one rule per column, applied to populated values only.
+# A failed screen is a question for the data owner, not proof of a defect.
+# Each rule has a description and exactly one check:
+#   date_mask: <name>          parses with that mask from value_sets.yaml date_masks
+#   nin: true                  HMRC NIN screening from value_sets.yaml nin (pattern and never-issued prefixes)
+#   crosswalk: <name>          the value is a source code in that crosswalk in crosswalks.yaml
+#   value_set: <name>          the value is in that list in value_sets.yaml
+#   in: [a, b, ...]            the value is one of these codes
+#   pattern: <regex>           the whole value matches this regular expression
+
+# source columns
+date_of_birth: {description: strict yyyy-MM-dd date, date_mask: yyyy-MM-dd}
+national_insurance_number: {description: 'NIN screening pattern (prefix rules, 6 digits, suffix A-D)', nin: true}
+gender: {description: code in the agreed gender crosswalk, crosswalk: gender}
+marital_status: {description: code in the agreed marital-status crosswalk, crosswalk: marital_status}
+title: {description: known title, in: [MR, MRS, MS, MISS, DR]}
+decision: {description: IDV decision PASS / REFER / FAIL, in: [PASS, REFER, FAIL]}
+cdm_country_of_birth: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+cdm_nationality: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+cdm_secondary_nationality: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+ets_country_of_birth: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+ets_country_of_nationality_1: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+ets_country_of_nationality_2: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+m-ad-cntry: {description: ISO 3166 alpha-2 as stored, value_set: iso_3166_alpha2}
+m-ad-pc-outer: {description: postcode outward code (upper case), pattern: '[A-Z]{1,2}\d[A-Z\d]?'}
+m-ad-pc-inner: {description: postcode inward code, pattern: '\d[A-Z]{2}'}
+m-ad-house-no: {description: positive whole number (ADRBLDNBR is numeric), pattern: '[1-9]\d*'}
+m-ad-paf-ind: {description: PAF indicator Y / N, in: ['Y', 'N']}
+
+# target fields (customer_savings_l2)
+DTEBIR: {description: 8-digit yyyyMMdd date, date_mask: yyyyMMdd}
+SEX: {description: target code M / F / U, in: [M, F, U]}
+MRTSTA: {description: target code S / M / D / W / C, in: [S, M, D, W, C]}
+NINNBR: {description: NIN screening pattern, nin: true}
+COUBIRISO: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+COUISOCDE: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
+OUTCDE: {description: postcode outward code, pattern: '[A-Z]{1,2}\d[A-Z\d]?'}
+INNCDE: {description: postcode inward code, pattern: '\d[A-Z]{2}'}
+PAFIND: {description: PAF indicator Y / N, in: ['Y', 'N']}

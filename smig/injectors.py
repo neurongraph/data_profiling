@@ -16,7 +16,7 @@ import datetime as dt
 # column holding the business key of each table that row injectors group by
 TABLE_KEYS = {"personalcustdetails": "party_id", "ets_idv_sample_file": "party_id", "prep_cust_details": "cdm_party_id",
               "paf_address_cleansed": "party_id", "baseline_ba000": "CUSNBR", "baseline_ba001": "PARTY_ID", "baseline_bc001": "PARTY_ID"}
-DATE_MASKS = {"yyyy-MM-dd": "%Y-%m-%d", "dd-MM-yyyy": "%d-%m-%Y", "MMM-dd-yy": "%b-%d-%y", "yyyyMMdd": "%Y%m%d", "dd/MM/yyyy": "%d/%m/%Y"}
+from .reference import DATE_MASKS                               # the declared masks (metadata/value_sets.yaml): an injector can only plant those
 COUNTRY_VARIANTS = {"GB": ["United Kingdom", "UK", "England", "Scotland", "Wales", "GBR"], "IE": ["Ireland", "IRL", "Republic of Ireland"],
                     "IN": ["India", "IND"], "PL": ["Poland", "POL"], "NG": ["Nigeria", "NGA"], "PK": ["Pakistan", "PAK"],
                     "US": ["United States", "USA"], "FR": ["France", "FRA"]}

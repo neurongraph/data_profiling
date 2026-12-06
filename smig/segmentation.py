@@ -3,6 +3,7 @@ relationship 1,800 / monthly balance history 11,520), the H2 balance fixture, an
 profiles built by running the SQLite ports of runbook sections 6-9 (smig/sql)."""
 import math, random, datetime as dt, pathlib
 from .gen import AS_OF
+from .metadata import band
 
 SQL = pathlib.Path(__file__).parent / "sql"
 EXPECTED = {"segmentation_customer_scenario": 1000, "segmentation_account_scenario": 1600,
@@ -18,10 +19,11 @@ def months_between(a, b):
     """floor(months_between(b, a)) as Databricks computes it: whole months, less one when b's day is earlier than a's,
     except when both are month ends."""
     return (b.year - a.year) * 12 + (b.month - a.month) - (1 if b.day < a.day and not (_is_month_end(a) and _is_month_end(b)) else 0)
-def tenure_band(m): return "LT_6M" if m < 6 else "6_12M" if m < 12 else "1_3Y" if m < 36 else "3_5Y" if m < 60 else "5_10Y" if m < 120 else "GT_10Y"
-def balance_band(b): return "ZERO" if b == 0 else "LT_1K" if b < 1000 else "1K_5K" if b < 5000 else "5K_25K" if b < 25000 else "25K_100K" if b < 100000 else "GT_100K"
-def rate_band(r): return "ZERO" if r == 0 else "LT_2PCT" if r < 2 else "2_3PCT" if r < 3 else "3_4PCT" if r < 4 else "4_5PCT" if r < 5 else "GE_5PCT"
-def activity_band(n): return "INACTIVE" if n == 0 else "LOW" if n <= 12 else "MEDIUM" if n <= 52 else "HIGH" if n <= 260 else "VERY_HIGH"
+# working thresholds from metadata/segmentation.yaml
+def tenure_band(m): return band("tenure_band", m)
+def balance_band(b): return band("balance_band", b)
+def rate_band(r): return band("rate_band", r)
+def activity_band(n): return band("activity_band", n)
 def month_end(d, back):
     """Last calendar day of the month `back` months before d's month."""
     y, m = divmod(d.year * 12 + d.month - 1 - back, 12)

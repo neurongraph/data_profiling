@@ -16,63 +16,17 @@ import csv, json, re
 from collections import Counter
 from . import gen, reference as ref
 from .reference import blank, parse_date
+from .metadata import MD
 
-# ------------------------------------------------------------------ source dictionary (L1 metadata, reviewed descriptions)
-SOURCE_DICTIONARY = {
-    "personalcustdetails": {
-        "party_id": "Party identifier key", "title": "Customer name title salutation", "first_name": "Customer first given forename",
-        "middle_name": "Customer middle given forename", "last_name": "Customer last family surname", "date_of_birth": "Customer date of birth",
-        "gender": "Customer gender sex", "marital_status": "Customer marital status", "national_insurance_number": "Customer national insurance number NIN"},
-    "ets_idv_sample_file": {"party_id": "Party identifier key", "decision": "Identity verification IDV decision outcome"},
-    "prep_cust_details": {
-        "ets_party_id": "ETS raw layer party identifier key", "cdm_party_id": "CDM normalised layer party identifier key",
-        "ets_country_of_birth": "ETS raw layer country of birth", "cdm_country_of_birth": "CDM normalised layer country of birth",
-        "ets_country_of_nationality_1": "ETS raw layer first nationality country", "cdm_nationality": "CDM normalised layer first nationality country",
-        "ets_country_of_nationality_2": "ETS raw layer second nationality country", "cdm_secondary_nationality": "CDM normalised layer second nationality country"},
-    "paf_address_cleansed": {
-        "party_id": "Party identifier key", "m-ad-house-no": "Address building house number", "m-ad-bldg-nam": "Address building name",
-        "m-ad-sub-bldg-nam": "Address sub building name flat", "m-ad-town": "Address post town", "m-ad-county": "Address county district",
-        "m-ad-local-1": "Address locality line 1 district", "m-ad-local-2": "Address locality line 2 dependent locality district",
-        "m-ad-cntry": "Address country", "m-ad-pc-outer": "Address postcode outward code", "m-ad-pc-inner": "Address postcode inward code",
-        "m-ad-paf-ind": "Address PAF validated indicator", "m-ad-dp-sfx": "Address delivery point suffix", "m-ad-po-box": "Address PO box number",
-        "m-ad-bfpo-num": "Address BFPO forces post number"},
-}
-KEY_ROLES = {"prep_cust_details": ["ets_party_id", "cdm_party_id"]}           # tables carrying more than one candidate party key
-TARGET_SOURCES = {"BA000": ["personalcustdetails", "ets_idv_sample_file"], "BA001": ["personalcustdetails", "prep_cust_details"],
-                  "BC001": ["paf_address_cleansed"]}                           # lineage scope from the source/target slide
-ANCHOR = {"BA000": "personalcustdetails", "BA001": "personalcustdetails", "BC001": "paf_address_cleansed"}
-
-# ------------------------------------------------------------------ target data dictionary: description, type, kind, transform
-# kind: key | business | consent | target_only.  transform: name in TRANSFORMS (None = no rule until a source is agreed)
-T = lambda d, typ="STRING", kind="business", tr="direct", xw=None: {"description": d, "type": typ, "kind": kind, "transform": tr, "crosswalk": xw}
-TARGETS = {
-    "BA000": {"CUSNBR": T("Customer number party identifier key", kind="key"),
-              "CUSCAT": T("Customer category segment", "CHAR(3)", "target_only", None),
-              "IDCHKSTA": T("Identity verification check status", "CHAR(1)", tr="idv_status", xw="idv_decision"),
-              "INCIDENTAL_PAN": T("Incidental primary account number card", "STRING", "target_only", None),
-              "LOAD_TIMESTAMP": T("Load timestamp of the batch", "TIMESTAMP", "target_only", None)},
-    "BA001": {"PARTY_ID": T("Party identifier key", kind="key"),
-              "DTEBIR": T("Date of birth", "INTEGER (yyyyMMdd)", tr="dob_yyyymmdd"),
-              "NAMFST1": T("First given forename"), "NAMFST2": T("Second given forename"), "NAMFST3": T("Third given forename"),
-              "NAMFAM1": T("Family surname last name"), "NAMTTL": T("Name title salutation"),
-              "SEX": T("Gender sex", "CHAR(1)", tr="crosswalk", xw="gender"), "MRTSTA": T("Marital status", "CHAR(1)", tr="crosswalk", xw="marital_status"),
-              "NINNBR": T("National insurance number", "CHAR(9)", tr="nin"),
-              "COUBIRISO": T("Country of birth ISO", "CHAR(2)", tr="iso_country"), "COUNAT1": T("First nationality country", "CHAR(2)", tr="iso_country"),
-              "COUNAT2": T("Second nationality country", "CHAR(2)", tr="iso_country"),
-              "CUSINI": T("Customer initials", "STRING", "target_only", None),
-              "DNPFACIND": T("Do not process fax marketing consent", "CHAR(1)", "consent", None),
-              "DNPINTIND": T("Do not process internet marketing consent", "CHAR(1)", "consent", None),
-              "NOTFAXIND": T("Notify by fax contact preference", "CHAR(1)", "consent", None),
-              "NOTSMSMKT": T("Notify by SMS marketing preference", "CHAR(1)", "consent", None)},
-    "BC001": {"PARTY_ID": T("Party identifier key for the address", kind="key"),
-              "CMNPNTNBR": T("Common point identifier reference", tr=None), "OUTCDE": T("Postcode outward code", "STRING", tr="upper"),
-              "INNCDE": T("Postcode inward code", "STRING", tr="upper"), "PAFIND": T("PAF validated indicator", "CHAR(1)"),
-              "ADRBFPNBR": T("BFPO forces post number"), "ADRBLDNAM": T("Building name"), "ADRBLDNBR": T("Building house number", "INTEGER", tr="house_number"),
-              "COUISOCDE": T("Country ISO", "CHAR(2)", tr="crosswalk", xw="m-ad-cntry"), "ADRDPDTHF": T("Dependent thoroughfare street", tr=None),
-              "ADRTHF": T("Thoroughfare street", tr=None), "ADRTWN": T("Post town"), "SUBBLDNAM": T("Sub building name flat"),
-              "DVYPNTSFX": T("Delivery point suffix"), "GEOTYPCPP": T("Geographic area type classification", tr=None),
-              "ADRDCT": T("District locality"), "ADRBOXNBR": T("PO box number"), "ADRDPDDCT": T("Dependent district locality")},
-}
+# ------------------------------------------------------------------ metadata (metadata/*.yaml, loaded by smig/metadata.py)
+SOURCE_DICTIONARY = {t: dict(cols) for t, cols in MD["source_dictionary"].items()}       # reviewed descriptions per source column
+KEY_ROLES = {t: list(v) for t, v in MD["key_roles"].items()}                             # tables carrying more than one candidate party key
+TARGET_SOURCES = {t: list(d["sources"]) for t, d in MD["lineage_scope"].items()}         # lineage scope from the source/target slide
+ANCHOR = {t: d["anchor"] for t, d in MD["lineage_scope"].items()}
+# target data dictionary: kind key | business | consent | target_only; transform: a name in TRANSFORMS (None = no rule until a source is agreed)
+TARGETS = {t: {f: {"description": d["description"], "type": d.get("type", "STRING"), "kind": d.get("kind", "business"),
+                   "transform": d.get("transform", "direct"), "crosswalk": d.get("crosswalk")} for f, d in fields.items()}
+           for t, fields in MD["target_dictionary"].items()}
 TARGET_CRITERIA = {"MIN_SCORE": 0.35, "CONFIDENT": 0.60, "AMBIGUITY_GAP": 0.25}
 
 # ------------------------------------------------------------------ semantic scoring
@@ -176,6 +130,9 @@ TRANSFORMS = {  # name: (python, Databricks SQL template with {c} = source colum
     "house_number": (t_house, "CASE WHEN {c} RLIKE '^[0-9]+$' THEN CAST({c} AS INT) END",
                      "Cast to INTEGER only where the value is all digits; leading zeros are dropped (flagged); alphanumeric values load NULL with an exception."),
 }
+_bad = [f"{t}.{f}: transform {d['transform']!r}" for t, fs in TARGETS.items() for f, d in fs.items() if d["transform"] and d["transform"] not in TRANSFORMS]
+_bad += [f"{t}.{f}: crosswalk {d['crosswalk']!r}" for t, fs in TARGETS.items() for f, d in fs.items() if d["crosswalk"] and d["crosswalk"] not in CROSSWALK_MAPS]
+if _bad: raise SystemExit("metadata/target_dictionary.yaml names rules that do not exist:\n  " + "\n  ".join(_bad))
 
 
 LOOKUP_TABLES = {"gender": "gender_code_mapping", "marital_status": "marital_status_mapping", "m-ad-cntry": "country_code_mapping"}

@@ -1,0 +1,12 @@
+# Reference data: agreed code crosswalks, source value -> target code.
+# A populated source value that is not in the map is reported as UNMAPPED, never guessed.
+
+gender:
+  target: BA001.SEX
+  map: {M: M, Male: M, '1': M, F: F, Female: F, '2': F, U: U}
+marital_status:
+  target: BA001.MRTSTA
+  map: {S: S, Single: S, M: M, Married: M, D: D, Divorced: D, W: W, Widowed: W, P: C, Civil Partner: C}
+m-ad-cntry:
+  target: BC001.COUISOCDE
+  map: {GB: GB, UK: GB, United Kingdom: GB, GBR: GB}

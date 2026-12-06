@@ -320,8 +320,8 @@ function setup() {
       <p class="note">Used for the runbook §10 checks and the parallel run after the load.</p>`}</div>
   </div>
   <div class="eyebrow"><b>2</b>METADATA</div>
-  <p class="sub">What the profiler is given before it reads a single row: dictionaries, keys, reference data and rules, all versioned in the repository.</p>
-  ${!meta ? `<div class="card"><p class="note">${ui.running === 'metadata' ? 'Reading the metadata…' : 'Not read yet. It is read once the databases are connected, and checked against the connected schemas.'}</p></div>` : `<div class="meta">${S.metadata.map(m => `<div><h3>${esc(m.name)}</h3><b>${num(m.count)}${m.of ? `<span class="note"> / ${num(m.of)}</span>` : ''}</b> <span class="note">${esc(m.unit)}</span>
+  <p class="sub">What the profiler is given before it reads a single row: dictionaries, keys, reference data and rules, one YAML file each under <code>metadata/</code>, versioned in the repository.</p>
+  ${!meta ? `<div class="card"><p class="note">${ui.running === 'metadata' ? 'Reading the metadata…' : 'Not read yet. It is read once the databases are connected, and checked against the connected schemas.'}</p></div>` : `<div class="meta">${S.metadata.map(m => `<div><h3>${esc(m.name)}</h3>${m.file ? `<p class="note mono">${esc(m.file)}</p>` : ''}<b>${num(m.count)}${m.of ? `<span class="note"> / ${num(m.of)}</span>` : ''}</b> <span class="note">${esc(m.unit)}</span>
     <p>${esc(m.detail)}</p>${m.gaps.length ? `<p class="st-review">${m.gaps.length} gaps: ${m.gaps.map(esc).join(', ')}</p>` : ''}
     ${m.items ? `<details><summary>Show the ${m.items.length} rules</summary><div class="mini" style="grid-template-columns:auto minmax(0,1fr)">${m.items.map(i => `<span class="mono">${esc(i.id)}</span><span>${esc(i.rule)}</span>`).join('')}</div></details>` : ''}</div>`).join('')}</div>`}
   <div class="eyebrow" id="run"><b>3</b>RUN</div>

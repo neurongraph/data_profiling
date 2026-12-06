@@ -21,7 +21,8 @@ const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const MODES = (opt('--mode') || 'both') === 'both' ? ['replay', 'live'] : [opt('--mode')];
 const WIDTHS = (opt('--widths') || '1440,375').split(',').map(Number);
-const PY = process.env.PYTHON || 'python3';
+const VENV_PY = path.join(ROOT, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+const PY = process.env.PYTHON || (require('fs').existsSync(VENV_PY) ? VENV_PY : 'python3');   // the project's environment (uv sync) has PyYAML
 const SEARCHES = ['London', 'AFFLUENT', 'INCREASING'];
 const PII = [['party or customer id', /\b7[12]\d{8}\b/], ['ETS id', /\bETS\d{7}\b/], ['account or relationship id', /\b[AR]1\d{5}\b/],
   ['NIN', /\b[A-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b/], ['full postcode', /\b[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}\b/], ['birth date', /\b(19[1-9]\d|200\d)-\d{2}-\d{2}\b/]];

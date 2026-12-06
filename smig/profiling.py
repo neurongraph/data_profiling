@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 from . import gen, reference as ref
 from .injectors import TABLE_KEYS
 from .reference import blank, parse_date          # re-exported for older callers
+from .metadata import MD
 
 SRC = "customer_savings_source"
 BDP = "business_data_profiling"
@@ -34,26 +35,8 @@ PARTNER = {"personalcustdetails": "personal_address", "paf_address_cleansed": "p
            "prep_cust_details": "personal_prep_cdm", "baseline_ba000": "ba000_ba001", "baseline_ba001": "ba000_ba001", "baseline_bc001": "bc001_ba001"}
 
 
-CHECK_RULES = {  # the business-rule catalogue: id -> (rule, table, column, severity, review). Profiler.checks counts each one
-    "C01": ("party_id is a unique record key in personalcustdetails", "personalcustdetails", "party_id", "high", False),
-    "C02": ("No party carries conflicting profile versions", "personalcustdetails", "party_id", "high", False),
-    "C03": ("One current address per party", "paf_address_cleansed", "party_id", "high", False),
-    "C04": ("Every IDV row references a known party", "ets_idv_sample_file", "party_id", "high", False),
-    "C05": ("One IDV decision per party", "ets_idv_sample_file", "decision", "medium", False),
-    "C06": ("Every party has a CDM record in prep_cust_details", "prep_cust_details", "cdm_party_id", "high", False),
-    "C07": ("ets_party_id is populated and unique per party", "prep_cust_details", "ets_party_id", "high", False),
-    "C08": ("Every address row references a known party", "paf_address_cleansed", "party_id", "medium", False),
-    "C09": ("Parseable dates of birth give an age of 16-110 at the as-of date", "personalcustdetails", "date_of_birth", "medium", False),
-    "C10": ("No sentinel dates of birth (1900-01-01 and similar)", "personalcustdetails", "date_of_birth", "medium", False),
-    "C11": ("Every party has an address", "paf_address_cleansed", "party_id", "low", True),
-    "C12": ("Every party has an IDV decision", "ets_idv_sample_file", "party_id", "low", True),
-    "C13": ("Every BA000 customer key has a BA001 party (runbook §10)", "baseline_ba000", "CUSNBR", "high", False),
-    "C14": ("Every BC001 address row has a BA001 party (runbook §10)", "baseline_bc001", "PARTY_ID", "high", False),
-    "C15": ("CUSNBR is a unique record key in baseline_ba000", "baseline_ba000", "CUSNBR", "medium", False),
-    "C16": ("PARTY_ID is a unique record key in baseline_ba001", "baseline_ba001", "PARTY_ID", "medium", False),
-    "C17": ("PARTY_ID is a unique record key in baseline_bc001", "baseline_bc001", "PARTY_ID", "medium", False),
-    "C18": ("Source parties not yet in the CIS baseline (new to CIS: load as inserts)", "baseline_ba001", "PARTY_ID", "low", True),
-}
+# the business-rule catalogue (metadata/business_rules.yaml): id -> (rule, table, column, severity, review). Profiler.checks counts each one
+CHECK_RULES = {k: (r["rule"], r["table"], r["column"], r["severity"], r["review"]) for k, r in MD["business_rules"].items()}
 
 
 def shape(v, collapse=False):
@@ -224,6 +207,7 @@ class Profiler:
         """Cross-table business rules. status: pass | fail (must be resolved) | review (needs a decision, not necessarily wrong)."""
         g = self.grain; j = self.join; out = []
         def add(cid, count, denominator):
+            if cid not in CHECK_RULES: raise SystemExit(f"check {cid} is implemented in Profiler.checks but not listed in metadata/business_rules.yaml")
             rule, table, column, severity, review = CHECK_RULES[cid]
             out.append({"id": cid, "rule": rule, "table": table, "column": column, "severity": severity, "count": count,
                         "denominator": denominator, "status": "pass" if count == 0 else ("review" if review else "fail")})
@@ -248,6 +232,8 @@ class Profiler:
         for t, k in (("baseline_ba000", "CUSNBR"), ("baseline_ba001", "PARTY_ID"), ("baseline_bc001", "PARTY_ID")):
             add(f"C{15 + PROFILED.index(t) - 4}", g(t)["repeating_keys"], g(t)["distinct_keys"])
         add("C18", j("personal_baseline")["left_only_keys"], pc["distinct_keys"])
+        missing = sorted(set(CHECK_RULES) - {c["id"] for c in out})
+        if missing: raise SystemExit(f"metadata/business_rules.yaml lists {', '.join(missing)} but Profiler.checks has no implementation")
         return {"provenance": PROVENANCE, "checks": out}
 
 

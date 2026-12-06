@@ -1,0 +1,42 @@
+# Source data dictionary: reviewed business description per source column, by table.
+# The mapping scores target fields against these words, so write what the column means, not its name.
+# A column in the database with no entry here is reported as a gap by the metadata step.
+
+personalcustdetails:
+  party_id: Party identifier key
+  title: Customer name title salutation
+  first_name: Customer first given forename
+  middle_name: Customer middle given forename
+  last_name: Customer last family surname
+  date_of_birth: Customer date of birth
+  gender: Customer gender sex
+  marital_status: Customer marital status
+  national_insurance_number: Customer national insurance number NIN
+ets_idv_sample_file:
+  party_id: Party identifier key
+  decision: Identity verification IDV decision outcome
+prep_cust_details:
+  ets_party_id: ETS raw layer party identifier key
+  cdm_party_id: CDM normalised layer party identifier key
+  ets_country_of_birth: ETS raw layer country of birth
+  cdm_country_of_birth: CDM normalised layer country of birth
+  ets_country_of_nationality_1: ETS raw layer first nationality country
+  cdm_nationality: CDM normalised layer first nationality country
+  ets_country_of_nationality_2: ETS raw layer second nationality country
+  cdm_secondary_nationality: CDM normalised layer second nationality country
+paf_address_cleansed:
+  party_id: Party identifier key
+  m-ad-house-no: Address building house number
+  m-ad-bldg-nam: Address building name
+  m-ad-sub-bldg-nam: Address sub building name flat
+  m-ad-town: Address post town
+  m-ad-county: Address county district
+  m-ad-local-1: Address locality line 1 district
+  m-ad-local-2: Address locality line 2 dependent locality district
+  m-ad-cntry: Address country
+  m-ad-pc-outer: Address postcode outward code
+  m-ad-pc-inner: Address postcode inward code
+  m-ad-paf-ind: Address PAF validated indicator
+  m-ad-dp-sfx: Address delivery point suffix
+  m-ad-po-box: Address PO box number
+  m-ad-bfpo-num: Address BFPO forces post number

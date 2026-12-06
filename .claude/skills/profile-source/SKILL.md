@@ -14,7 +14,7 @@ Everything here is simulated data. Report counts and shares only: never quote a 
    - `out/profile.json`: per table, `rows`, `grain` (distinct keys, exact repeat rows, conflicting keys) and `freshness`; per column, NULL vs blank, validity, distinct count, patterns, suppressed top values;
    - `out/checks.json`: business-rule checks C01–C18 (`rule`, `table`, `column`, `severity`, `count` of `denominator`, `status` pass | fail | review);
    - `out/signals.json`: one finding per scenario signal, with the filled `insight`, `decision_ask`, `owner`, `status_label` and the target fields it affects.
-3. Read the metadata the profiler was given before judging a column: the source dictionary and key roles (`smig/rules.py`), validity rules and PII classes (`smig/reference.py`).
+3. Read the metadata the profiler was given before judging a column, one YAML file per set under `metadata/`: `source_dictionary.yaml`, `key_roles.yaml`, `validity.yaml` and `privacy.yaml` first. `python -m smig.metadata` checks every file.
 4. Report to the user in this order:
    1. **Grain per table**: rows vs distinct keys, exact repeats vs conflicting versions. Matching key counts do not prove equal grain.
    2. **Join fan-out**: raw join pairs vs the parent rows (repeats multiply through joins).

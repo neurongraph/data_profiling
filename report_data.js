@@ -680,6 +680,7 @@ window.REPORT_DATA = {
   "metadata": [
    {
     "id": "source_dictionary",
+    "file": "metadata/source_dictionary.yaml",
     "name": "Source data dictionary",
     "count": 34,
     "of": 34,
@@ -689,6 +690,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "target_dictionary",
+    "file": "metadata/target_dictionary.yaml",
     "name": "Target data dictionary",
     "count": 41,
     "of": null,
@@ -698,6 +700,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "key_roles",
+    "file": "metadata/key_roles.yaml",
     "name": "Key roles",
     "count": 2,
     "of": null,
@@ -707,6 +710,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "lineage_scope",
+    "file": "metadata/lineage_scope.yaml",
     "name": "Lineage scope",
     "count": 3,
     "of": null,
@@ -716,6 +720,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "crosswalks",
+    "file": "metadata/crosswalks.yaml",
     "name": "Reference data: code crosswalks",
     "count": 3,
     "of": null,
@@ -725,6 +730,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "reference_sets",
+    "file": "metadata/value_sets.yaml",
     "name": "Reference data: value sets",
     "count": 3,
     "of": null,
@@ -734,6 +740,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "validity",
+    "file": "metadata/validity.yaml",
     "name": "Validity screening rules",
     "count": 26,
     "of": null,
@@ -743,6 +750,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "business_rules",
+    "file": "metadata/business_rules.yaml",
     "name": "Business rules",
     "count": 18,
     "of": null,
@@ -862,6 +870,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "privacy",
+    "file": "metadata/privacy.yaml",
     "name": "Privacy classes",
     "count": 37,
     "of": null,
@@ -871,6 +880,7 @@ window.REPORT_DATA = {
    },
    {
     "id": "segmentation",
+    "file": "metadata/segmentation.yaml",
     "name": "Segmentation bands",
     "count": 12,
     "of": null,

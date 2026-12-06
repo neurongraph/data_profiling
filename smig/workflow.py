@@ -12,7 +12,7 @@ Exit codes: 0 ok, 3 stopped at the steward gate, 1 a control or the PII scan fai
 """
 import argparse, datetime as dt, json, re, sys
 from collections import Counter, defaultdict
-from . import gen, segmentation as seg, profiling as pr, rules, hypotheses as hy, scenarios as sc, reference as ref, verify as vf, demo_script as ds
+from . import gen, metadata as md, segmentation as seg, profiling as pr, rules, hypotheses as hy, scenarios as sc, reference as ref, verify as vf, demo_script as ds
 from .reference import blank
 
 OUT = gen.OUT
@@ -306,8 +306,7 @@ def step_reconcile():
 
 
 # ==================================================================== export (aggregate-only) + PII scan
-DIMENSIONS = ["age_band", "income_band", "savings_balance_band", "customer_tenure_band", "employment_status", "region", "savings_behaviour",
-              "transaction_activity_band", "product_holdings_band", "digital_engagement", "credit_risk_band", "customer_value_band"]
+DIMENSIONS = list(md.MD["segmentation"]["dimensions"])          # metadata/segmentation.yaml
 
 
 def sup(n): return n if n is None or n >= SUPPRESS_BELOW or n == 0 else None
@@ -410,28 +409,28 @@ def build_metadata(conn):
     undescribed = [f"{t}.{c['name']}" for t, c in src_cols if not c["description"]]
     kinds = Counter(f["kind"] for t in tgt for f in t["fields"])
     return [
-        {"id": "source_dictionary", "name": "Source data dictionary", "count": len(src_cols) - len(undescribed), "of": len(src_cols),
+        {"id": "source_dictionary", "file": md.rel("source_dictionary"), "name": "Source data dictionary", "count": len(src_cols) - len(undescribed), "of": len(src_cols),
          "unit": "source columns described", "detail": "Reviewed business descriptions; the mapping scores candidates against these.", "gaps": undescribed},
-        {"id": "target_dictionary", "name": "Target data dictionary", "count": sum(len(t["fields"]) for t in tgt), "of": None,
+        {"id": "target_dictionary", "file": md.rel("target_dictionary"), "name": "Target data dictionary", "count": sum(len(t["fields"]) for t in tgt), "of": None,
          "unit": "BA000 / BA001 / BC001 fields", "detail": "Description, type and role per field: " + ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in sorted(kinds.items())) + ".",
          "gaps": []},
-        {"id": "key_roles", "name": "Key roles", "count": sum(len(v) for v in rules.KEY_ROLES.values()), "of": None, "unit": "candidate party keys flagged",
+        {"id": "key_roles", "file": md.rel("key_roles"), "name": "Key roles", "count": sum(len(v) for v in rules.KEY_ROLES.values()), "of": None, "unit": "candidate party keys flagged",
          "detail": "; ".join(f"{t}: {', '.join(v)}" for t, v in rules.KEY_ROLES.items()) + ". A steward decides which key loads.", "gaps": []},
-        {"id": "lineage_scope", "name": "Lineage scope", "count": len(rules.TARGET_SOURCES), "of": None, "unit": "target tables with agreed source tables",
+        {"id": "lineage_scope", "file": md.rel("lineage_scope"), "name": "Lineage scope", "count": len(rules.TARGET_SOURCES), "of": None, "unit": "target tables with agreed source tables",
          "detail": "; ".join(f"{t} from {' + '.join(v)}" for t, v in rules.TARGET_SOURCES.items()) + ".", "gaps": []},
-        {"id": "crosswalks", "name": "Reference data: code crosswalks", "count": len(ref.CROSSWALKS), "of": None, "unit": "agreed crosswalks",
+        {"id": "crosswalks", "file": md.rel("crosswalks"), "name": "Reference data: code crosswalks", "count": len(ref.CROSSWALKS), "of": None, "unit": "agreed crosswalks",
          "detail": "; ".join(f"{k} to {v['target']} ({len(v['map'])} codes)" for k, v in ref.CROSSWALKS.items()) + ".", "gaps": []},
-        {"id": "reference_sets", "name": "Reference data: value sets", "count": 3, "of": None, "unit": "value sets",
+        {"id": "reference_sets", "file": md.rel("value_sets"), "name": "Reference data: value sets", "count": 3, "of": None, "unit": "value sets",
          "detail": f"ISO 3166 alpha-2 ({len(ref.ISO_3166_ALPHA2)} codes), {len(ref.DATE_MASKS)} declared date masks, {len(ref.SENTINEL_DATES)} sentinel dates.", "gaps": []},
-        {"id": "validity", "name": "Validity screening rules", "count": len(ref.VALIDITY), "of": None, "unit": "column rules",
+        {"id": "validity", "file": md.rel("validity"), "name": "Validity screening rules", "count": len(ref.VALIDITY), "of": None, "unit": "column rules",
          "detail": "Format and code-set screens per column. A failed screen is a question for the data owner, not proof of a defect.", "gaps": []},
-        {"id": "business_rules", "name": "Business rules", "count": len(pr.CHECK_RULES), "of": None, "unit": "cross-table checks",
+        {"id": "business_rules", "file": md.rel("business_rules"), "name": "Business rules", "count": len(pr.CHECK_RULES), "of": None, "unit": "cross-table checks",
          "detail": "Key uniqueness, referential integrity, plausibility and the runbook §10 baseline checks.", "gaps": [],
          "items": [{"id": k, "rule": v[0], "table": v[1], "severity": v[3]} for k, v in pr.CHECK_RULES.items()]},
-        {"id": "privacy", "name": "Privacy classes", "count": len(ref.PII), "of": None, "unit": "columns classed as personal",
+        {"id": "privacy", "file": md.rel("privacy"), "name": "Privacy classes", "count": len(ref.PII), "of": None, "unit": "columns classed as personal",
          "detail": "Values in these columns are never shown; the profile reports shapes and counts, and cells under "
                    f"{SUPPRESS_BELOW} are suppressed.", "gaps": []},
-        {"id": "segmentation", "name": "Segmentation bands", "count": len(DIMENSIONS), "of": None, "unit": "dimensions with working thresholds",
+        {"id": "segmentation", "file": md.rel("segmentation"), "name": "Segmentation bands", "count": len(DIMENSIONS), "of": None, "unit": "dimensions with working thresholds",
          "detail": "Working thresholds pending approval: " + ", ".join(d.replace("_", " ") for d in DIMENSIONS) + ".", "gaps": []},
     ]
 
@@ -459,10 +458,11 @@ def step_connect():
 
 def step_metadata():
     if not have("connection.json"): raise SystemExit("connect first: the metadata is checked against the connected schemas")
+    if md.changed_on_disk(): raise SystemExit("the files under metadata/ changed since this process started: restart it to read them")
     con = gen.connect(); meta = build_metadata(build_connection(con)); con.close()
-    jdump("metadata.json", {"metadata": [{k: m[k] for k in ("id", "name", "count", "of", "unit", "gaps")} for m in meta]})
+    jdump("metadata.json", {"metadata": [{k: m[k] for k in ("id", "file", "name", "count", "of", "unit", "gaps")} for m in meta]})
     gaps = sum(len(m["gaps"]) for m in meta)
-    audit("metadata", items=len(meta), gaps=gaps); print(f"read {len(meta)} metadata sets; {gaps} gaps")
+    audit("metadata", items=len(meta), gaps=gaps); print(f"read {len(meta)} metadata sets from {md.DIR.name}/; {gaps} gaps")
     return meta
 
 

@@ -1,0 +1,5 @@
+# Lineage scope: the agreed source tables for each target table, and the anchor table whose key defines the target row.
+
+BA000: {sources: [personalcustdetails, ets_idv_sample_file], anchor: personalcustdetails}
+BA001: {sources: [personalcustdetails, prep_cust_details], anchor: personalcustdetails}
+BC001: {sources: [paf_address_cleansed], anchor: paf_address_cleansed}

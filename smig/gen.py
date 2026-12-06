@@ -46,7 +46,7 @@ REGIONS = [  # region, weight, postcode areas, towns, county
  ("Wales", .05, ["CF", "SA", "LL"], ["CARDIFF", "SWANSEA", "BANGOR"], "GLAMORGAN"),
  ("Northern Ireland", .02, ["BT"], ["BELFAST"], "ANTRIM")]
 NIN_A, NIN_B = "ABCEGHJKLMNOPRSTWXYZ", "ABCEGHJKLMNPRSTWXYZ"
-NIN_BAD_PREFIX = {"BG", "GB", "KN", "NK", "NT", "TN", "ZZ"}        # never issued; the clean base must not contain them
+from .reference import NIN_BAD_PREFIX                           # never issued (metadata/value_sets.yaml); the clean base must not contain them
 
 
 def nin_prefix(R):

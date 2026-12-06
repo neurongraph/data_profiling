@@ -1,0 +1,5 @@
+# Key roles: tables that carry more than one candidate party key. A steward decides which key loads.
+
+prep_cust_details:
+- ets_party_id
+- cdm_party_id
