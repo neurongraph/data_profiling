@@ -4,74 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Savings Migration · Data Profiling & Source-to-Target Mapping Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--ink:#14202b;--mute:#5d6b78;--line:#dfe3e8;--acc:#0b6b6f;--acc2:#e3f1f1;--good:#17754a;--goodbg:#e4f4ec;--warn:#9a5b00;--warnbg:#fdf0d9;--bad:#b3261e;--badbg:#fbe4e2;--info:#2a5db0;--infobg:#e6eefb}
+/* IBM Carbon design tokens (Gray 10 theme): https://carbondesignsystem.com */
+:root{--bg:#f4f4f4;--card:#ffffff;--ink:#161616;--mute:#525252;--line:#e0e0e0;--strong:#8d8d8d;--acc:#0f62fe;--acc2:#edf5ff;--good:#198038;--goodbg:#defbe6;--warn:#8e6a00;--warnbg:#fcf4d6;--bad:#da1e28;--badbg:#fff1f1;--info:#0043ce;--infobg:#d0e2ff;--hover:#e8e8e8;
+--s1:.5rem;--s2:1rem;--s3:1.5rem;--s4:2rem}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{background:#0f2a33;color:#fff;padding:18px 28px 0}
-header h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.2px}
-header p{margin:4px 0 14px;color:#b8cdd3;font-size:13px;max-width:900px}
-.badge-demo{display:inline-block;background:#1d4a57;color:#cfe8ee;border-radius:10px;padding:1px 9px;font-size:11px;margin-left:8px;vertical-align:2px}
-nav{display:flex;gap:2px;flex-wrap:wrap}
-nav button{background:none;border:0;color:#b8cdd3;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
-nav button:hover{color:#fff}
-nav button.on{color:#fff;border-color:#5fd0d5}
-nav button span{display:inline-block;background:#1d4a57;border-radius:9px;min-width:20px;padding:0 6px;margin-right:7px;font-size:12px;text-align:center}
-main{padding:20px 28px 60px;max-width:1500px;margin:0 auto}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-.kpi b{display:block;font-size:24px;font-weight:650;line-height:1.15}
-.kpi small{color:var(--mute)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
-.card h2{margin:0 0 4px;font-size:16px}
-.card h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute)}
-.sub{color:var(--mute);margin:0 0 12px;font-size:13px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:16px}
-.step{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;border-top:3px solid var(--acc)}
-.step b{display:block;margin-bottom:3px}.step span{color:var(--mute);font-size:13px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/18px 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;letter-spacing:.16px}
+header{background:#161616;color:#f4f4f4;padding:0;border-bottom:1px solid #393939}
+.hd-in{max-width:1584px;margin:0 auto;padding:var(--s3) var(--s3) var(--s2)}
+header h1{margin:0;font-size:28px;line-height:36px;font-weight:300;letter-spacing:0}
+header p{margin:var(--s1) 0 0;color:#c6c6c6;font-size:14px;line-height:20px;max-width:900px}
+.badge-demo{display:inline-block;background:#393939;color:#f4f4f4;border-radius:24px;padding:2px 8px;font-size:12px;line-height:16px;margin-left:var(--s1);vertical-align:middle;font-weight:400}
+nav{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:0 var(--s3);flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:0 var(--s2);height:48px;font:400 14px 'IBM Plex Sans',sans-serif;letter-spacing:.16px;cursor:pointer}
+nav button:hover{color:var(--ink);background:var(--hover)}
+nav button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+nav button:focus-visible,.btn:focus-visible,.chip:focus-visible,tr.row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+nav button span{display:inline-block;color:var(--mute);margin-right:var(--s1);font-family:'IBM Plex Mono',monospace;font-size:12px}
+main{padding:var(--s3);max-width:1584px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;background:var(--line);margin-bottom:var(--s3);border:1px solid var(--line)}
+.kpi{background:var(--card);padding:var(--s2)}
+.kpi b{display:block;font-size:32px;line-height:40px;font-weight:300;letter-spacing:0}
+.kpi small{color:var(--mute);font-size:12px;line-height:16px;letter-spacing:.32px}
+.card{background:var(--card);padding:var(--s2) var(--s3) var(--s3);margin-bottom:var(--s2)}
+.card h2{margin:0 0 var(--s1);font-size:20px;line-height:28px;font-weight:400;letter-spacing:0}
+.card h3{margin:var(--s3) 0 var(--s1);font-size:12px;line-height:16px;font-weight:600;color:var(--mute);letter-spacing:.32px;text-transform:uppercase}
+.sub{color:var(--mute);margin:0 0 var(--s2);font-size:14px;line-height:20px;max-width:900px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s2);margin-bottom:var(--s2)}
+.step{background:var(--card);padding:var(--s2);border-top:3px solid var(--acc)}
+.step b{display:block;margin-bottom:var(--s1);font-weight:600}.step span{color:var(--mute);font-size:14px;line-height:20px}
 table{border-collapse:collapse;width:100%}
-th{font-size:12px;text-align:left;color:var(--mute);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafbfc;position:sticky;top:0}
-td{padding:7px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}
-tr.row{cursor:pointer}tr.row:hover td{background:#f6fafa}
-tr.sel td{background:var(--acc2)!important}
-.mono,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
-.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;cursor:pointer;font:inherit;color:var(--ink)}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
-.t-good{background:var(--goodbg);color:var(--good)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}.t-info{background:var(--infobg);color:var(--info)}.t-mute{background:#eceff2;color:var(--mute)}
-.bar{display:inline-block;width:70px;height:7px;background:#e8ebee;border-radius:4px;vertical-align:middle;overflow:hidden;margin-right:6px}
+th{font-size:14px;font-weight:600;text-align:left;color:var(--ink);padding:0 var(--s2);height:40px;background:#e0e0e0;white-space:nowrap;position:sticky;top:0;border-bottom:1px solid var(--strong)}
+td{padding:var(--s1) var(--s2);border-bottom:1px solid var(--line);vertical-align:top;background:#fff}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--hover)}
+tr.sel td{background:#e0e0e0!important}tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.mono,code{font-family:'IBM Plex Mono',Menlo,monospace;font-size:12px;line-height:16px;letter-spacing:0}
+.tabs{display:flex;gap:0;margin-bottom:var(--s2);flex-wrap:wrap;align-items:center}
+.chip{border:0;border-right:1px solid var(--strong);background:#e0e0e0;padding:0 var(--s2);height:40px;cursor:pointer;font:400 14px 'IBM Plex Sans',sans-serif;color:var(--ink)}
+.chip:hover{background:#d1d1d1}.chip.on{background:#393939;color:#fff}
+.tag{display:inline-block;border-radius:24px;padding:2px 8px;font-size:12px;line-height:16px;font-weight:400;white-space:nowrap;letter-spacing:.32px}
+.t-good{background:var(--goodbg);color:#0e6027}.t-warn{background:var(--warnbg);color:#684e00}.t-bad{background:#ffd7d9;color:#a2191f}.t-info{background:var(--infobg);color:var(--info)}.t-mute{background:#e0e0e0;color:#161616}
+.bar{display:inline-block;width:72px;height:4px;background:#e0e0e0;vertical-align:middle;overflow:hidden;margin-right:var(--s1)}
 .bar i{display:block;height:100%;background:var(--acc)}
-.bar.g i{background:var(--good)}.bar.w i{background:#d8900f}.bar.r i{background:var(--bad)}
-.hb{display:flex;align-items:center;gap:8px;margin:3px 0}
-.hb .lbl{width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
-.hb .tr{flex:1;height:10px;background:#eef0f3;border-radius:3px;overflow:hidden;min-width:60px}.hb .tr i{display:block;height:100%;background:var(--acc)}
-.hb .n{width:92px;text-align:right;color:var(--mute);font-size:12.5px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-@media(max-width:900px){.grid2{grid-template-columns:1fr}main{padding:14px}}
-.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer;color:var(--ink)}
-.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.ok.on{background:var(--good);border-color:var(--good);color:#fff}.btn.no.on{background:var(--bad);border-color:var(--bad);color:#fff}
-pre{background:#10222a;color:#d6ecef;padding:12px 14px;border-radius:6px;overflow:auto;margin:6px 0;font-size:12.5px;line-height:1.5}
-.scroll{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:6px}
-.detail td{background:#fafcfc;padding:14px 18px}
-.arrow{color:var(--acc);font-weight:700}
-.issue{border-left:4px solid var(--line)}
-.issue.critical{border-color:var(--bad)}.issue.high{border-color:#d8900f}.issue.medium{border-color:var(--info)}.issue.info{border-color:#9aa6b1}
-.issue .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.issue .cnt{font-size:20px;font-weight:650}
-.note{font-size:12.5px;color:var(--mute)}
-.fl{display:flex;gap:6px;flex-wrap:wrap}
-details summary{cursor:pointer;color:var(--acc);font-weight:600}
-textarea{width:100%;height:160px;font-family:ui-monospace,monospace;font-size:12px}
+.bar.g i{background:#24a148}.bar.w i{background:#f1c21b}.bar.r i{background:#da1e28}
+.hb{display:flex;align-items:center;gap:var(--s1);margin:6px 0}
+.hb .lbl{width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.hb .tr{flex:1;height:8px;background:#e0e0e0;min-width:60px}.hb .tr i{display:block;height:100%;background:var(--acc)}
+.hb .n{width:92px;text-align:right;color:var(--mute);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}main{padding:var(--s2)}}
+.btn{border:1px solid transparent;background:#e0e0e0;padding:0 var(--s2);height:32px;font:400 14px 'IBM Plex Sans',sans-serif;cursor:pointer;color:var(--ink);border-radius:0}
+.btn:hover{background:#d1d1d1}.btn.pri{background:var(--acc);color:#fff;height:40px}.btn.pri:hover{background:#0050e6}
+.btn.ok{background:#fff;border-color:var(--strong)}.btn.no{background:#fff;border-color:var(--strong)}
+.btn.ok.on{background:#198038;border-color:#198038;color:#fff}.btn.no.on{background:#da1e28;border-color:#da1e28;color:#fff}
+pre{background:#262626;color:#f4f4f4;padding:var(--s2);overflow:auto;margin:var(--s1) 0;font:12px/18px 'IBM Plex Mono',monospace}
+.scroll{overflow:auto;max-height:560px;border:1px solid var(--line)}
+.detail td{background:#f4f4f4;padding:var(--s3)}
+.arrow{color:var(--acc);font-weight:600}
+.issue{border-left:4px solid var(--strong)}
+.issue.critical{border-color:#da1e28}.issue.high{border-color:#ff832b}.issue.medium{border-color:#0f62fe}.issue.info{border-color:#a8a8a8}
+.issue .hd{display:flex;gap:var(--s2);align-items:baseline;flex-wrap:wrap}
+.issue .cnt{font-size:32px;line-height:40px;font-weight:300}
+.note{font-size:12px;line-height:16px;color:var(--mute);letter-spacing:.32px}
+.fl{display:flex;gap:var(--s1);flex-wrap:wrap}
+textarea{width:100%;height:160px;font:12px 'IBM Plex Mono',monospace;border:0;border-bottom:1px solid var(--strong);background:#f4f4f4;padding:var(--s1)}
 </style>
 </head>
 <body>
-<header>
+<header><div class="hd-in">
   <h1>Savings Customer Migration · Profiling &amp; Source-to-Target Mapping <span class="badge-demo">DEMO · synthetic data</span></h1>
-  <p>Legacy core-banking savings extract → new savings platform. Profile the source, let the profile drive mapping suggestions, surface data-quality blockers, then reconcile a simulated load. No real customer data is used; all records are generated in your browser.</p>
-  <nav id="nav"></nav>
-</header>
+  <p>Legacy core-banking savings extract → new savings platform. Profile the source, let the profile drive mapping suggestions, surface data-quality blockers, then reconcile a simulated load. No real customer data is used; all records are generated in your browser.</p></div></header>
+<nav id="nav" role="tablist"></nav>
 <main id="app"></main>
 
 <script>
@@ -476,8 +480,8 @@ function viewProfile(){
    <div class="scroll"><table><thead><tr><th>Column</th><th>Inferred</th><th>Completeness</th><th>Validity</th><th>Distinct</th><th>Top patterns</th><th>Findings</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>
   <div class="card"><h2 class="mono">${state.tbl}.${sel.col.n}</h2><p class="sub">Inferred type <b>${sel.inf}</b> · declared ${sel.col.decl} · range ${range}</p>${why}
    <div class="grid2"><div><h3>Top values</h3>${sel.top.map(([v,c])=>`<div class="hb"><span class="lbl" title="${esc(v)}">${esc(v)||'(space)'}</span><span class="tr"><i style="width:${100*c/maxF}%"></i></span><span class="n">${fmt(c)} · ${pct(c,sel.nonnull,1)}</span></div>`).join('')||'<span class="note">no values</span>'}
-    ${sel.nulls?`<div class="hb"><span class="lbl"><i>blank / NULL</i></span><span class="tr"><i style="width:${100*sel.nulls/maxF}%;background:#d8900f"></i></span><span class="n">${fmt(sel.nulls)} · ${pct(sel.nulls,sel.n,1)}</span></div>`:''}</div>
-    <div><h3>Format patterns <span class="note">(A letter · a lower · 9 digit)</span></h3>${sel.pats.map(([v,c])=>`<div class="hb"><span class="lbl mono" title="${esc(v)}" style="width:190px">${esc(v)}</span><span class="tr"><i style="width:${100*c/maxP}%;background:#2a5db0"></i></span><span class="n">${fmt(c)} · ${pct(c,sel.nonnull,1)}</span></div>`).join('')}
+    ${sel.nulls?`<div class="hb"><span class="lbl"><i>blank / NULL</i></span><span class="tr"><i style="width:${100*sel.nulls/maxF}%;background:#f1c21b"></i></span><span class="n">${fmt(sel.nulls)} · ${pct(sel.nulls,sel.n,1)}</span></div>`:''}</div>
+    <div><h3>Format patterns <span class="note">(A letter · a lower · 9 digit)</span></h3>${sel.pats.map(([v,c])=>`<div class="hb"><span class="lbl mono" title="${esc(v)}" style="width:190px">${esc(v)}</span><span class="tr"><i style="width:${100*c/maxP}%;background:#0f62fe"></i></span><span class="n">${fmt(c)} · ${pct(c,sel.nonnull,1)}</span></div>`).join('')}
     ${sel.nPats>5?`<div class="note">+ ${sel.nPats-5} more patterns</div>`:''}
     ${sel.bad.length?`<h3>Sample invalid values</h3><div class="fl">${sel.bad.map(b=>`<code class="tag t-bad">${esc(b)}</code>`).join('')}</div>`:''}</div></div></div>`;
 }
@@ -509,7 +513,7 @@ function viewMapping(){
   for(const tb of Object.keys(TABLE_SRC)){
     const list=SUG.filter(s=>s.t.table===tb).filter(s=>{const k=finalStatus(s);return f==='all'||(f==='auto'&&(k==='auto'||k==='accepted'))||f===k});
     if(!list.length)continue;
-    body+=`<tr><td colspan="6" style="background:#eef3f4;font-weight:650">${tb} <span class="note">← ${TABLE_SRC[tb]}</span></td></tr>`;
+    body+=`<tr><td colspan="6" style="background:#e0e0e0;font-weight:600">${tb} <span class="note">← ${TABLE_SRC[tb]}</span></td></tr>`;
     for(const s of list){const k=finalStatus(s),[lab,cls]=STAT[k],t=s.t,open=state.open===t.key;
       body+=`<tr class="row ${open?'sel':''}" data-open="${t.key}"><td><b class="mono">${t.name}</b>${t.req?' <span class="note">*</span>':''}<br><span class="note">${t.type}</span></td>
        <td class="mono">${s.gap?'<span class="note">—</span>':s.best.p.col.n+(t.rule.src===s.best.p.col.n&&['full_name','given_name','family_name'].includes(t.name)?' <span class="note">(split)</span>':'')}</td>
@@ -534,7 +538,7 @@ function viewQuality(){
    <div class="note"><b>Remediation:</b> ${esc(c.fix)}</div><div class="note"><b>Affects mapping:</b> ${c.targets.map(t=>`<code>${t}</code>`).join(', ')}</div></div>`).join('');
   const colIssues=Object.entries(PROF).flatMap(([t,p])=>p.cols.filter(c=>c.validPct<.98||c.comp<.95).map(c=>({t,c}))).sort((a,b)=>a.c.validPct-b.c.validPct);
   return `<div class="card"><h2>Migration readiness by table</h2><p class="sub">Share of source rows that pass every column-level rule and mandatory checks with no transformation help.</p>
-   ${Object.entries(PROF).map(([t,p])=>`<div class="hb"><span class="lbl" style="width:130px">${t}</span><span class="tr"><i style="width:${100*p.clean/p.rows}%;background:var(--good)"></i></span><span class="n" style="width:190px">${pct(p.clean,p.rows)} clean · ${fmt(p.rows-p.clean)} to fix</span></div>`).join('')}</div>
+   ${Object.entries(PROF).map(([t,p])=>`<div class="hb"><span class="lbl" style="width:130px">${t}</span><span class="tr"><i style="width:${100*p.clean/p.rows}%;background:#24a148"></i></span><span class="n" style="width:190px">${pct(p.clean,p.rows)} clean · ${fmt(p.rows-p.clean)} to fix</span></div>`).join('')}</div>
    <h2 style="margin:20px 0 10px;font-size:16px">Cross-table business-rule checks</h2>${cards}
    <div class="card"><h2>Column-level findings</h2><p class="sub">Columns below 98% validity or 95% completeness. Most are fixed by the transformation rules; the rest need data cleansing.</p>
    <table><thead><tr><th>Column</th><th>Validity</th><th>Completeness</th><th>Finding</th></tr></thead><tbody>${colIssues.map(({t,c})=>`<tr><td class="mono">${t}.${c.col.n}</td><td>${bar(c.validPct)}${(c.validPct*100).toFixed(1)}%</td><td>${bar(c.comp)}${(c.comp*100).toFixed(1)}%</td><td class="note">${esc(c.col.why||(c.comp<.95?'Blank values':''))}${c.bad.length?' · e.g. '+c.bad.slice(0,3).map(b=>'<code>'+esc(b)+'</code>').join(' '):''}</td></tr>`).join('')}</tbody></table></div>`;
