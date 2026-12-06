@@ -30,3 +30,9 @@ python3 -m smig.workflow run-all                # stops at the steward gate (exi
 ```
 Stepwise: `generate | segment | profile | propose | hypotheses | review | load | reconcile | export | report`. Outputs land in `out/`.
 Python 3.11+, standard library only.
+
+## Test
+```bash
+python3 -m unittest discover -s tests   # pipeline, scenarios, export and live server
+node tests/validate_ui.js               # browser checks (runbook §14 + demo flow), replay and live, 1440px and 375px
+```

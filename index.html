@@ -206,7 +206,7 @@ function stage() {
   return s;
 }
 const at = n => ORDER.indexOf(stage()) >= n;
-const sid = s => PRESENTER ? `<span class="tag purple">${esc(s)}</span>` : '';
+const sid = s => PRESENTER ? `<span class="tag purple sid">${esc(s)}</span>` : '';
 function fastForward(n) {                                         // replay only: jump the recorded run forward to stage n
   if (ORDER.indexOf(R.stage) < n) R.stage = ORDER[Math.min(n, 4)];
   if (n >= 4) R.loaded = true;
@@ -436,7 +436,7 @@ function mapping(arg) {
     <td>${tag(m.category)}${m.flags.map(x => tag(x, 'flag')).join('')}</td>
     <td class="n">${m.confidence ? `${esc(m.confidence.band)} ${m.confidence.score.toFixed(2)}` : '-'}</td>
     <td>${d ? esc(d.decision) : m.source ? '<span class="st-review">pending</span>' : '<span class="note">' + (m.category === 'Ambiguous' ? 'open' : 'no source') + '</span>'}</td>
-    ${PRESENTER ? `<td>${m.scenarios.map(s => `<span class="tag purple">${esc(s)}</span>`).join('')}</td>` : ''}</tr>${ui.open === m.target ? `<tr class="detail"><td colspan="${PRESENTER ? 6 : 5}">${detail(m, d)}</td></tr>` : ''}`; }).join('')}
+    ${PRESENTER ? `<td>${m.scenarios.map(s => `<span class="tag purple sid">${esc(s)}</span>`).join('')}</td>` : ''}</tr>${ui.open === m.target ? `<tr class="detail"><td colspan="${PRESENTER ? 6 : 5}">${detail(m, d)}</td></tr>` : ''}`; }).join('')}
   </tbody></table></div>${rows.length ? '' : '<p class="empty">No fields match these filters.</p>'}</div>
   <div class="grid2" id="refdata"><div class="card"><h2>Date-format fixture</h2><p class="sub">${esc(fx.date_formats.note)}</p>
     <div class="kv"><div><b>${fx.date_formats.strict_pass} / ${fx.date_formats.values}</b><small>pass one strict mask</small></div><div><b>${fx.date_formats.per_row_mask_pass} / ${fx.date_formats.values}</b><small>pass declared per-row masks</small></div></div>
@@ -534,7 +534,7 @@ function hypotheses(arg) {
     if (h.id === 'H3') extra = table(['Product', {t: 'Active', n: 1}, {t: 'Dormant', n: 1}, {t: 'Closed', n: 1}], Object.entries(f.product_status).map(([p, v]) => [esc(p), num(v.ACTIVE), num(v.DORMANT), num(v.CLOSED)]));
     return `<div class="card" id="${esc(h.id)}"><div class="ask" style="border:0;padding:0;background:none"><div class="t"><b>${esc(h.id)} · ${esc(h.question)}</b>${tag(h.status_label)}</div></div>
       <p>${esc(h.statement)}</p>${extra}<p class="note"><b>Source:</b> ${esc(h.source_note)}</p><p class="note"><b>Next:</b> ${esc(h.next_step)}</p>
-      ${PRESENTER && h.scenarios.length ? `<p class="note">Scenarios: ${h.scenarios.map(s => `<span class="tag purple">${esc(s)}</span>`).join('')}</p>` : ''}</div>`; };
+      ${PRESENTER && h.scenarios.length ? `<p class="note">Scenarios: ${h.scenarios.map(s => `<span class="tag purple sid">${esc(s)}</span>`).join('')}</p>` : ''}</div>`; };
   $('#tab-hypotheses').innerHTML = `<h1>Two risks observed in the source; four proven only on scenario or fixture data</h1>
   <p class="lede">${Object.entries(D.status_labels).map(([k, v]) => `${tag(k)} ${esc(v)}`).join(' &nbsp; ')}</p><div class="grid3">${H.map(card).join('')}</div>`;
   if (arg) document.getElementById(arg)?.scrollIntoView();
