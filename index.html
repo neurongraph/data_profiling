@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Savings Migration · Data Profiling & Source-to-Target Mapping Demo</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#14202b;--mute:#5d6b78;--line:#dfe3e8;--acc:#0b6b6f;--acc2:#e3f1f1;--good:#17754a;--goodbg:#e4f4ec;--warn:#9a5b00;--warnbg:#fdf0d9;--bad:#b3261e;--badbg:#fbe4e2;--info:#2a5db0;--infobg:#e6eefb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#0f2a33;color:#fff;padding:18px 28px 0}
+header h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.2px}
+header p{margin:4px 0 14px;color:#b8cdd3;font-size:13px;max-width:900px}
+.badge-demo{display:inline-block;background:#1d4a57;color:#cfe8ee;border-radius:10px;padding:1px 9px;font-size:11px;margin-left:8px;vertical-align:2px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#b8cdd3;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+nav button:hover{color:#fff}
+nav button.on{color:#fff;border-color:#5fd0d5}
+nav button span{display:inline-block;background:#1d4a57;border-radius:9px;min-width:20px;padding:0 6px;margin-right:7px;font-size:12px;text-align:center}
+main{padding:20px 28px 60px;max-width:1500px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font-size:24px;font-weight:650;line-height:1.15}
+.kpi small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.card h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute)}
+.sub{color:var(--mute);margin:0 0 12px;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;border-top:3px solid var(--acc)}
+.step b{display:block;margin-bottom:3px}.step span{color:var(--mute);font-size:13px}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;text-align:left;color:var(--mute);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafbfc;position:sticky;top:0}
+td{padding:7px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}
+tr.row{cursor:pointer}tr.row:hover td{background:#f6fafa}
+tr.sel td{background:var(--acc2)!important}
+.mono,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;cursor:pointer;font:inherit;color:var(--ink)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-good{background:var(--goodbg);color:var(--good)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}.t-info{background:var(--infobg);color:var(--info)}.t-mute{background:#eceff2;color:var(--mute)}
+.bar{display:inline-block;width:70px;height:7px;background:#e8ebee;border-radius:4px;vertical-align:middle;overflow:hidden;margin-right:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar.g i{background:var(--good)}.bar.w i{background:#d8900f}.bar.r i{background:var(--bad)}
+.hb{display:flex;align-items:center;gap:8px;margin:3px 0}
+.hb .lbl{width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+.hb .tr{flex:1;height:10px;background:#eef0f3;border-radius:3px;overflow:hidden;min-width:60px}.hb .tr i{display:block;height:100%;background:var(--acc)}
+.hb .n{width:92px;text-align:right;color:var(--mute);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}main{padding:14px}}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ok.on{background:var(--good);border-color:var(--good);color:#fff}.btn.no.on{background:var(--bad);border-color:var(--bad);color:#fff}
+pre{background:#10222a;color:#d6ecef;padding:12px 14px;border-radius:6px;overflow:auto;margin:6px 0;font-size:12.5px;line-height:1.5}
+.scroll{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:6px}
+.detail td{background:#fafcfc;padding:14px 18px}
+.arrow{color:var(--acc);font-weight:700}
+.issue{border-left:4px solid var(--line)}
+.issue.critical{border-color:var(--bad)}.issue.high{border-color:#d8900f}.issue.medium{border-color:var(--info)}.issue.info{border-color:#9aa6b1}
+.issue .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.issue .cnt{font-size:20px;font-weight:650}
+.note{font-size:12.5px;color:var(--mute)}
+.fl{display:flex;gap:6px;flex-wrap:wrap}
+details summary{cursor:pointer;color:var(--acc);font-weight:600}
+textarea{width:100%;height:160px;font-family:ui-monospace,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Savings Customer Migration · Profiling &amp; Source-to-Target Mapping <span class="badge-demo">DEMO · synthetic data</span></h1>
+  <p>Legacy core-banking savings extract → new savings platform. Profile the source, let the profile drive mapping suggestions, surface data-quality blockers, then reconcile a simulated load. No real customer data is used; all records are generated in your browser.</p>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+
+<script>
+/* ============================ helpers ============================ */
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const fmt=n=>Number(n).toLocaleString('en-GB');
+const money=n=>Number(n).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=(a,b,d=1)=>b?(100*a/b).toFixed(d)+'%':'–';
+const blank=v=>v===null||v===undefined||(typeof v==='string'&&v.trim()==='');
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=mulberry(20261206);
+const pick=a=>a[Math.floor(R()*a.length)];
+const chance=p=>R()<p;
+const int=(a,b)=>a+Math.floor(R()*(b-a+1));
+const wpick=a=>{let r=R(),s=0;for(const x of a){s+=x[1];if(r<s)return x}return a[a.length-1]};
+const iso=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+const toD=s=>new Date(s+'T00:00:00Z');
+const addDays=(s,n)=>{const d=toD(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const daysBetween=(a,b)=>Math.round((toD(b)-toD(a))/864e5);
+const ymd=s=>s.replace(/-/g,'');
+const AS_OF='2026-11-30';
+
+function parseDate(s){
+  if(s==null||typeof s!=='string')return null; s=s.trim(); let x,y,m,d;
+  if((x=/^(\d{4})(\d{2})(\d{2})$/.exec(s))){y=+x[1];m=+x[2];d=+x[3];if(y<1900||y>2100)return null}
+  else if((x=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s))){d=+x[1];m=+x[2];y=+x[3]}
+  else if((x=/^(\d{2})(\d{2})(\d{2})$/.exec(s))){y=+x[1];m=+x[2];d=+x[3];y+=y>26?1900:2000}
+  else return null;
+  if(m<1||m>12||d<1||d>31)return null;
+  if(new Date(Date.UTC(y,m-1,d)).getUTCMonth()!==m-1)return null;
+  return iso(y,m,d);
+}
+const mask=(s,collapse)=>{let m=String(s).replace(/[A-Z]/g,'A').replace(/[a-z]/g,'a').replace(/[0-9]/g,'9');if(collapse)m=m.replace(/(.)\1+/g,'$1+');return m.length>28?m.slice(0,28)+'…':m};
+
+/* ============================ synthetic legacy data ============================ */
+const FM=['JAMES','OLIVER','WILLIAM','HENRY','GEORGE','THOMAS','ARTHUR','DANIEL','SAMUEL','RAJESH','MOHAMMED','LIAM','NOAH','OWEN','ETHAN','CALLUM','HUGO','ISAAC','FINLEY','ADAM'];
+const FF=['OLIVIA','AMELIA','ISLA','EMILY','POPPY','SOPHIE','GRACE','CHLOE','PRIYA','FATIMA','LUCY','ELLA','HANNAH','MAYA','ZARA','IMOGEN','HOLLY','NIAMH','AISHA','ROSE'];
+const LAST=['SMITH','JONES','TAYLOR','BROWN','WILLIAMS','WILSON','JOHNSON','DAVIES','PATEL','ROBINSON','WRIGHT','THOMPSON','EVANS','WALKER','WHITE','ROBERTS','GREEN','HALL','WOOD','JACKSON',"O'BRIEN",'KHAN','SINGH','CLARKE','HUGHES','EDWARDS','COLLINS','MORGAN','BELL','KELLY'];
+const DOMS=['example.com','mail.example','demo.example.org'];
+const L=()=>String.fromCharCode(65+int(0,25));
+const usedNatl=new Set();
+const natl=()=>{let s;do{s=L()+L()+pad(int(0,999999),6)+L()}while(usedNatl.has(s));usedNatl.add(s);return s};
+const titleCase=s=>s.toLowerCase().replace(/(^|[\s'-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+
+const cust=[],accts=[],txns=[];
+const NC=1500;
+function fmtDob(d){const r=R(),[y,m,dd]=d.split('-');
+  if(r<.70)return ymd(d);if(r<.90)return `${dd}/${m}/${y}`;if(r<.96)return y.slice(2)+m+dd;if(r<.975)return null;if(r<.99)return '00000000';return '99991231'}
+function fmtName(l,f){const r=R();if(r<.86)return `${l}, ${f}`;if(r<.94)return `${f} ${l}`;if(r<.97)return `${l}, ${f}`.toLowerCase();return `${l}, ${f}  `}
+function mkCust(i,base){
+  const g=base?base._g:(chance(.5)?'M':'F'),f=base?base._f:pick(g==='M'?FM:FF),l=base?base._l:pick(LAST);
+  const dob=base?base._dob:iso(int(1940,2008),int(1,12),int(1,28));
+  let oy=int(1999,2026),om=int(1,12);if(oy===2026&&om>11)om=int(1,11);
+  const open=base?base._open:iso(oy,om,int(1,28));
+  const r=R(),sx=g==='M'?['M','1']:['F','2'];
+  const sex=r<.55?sx[0]:r<.90?sx[1]:r<.94?'U':r<.97?null:sx[0].toLowerCase();
+  const ph=(()=>{const d='77'+pad(int(0,99999999),8),r=R();if(r<.05)return null;if(r<.08)return 'N/A';if(r<.55)return `0${d.slice(0,4)} ${d.slice(4)}`;if(r<.85)return `+44 ${d.slice(0,4)} ${d.slice(4)}`;return d})();
+  const em=(()=>{const r=R();if(r<.12)return null;const e=`${f.toLowerCase()}.${l.toLowerCase().replace(/[^a-z]/g,'')}${int(1,99)}@${pick(DOMS)}`;return r<.15?e.replace('@',''):e})();
+  const pc=(()=>{const r=R();if(r<.04)return null;let p=`${L()}${L()}${int(1,9)} ${int(1,9)}${L()}${L()}`;if(r<.10)p=p.toLowerCase();else if(r<.15)p=p.replace(' ','');return p})();
+  const st=wpick([['A',.86],['I',.07],['C',.04],['D',.01],['S',.02]])[0];
+  const kyc=wpick([['Y',.85],['N',.06],['P',.06],[null,.03]])[0];
+  const ctry=wpick([['GB',.78],['GBR',.07],['UK',.08],['US',.03],['IE',.02],[null,.02]])[0];
+  let nid=base?base.NATL_ID:(chance(.02)?null:natl());if(!base&&nid&&chance(.02))nid=nid.slice(0,7)+nid[8];
+  return {CUST_NO:String(1000000+i).padStart(10,'0'),CUST_NM:fmtName(l,f),DOB:fmtDob(dob),SEX_CD:sex,NATL_ID:nid,PH_NO:ph,EMAIL_ADDR:em,POST_CD:pc,CUST_STAT:st,OPN_DT:ymd(open),KYC_FLG:kyc,TAX_RES_CTRY:ctry,_g:g,_f:f,_l:l,_dob:dob,_open:open};
+}
+for(let i=0;i<NC;i++)cust.push(mkCust(i));
+for(let k=0;k<30;k++){const b=pick(cust.slice(0,NC));cust.push(mkCust(NC+k,b))} // duplicate persons
+
+const PRODS=[['SAV01',.35,1.5],['SAV02',.15,2.8],['ISA01',.2,3.4],['FXD12',.1,4.6],['NOT90',.08,3.9],['JNR01',.05,3.0],['SV1',.07,1.2]];
+const BRANCHES=['0101','0112','0207','0310','0455','0521','0638','0702','0815','0933','1004','1120'];
+let an=0,tn=0;
+for(const c of cust.slice(0,NC)){
+  const na=chance(.1)?0:(chance(.65)?1:(chance(.7)?2:3));
+  for(let a=0;a<na;a++){
+    const prod=wpick(PRODS),rate=prod[2]+R()*.8;
+    let closed=c.CUST_STAT==='C'||chance(.06);
+    let open=addDays(c._open,chance(.02)?-int(30,400):int(0,900));if(open>'2026-10-31')open=c._open>'2026-10-31'?'2026-10-15':c._open;
+    if(closed&&addDays(open,40)>AS_OF)closed=false;
+    const frozen=!closed&&chance(.012),xstat=!closed&&!frozen&&chance(.02);
+    const dormant=!closed&&chance(.12)&&open<addDays(AS_OF,-1000);
+    let end=closed?addDays(open,int(30,1500)):AS_OF;if(end>AS_OF)end=AS_OF;
+    if(dormant)end=addDays(open,int(10,Math.max(11,daysBetween(open,addDays(AS_OF,-760)))));
+    const ccy=wpick([['GBP',.9],['EUR',.06],['USD',.04]])[0];
+    const acctNo='30'+pad(++an,10);
+    const nT=int(2,9),span=Math.max(1,daysBetween(open,end));
+    const dts=Array.from({length:nT},()=>addDays(open,int(0,span))).sort();
+    let bal=0;const mine=[];
+    dts.forEach((dt,k)=>{
+      const credit=k===0||bal<300||chance(.5);let amt;
+      if(credit)amt=int(100,800000);else amt=int(100,bal);
+      bal+=credit?amt:-amt;
+      mine.push({TXN_REF:'T'+pad(++tn,9),ACCT_NO:acctNo,TXN_DT:ymd(dt),TXN_AMT:amt/100,DR_CR_IND:credit?'C':'D',TXN_CD:credit?pick(['CSHD','TFRI','INT']):pick(['CHQD','TFRO','FEE','STO']),RUN_BAL:bal/100});
+    });
+    if(closed&&!chance(.05)&&bal>0){mine.push({TXN_REF:'T'+pad(++tn,9),ACCT_NO:acctNo,TXN_DT:ymd(end),TXN_AMT:bal/100,DR_CR_IND:'D',TXN_CD:'TFRO',RUN_BAL:0});bal=0}
+    txns.push(...mine);
+    let cur=bal/100;if(chance(.06))cur=Math.round(bal+int(-5000,5000))/100;if(chance(.01))cur=-Math.abs(cur||12.5);
+    const last=dts[dts.length-1];const stale=daysBetween(last,AS_OF)>730;
+    let dorm=stale?'Y':'N';if(chance(.03))dorm=dorm==='Y'?'N':'Y';if(chance(.01))dorm=null;
+    let irt=+(rate).toFixed(2);if(chance(.12))irt=+(rate/100).toFixed(4);
+    accts.push({ACCT_NO:acctNo,CUST_NO:chance(.01)?'99'+int(10000000,99999999):c.CUST_NO,PROD_CD:prod[0],
+      ACCT_STAT:closed?'C':frozen?'F':xstat?'X':(stale&&chance(.7))?'D':'A',OPN_DT:ymd(open),
+      CLS_DT:closed&&!chance(.12)?ymd(end):null,CUR_BAL:cur,CCY:ccy,INT_RT:irt,
+      ACCR_INT:closed?0:+(bal/100*rate/100*int(1,300)/365).toFixed(2),LST_TXN_DT:ymd(last),
+      JOINT_FLG:chance(.12)?'Y':'N',DORM_FLG:dorm,BRANCH_CD:pick(BRANCHES),_ccy:ccy});
+  }
+}
+for(let k=0;k<25;k++)txns.push({TXN_REF:'T'+pad(++tn,9),ACCT_NO:'30'+pad(int(9000000,9999999),10),TXN_DT:ymd(addDays('2025-01-01',int(0,600))),TXN_AMT:int(5,900),DR_CR_IND:chance(.5)?'C':'D',TXN_CD:'FEE',RUN_BAL:0});
+
+const custSet=new Set(cust.map(c=>c.CUST_NO)),acctSet=new Set(accts.map(a=>a.ACCT_NO));
+const custMap=new Map(cust.map(c=>[c.CUST_NO,c]));
+
+/* ============================ source schema + validators ============================ */
+const isNum=v=>typeof v==='number'&&isFinite(v);
+const SRC={
+ CUST_MSTR:{desc:'Customer master',rows:cust,cols:[
+  {n:'CUST_NO',decl:'CHAR(10)',req:1,valid:v=>/^\d{10}$/.test(v)},
+  {n:'CUST_NM',decl:'CHAR(40)',req:1,collapse:1,valid:v=>/^[A-Z'\- ]+, [A-Z'\- ]+$/.test(v),why:'Not "SURNAME, FIRST" upper-case'},
+  {n:'DOB',decl:'CHAR(10)',req:1,valid:v=>{const d=parseDate(v);if(!d)return false;const a=daysBetween(d,AS_OF)/365.25;return a>=0&&a<=110},why:'Unparseable date / placeholder'},
+  {n:'SEX_CD',decl:'CHAR(1)',valid:v=>['M','F','1','2'].includes(v),why:'Not in documented domain'},
+  {n:'NATL_ID',decl:'CHAR(9)',valid:v=>/^[A-Z]{2}\d{6}[A-Z]$/.test(v),why:'Malformed national ID'},
+  {n:'PH_NO',decl:'CHAR(18)',valid:v=>/^(\+44 ?\d{4} ?\d{6}|0\d{4} ?\d{6}|\d{10})$/.test(v),why:'Not a phone number'},
+  {n:'EMAIL_ADDR',decl:'CHAR(60)',collapse:1,valid:v=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v),why:'Malformed e-mail'},
+  {n:'POST_CD',decl:'CHAR(8)',valid:v=>/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/.test(v),why:'Case / spacing'},
+  {n:'CUST_STAT',decl:'CHAR(1)',req:1,valid:v=>['A','I','C','D','S'].includes(v)},
+  {n:'OPN_DT',decl:'CHAR(8)',req:1,valid:v=>!!parseDate(v)},
+  {n:'KYC_FLG',decl:'CHAR(1)',valid:v=>['Y','N','P'].includes(v)},
+  {n:'TAX_RES_CTRY',decl:'CHAR(3)',valid:v=>/^[A-Z]{2}$/.test(v)&&v!=='UK',why:'Not ISO alpha-2'}]},
+ SAV_ACCT:{desc:'Savings account master',rows:accts,cols:[
+  {n:'ACCT_NO',decl:'CHAR(12)',req:1,valid:v=>/^\d{12}$/.test(v)},
+  {n:'CUST_NO',decl:'CHAR(10)',req:1,valid:v=>custSet.has(v),why:'No matching customer (orphan)'},
+  {n:'PROD_CD',decl:'CHAR(5)',req:1,valid:v=>PRODS.slice(0,6).some(p=>p[0]===v),why:'Legacy product code'},
+  {n:'ACCT_STAT',decl:'CHAR(1)',req:1,valid:v=>['A','C','D','F'].includes(v),why:'Undocumented status'},
+  {n:'OPN_DT',decl:'CHAR(8)',req:1,valid:v=>!!parseDate(v)},
+  {n:'CLS_DT',decl:'CHAR(8)',valid:v=>!!parseDate(v)},
+  {n:'CUR_BAL',decl:'NUM(15,2)',req:1,valid:v=>isNum(v)&&v>=0,why:'Negative balance on savings'},
+  {n:'CCY',decl:'CHAR(3)',req:1,valid:v=>['GBP','EUR','USD'].includes(v)},
+  {n:'INT_RT',decl:'NUM(7,4)',valid:v=>isNum(v)&&(v===0||v>=1)&&v<15,why:'Stored as fraction, not %'},
+  {n:'ACCR_INT',decl:'NUM(13,2)',valid:v=>isNum(v)&&v>=0},
+  {n:'LST_TXN_DT',decl:'CHAR(8)',valid:v=>!!parseDate(v)},
+  {n:'JOINT_FLG',decl:'CHAR(1)',valid:v=>v==='Y'||v==='N'},
+  {n:'DORM_FLG',decl:'CHAR(1)',valid:v=>v==='Y'||v==='N'},
+  {n:'BRANCH_CD',decl:'CHAR(4)',req:1,valid:v=>/^\d{4}$/.test(v)}]},
+ SAV_TXN:{desc:'Savings transaction history',rows:txns,cols:[
+  {n:'TXN_REF',decl:'CHAR(10)',req:1,valid:v=>/^T\d{9}$/.test(v)},
+  {n:'ACCT_NO',decl:'CHAR(12)',req:1,valid:v=>acctSet.has(v),why:'No matching account (orphan)'},
+  {n:'TXN_DT',decl:'CHAR(8)',req:1,valid:v=>!!parseDate(v)},
+  {n:'TXN_AMT',decl:'NUM(15,2)',req:1,valid:v=>isNum(v)&&v>0},
+  {n:'DR_CR_IND',decl:'CHAR(1)',req:1,valid:v=>v==='D'||v==='C'},
+  {n:'TXN_CD',decl:'CHAR(4)',req:1,valid:v=>['CSHD','TFRI','INT','CHQD','TFRO','FEE','STO'].includes(v)},
+  {n:'RUN_BAL',decl:'NUM(15,2)',valid:v=>isNum(v)}]}
+};
+
+/* ============================ profiling engine ============================ */
+function profileCol(rows,col){
+  const n=rows.length;let nulls=0,nonnull=0,valid=0,numeric=0,dateish=0,lmin=1e9,lmax=0,nmin=Infinity,nmax=-Infinity,dmin=null,dmax=null;
+  const freq=new Map(),pats=new Map(),bad=[];
+  for(const r of rows){
+    const v=r[col.n];if(blank(v)){nulls++;continue}nonnull++;
+    const s=String(v);freq.set(s,(freq.get(s)||0)+1);
+    const m=mask(s,col.collapse);pats.set(m,(pats.get(m)||0)+1);
+    if(s.length<lmin)lmin=s.length;if(s.length>lmax)lmax=s.length;
+    if(col.valid(v,r))valid++;else if(bad.length<5&&!bad.includes(s))bad.push(s);
+    if(typeof v==='number'){numeric++;if(v<nmin)nmin=v;if(v>nmax)nmax=v}
+    else{const d=parseDate(s);if(d){dateish++;if(!dmin||d<dmin)dmin=d;if(!dmax||d>dmax)dmax=d}}
+  }
+  const distinct=freq.size;let inf;
+  if(nonnull&&dateish/nonnull>.8)inf='date';else if(nonnull&&numeric/nonnull>.95)inf='numeric';
+  else if(distinct<=3)inf='flag';else if(distinct<=14)inf='code';else if(distinct/Math.max(1,nonnull)>=.9)inf='identifier';else inf='text';
+  const sort=m=>[...m.entries()].sort((a,b)=>b[1]-a[1]);
+  return {col,n,nulls,nonnull,distinct,valid,inf,len:[lmin,lmax],nrange:numeric?[nmin,nmax]:null,drange:dmin?[dmin,dmax]:null,
+    top:sort(freq).slice(0,10),pats:sort(pats).slice(0,5),nPats:pats.size,bad,freq,
+    comp:nonnull/n,validPct:nonnull?valid/nonnull:1};
+}
+const PROF={};
+for(const [t,def] of Object.entries(SRC)){
+  const cols=def.cols.map(c=>profileCol(def.rows,c));
+  let clean=0;
+  for(const r of def.rows){let ok=true;for(const c of def.cols){const v=r[c.n];if(blank(v)){if(c.req){ok=false;break}}else if(!c.valid(v,r)){ok=false;break}}if(ok)clean++}
+  PROF[t]={cols,rows:def.rows.length,clean,byName:Object.fromEntries(cols.map(p=>[p.col.n,p]))};
+}
+
+/* ============================ target model + transformation rules ============================ */
+const MAPS={
+ gender:{M:'MALE',m:'MALE','1':'MALE',F:'FEMALE',f:'FEMALE','2':'FEMALE',U:'UNSPECIFIED'},
+ party_status:{A:'ACTIVE',I:'INACTIVE',C:'CLOSED',D:'DECEASED',S:'SUSPENDED'},
+ kyc:{Y:'VERIFIED',N:'NOT_VERIFIED',P:'PENDING'},
+ ctry:{GB:'GB',GBR:'GB',UK:'GB',US:'US',IE:'IE'},
+ prod:{SAV01:'SAV-STD',SV1:'SAV-STD',SAV02:'SAV-PREMIUM',ISA01:'ISA-CASH',FXD12:'FIXED-12M',NOT90:'NOTICE-90D',JNR01:'SAV-JUNIOR'},
+ acct_status:{A:'ACTIVE',C:'CLOSED',D:'DORMANT',F:'FROZEN'},
+ ccy:{GBP:'GBP',EUR:'EUR',USD:'USD'},
+ yn:{Y:true,N:false},
+ dir:{D:'DEBIT',C:'CREDIT'},
+ txn:{CSHD:'CASH_DEPOSIT',TFRI:'TRANSFER_IN',INT:'INTEREST_CREDIT',CHQD:'CHEQUE_DEBIT',TFRO:'TRANSFER_OUT',FEE:'FEE',STO:'STANDING_ORDER'}
+};
+const lk=(m,v)=>blank(v)?null:(m[String(v).trim()]??null);
+function splitName(s){
+  if(blank(s))return null;s=s.trim().replace(/\s+/g,' ');let fam,giv;
+  if(s.includes(',')){[fam,giv]=s.split(',').map(x=>x.trim())}else{const p=s.split(' ');fam=p.pop();giv=p.join(' ')}
+  if(!fam||!giv)return null;return {given:titleCase(giv),family:titleCase(fam)};
+}
+const TG=[];
+const add=(table,name,type,req,aka,rule)=>TG.push({table,name,type,req,aka,rule,key:table+'.'+name});
+const P='PARTY',A='SAVINGS_ACCOUNT',X='ACCOUNT_TXN';
+add(P,'party_id','id',1,'customer number',{src:'CUST_NO',summary:'Carry legacy customer number as party key (retained for traceability)',sql:'TRIM(cust_no)',fn:r=>blank(r.CUST_NO)?null:String(r.CUST_NO).trim()});
+add(P,'full_name','string',1,'customer name',{src:'CUST_NM',summary:'Re-order "SURNAME, FIRST" and apply proper case',sql:"INITCAP(TRIM(SUBSTR(cust_nm, INSTR(cust_nm,',')+1)) || ' ' || TRIM(SUBSTR(cust_nm,1,INSTR(cust_nm,',')-1)))",fn:r=>{const s=splitName(r.CUST_NM);return s?s.given+' '+s.family:null}});
+add(P,'given_name','string',1,'customer name first',{src:'CUST_NM',summary:'Split on comma; if no comma, last token is surname',sql:"INITCAP(TRIM(SUBSTR(cust_nm, INSTR(cust_nm,',')+1)))",fn:r=>splitName(r.CUST_NM)?.given??null});
+add(P,'family_name','string',1,'customer name surname',{src:'CUST_NM',summary:'Split on comma; if no comma, last token is surname',sql:"INITCAP(TRIM(SUBSTR(cust_nm,1,INSTR(cust_nm,',')-1)))",fn:r=>splitName(r.CUST_NM)?.family??null});
+add(P,'date_of_birth','date',1,'birth date',{src:'DOB',summary:'Three source formats → ISO date; 00000000 / 99999999 sentinels → NULL; 2-digit year pivot at 26',sql:"CASE WHEN dob IN ('00000000','99991231') THEN NULL\n     WHEN dob LIKE '__/__/____' THEN TO_DATE(dob,'DD/MM/YYYY')\n     WHEN LENGTH(dob)=6 THEN TO_DATE(CASE WHEN SUBSTR(dob,1,2)>'26' THEN '19' ELSE '20' END||dob,'YYYYMMDD')\n     ELSE TO_DATE(dob,'YYYYMMDD') END",fn:r=>parseDate(r.DOB)});
+add(P,'gender','enum',0,'sex code',{src:'SEX_CD',summary:'Numeric and letter codes → MALE / FEMALE / UNSPECIFIED',sql:"CASE UPPER(sex_cd) WHEN 'M' THEN 'MALE' WHEN '1' THEN 'MALE'\n     WHEN 'F' THEN 'FEMALE' WHEN '2' THEN 'FEMALE' WHEN 'U' THEN 'UNSPECIFIED' END",map:MAPS.gender,fn:r=>lk(MAPS.gender,r.SEX_CD)});
+add(P,'national_id','id',0,'national id',{src:'NATL_ID',summary:'Upper-case; reject values failing AA999999A pattern to exception queue',sql:"CASE WHEN REGEXP_LIKE(UPPER(natl_id),'^[A-Z]{2}[0-9]{6}[A-Z]$') THEN UPPER(natl_id) END",fn:r=>blank(r.NATL_ID)?null:(/^[A-Z]{2}\d{6}[A-Z]$/.test(r.NATL_ID.trim().toUpperCase())?r.NATL_ID.trim().toUpperCase():null)});
+add(P,'mobile_e164','string',0,'phone number',{src:'PH_NO',summary:'Normalise to E.164 (+44…); non-numeric junk → NULL',sql:"CASE WHEN digits LIKE '+44__________' THEN digits\n     WHEN digits LIKE '0__________' THEN '+44'||SUBSTR(digits,2)\n     WHEN digits LIKE '7_________' THEN '+44'||digits END  -- digits = strip spaces/()-",fn:r=>{if(blank(r.PH_NO))return null;const d=String(r.PH_NO).replace(/[\s()-]/g,'');if(/^\+44\d{10}$/.test(d))return d;if(/^0\d{10}$/.test(d))return '+44'+d.slice(1);if(/^7\d{9}$/.test(d))return '+44'+d;return null}});
+add(P,'email_address','string',0,'email address',{src:'EMAIL_ADDR',summary:'Trim, lower-case, syntactic validation',sql:"CASE WHEN REGEXP_LIKE(TRIM(email_addr),'^[^@ ]+@[^@ ]+\\.[^@ ]+$') THEN LOWER(TRIM(email_addr)) END",fn:r=>{if(blank(r.EMAIL_ADDR))return null;const e=r.EMAIL_ADDR.trim().toLowerCase();return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)?e:null}});
+add(P,'postal_code','string',0,'post code',{src:'POST_CD',summary:'Upper-case and enforce single space before inward code',sql:"REGEXP_REPLACE(UPPER(REPLACE(post_cd,' ','')),'(.{3})$',' \\1')",fn:r=>{if(blank(r.POST_CD))return null;const p=r.POST_CD.replace(/\s/g,'').toUpperCase(),o=p.slice(0,-3)+' '+p.slice(-3);return /^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/.test(o)?o:null}});
+add(P,'party_status','enum',1,'customer status',{src:'CUST_STAT',summary:'Status code lookup',sql:"CASE cust_stat WHEN 'A' THEN 'ACTIVE' WHEN 'I' THEN 'INACTIVE' WHEN 'C' THEN 'CLOSED'\n     WHEN 'D' THEN 'DECEASED' WHEN 'S' THEN 'SUSPENDED' END",map:MAPS.party_status,fn:r=>lk(MAPS.party_status,r.CUST_STAT)});
+add(P,'onboarding_date','date',1,'customer open date',{src:'OPN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(opn_dt,'YYYYMMDD')",fn:r=>parseDate(r.OPN_DT)});
+add(P,'kyc_status','enum',0,'kyc flag',{src:'KYC_FLG',summary:'Flag lookup; blank → NULL (steward to decide default)',sql:"CASE kyc_flg WHEN 'Y' THEN 'VERIFIED' WHEN 'N' THEN 'NOT_VERIFIED' WHEN 'P' THEN 'PENDING' END",map:MAPS.kyc,fn:r=>lk(MAPS.kyc,r.KYC_FLG)});
+add(P,'tax_residency_country','string',0,'tax residency country',{src:'TAX_RES_CTRY',summary:'Normalise alpha-3 / non-standard "UK" to ISO 3166 alpha-2',sql:"CASE tax_res_ctry WHEN 'GBR' THEN 'GB' WHEN 'UK' THEN 'GB' WHEN 'GB' THEN 'GB' ... END",map:MAPS.ctry,fn:r=>lk(MAPS.ctry,r.TAX_RES_CTRY)});
+add(P,'risk_rating','enum',0,'customer risk score band',null);
+add(P,'fatca_status','enum',0,'fatca self certification',null);
+add(P,'marketing_consent','boolean',0,'marketing preference opt',null);
+add(A,'account_id','id',1,'account number',{src:'ACCT_NO',summary:'Carry legacy account number',sql:'TRIM(acct_no)',fn:r=>blank(r.ACCT_NO)?null:String(r.ACCT_NO).trim()});
+add(A,'party_id','id',1,'customer number',{src:'CUST_NO',summary:'FK to PARTY; accounts with no matching customer are rejected',sql:'SELECT cust_no FROM cust_mstr c WHERE c.cust_no = a.cust_no  -- inner join',fn:(r,c)=>c.custSet.has(r.CUST_NO)?r.CUST_NO:null});
+add(A,'product_code','enum',1,'product code',{src:'PROD_CD',summary:'Product crosswalk (legacy SV1 folds into SAV-STD)',sql:"CASE prod_cd WHEN 'SAV01' THEN 'SAV-STD' WHEN 'SV1' THEN 'SAV-STD' WHEN 'SAV02' THEN 'SAV-PREMIUM' ... END",map:MAPS.prod,fn:r=>lk(MAPS.prod,r.PROD_CD)});
+add(A,'account_status','enum',1,'account status',{src:'ACCT_STAT',summary:'Status lookup; undocumented code X has no agreed target (steward decision)',sql:"CASE acct_stat WHEN 'A' THEN 'ACTIVE' WHEN 'C' THEN 'CLOSED' WHEN 'D' THEN 'DORMANT' WHEN 'F' THEN 'FROZEN' END",map:MAPS.acct_status,fn:r=>lk(MAPS.acct_status,r.ACCT_STAT)});
+add(A,'open_date','date',1,'account open date',{src:'OPN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(opn_dt,'YYYYMMDD')",fn:r=>parseDate(r.OPN_DT)});
+add(A,'close_date','date',0,'close date',{src:'CLS_DT',summary:'YYYYMMDD → ISO date; closed accounts missing a date are flagged',sql:"TO_DATE(cls_dt,'YYYYMMDD')",fn:r=>parseDate(r.CLS_DT)});
+add(A,'current_balance','decimal',1,'current balance',{src:'CUR_BAL',summary:'Carry as DECIMAL(15,2); ledger reconciliation required',sql:'CAST(cur_bal AS DECIMAL(15,2))',fn:r=>isNum(r.CUR_BAL)?Math.round(r.CUR_BAL*100)/100:null});
+add(A,'currency_code','enum',1,'currency',{src:'CCY',summary:'ISO 4217 pass-through with domain check',sql:"CASE WHEN ccy IN ('GBP','EUR','USD') THEN ccy END",map:MAPS.ccy,fn:r=>lk(MAPS.ccy,r.CCY)});
+add(A,'interest_rate_pct','decimal',0,'interest rate',{src:'INT_RT',summary:'Detect scale: values < 1 are fractions → ×100',sql:'CASE WHEN int_rt > 0 AND int_rt < 1 THEN int_rt*100 ELSE int_rt END',fn:r=>isNum(r.INT_RT)?+((r.INT_RT>0&&r.INT_RT<1)?r.INT_RT*100:r.INT_RT).toFixed(4):null});
+add(A,'accrued_interest','decimal',0,'accrued interest',{src:'ACCR_INT',summary:'Carry as DECIMAL(13,2)',sql:'CAST(accr_int AS DECIMAL(13,2))',fn:r=>isNum(r.ACCR_INT)?r.ACCR_INT:null});
+add(A,'last_activity_date','date',0,'last transaction date',{src:'LST_TXN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(lst_txn_dt,'YYYYMMDD')",fn:r=>parseDate(r.LST_TXN_DT)});
+add(A,'is_joint','boolean',0,'joint flag',{src:'JOINT_FLG',summary:'Y/N → boolean',sql:"joint_flg = 'Y'",map:MAPS.yn,fn:r=>lk(MAPS.yn,r.JOINT_FLG)});
+add(A,'is_dormant','boolean',0,'dormant flag',{src:'DORM_FLG',summary:'Y/N → boolean; re-derive from last activity after load',sql:"dorm_flg = 'Y'",map:MAPS.yn,fn:r=>lk(MAPS.yn,r.DORM_FLG)});
+add(A,'branch_id','id',1,'branch code',{src:'BRANCH_CD',summary:'Left-pad 4-digit branch to 6-digit sort-code prefix',sql:"LPAD(branch_cd,6,'0')",fn:r=>blank(r.BRANCH_CD)?null:String(r.BRANCH_CD).padStart(6,'0')});
+add(A,'fscs_eligible','boolean',0,'deposit guarantee eligibility',null);
+add(X,'txn_id','id',1,'transaction reference',{src:'TXN_REF',summary:'Carry legacy reference',sql:'TRIM(txn_ref)',fn:r=>blank(r.TXN_REF)?null:r.TXN_REF});
+add(X,'account_id','id',1,'account number',{src:'ACCT_NO',summary:'FK to SAVINGS_ACCOUNT; orphans rejected',sql:'SELECT acct_no FROM sav_acct s WHERE s.acct_no = t.acct_no',fn:(r,c)=>c.acctSet.has(r.ACCT_NO)?r.ACCT_NO:null});
+add(X,'posting_date','date',1,'transaction date',{src:'TXN_DT',summary:'YYYYMMDD → ISO date',sql:"TO_DATE(txn_dt,'YYYYMMDD')",fn:r=>parseDate(r.TXN_DT)});
+add(X,'amount','decimal',1,'transaction amount',{src:'TXN_AMT',summary:'Sign the amount using DR_CR_IND (debit negative)',sql:"CASE dr_cr_ind WHEN 'D' THEN -txn_amt WHEN 'C' THEN txn_amt END",fn:r=>isNum(r.TXN_AMT)&&(r.DR_CR_IND==='D'||r.DR_CR_IND==='C')?(r.DR_CR_IND==='D'?-r.TXN_AMT:r.TXN_AMT):null});
+add(X,'direction','enum',1,'debit credit indicator',{src:'DR_CR_IND',summary:'D/C → DEBIT/CREDIT',sql:"CASE dr_cr_ind WHEN 'D' THEN 'DEBIT' WHEN 'C' THEN 'CREDIT' END",map:MAPS.dir,fn:r=>lk(MAPS.dir,r.DR_CR_IND)});
+add(X,'txn_type','enum',1,'transaction code',{src:'TXN_CD',summary:'Transaction code crosswalk',sql:"CASE txn_cd WHEN 'CSHD' THEN 'CASH_DEPOSIT' WHEN 'TFRI' THEN 'TRANSFER_IN' ... END",map:MAPS.txn,fn:r=>lk(MAPS.txn,r.TXN_CD)});
+add(X,'balance_after','decimal',0,'running balance',{src:'RUN_BAL',summary:'Carry running balance; recompute post-load as control',sql:'CAST(run_bal AS DECIMAL(15,2))',fn:r=>isNum(r.RUN_BAL)?r.RUN_BAL:null});
+add(X,'channel','enum',0,'origination channel',null);
+const TABLE_SRC={PARTY:'CUST_MSTR',SAVINGS_ACCOUNT:'SAV_ACCT',ACCOUNT_TXN:'SAV_TXN'};
+
+/* ============================ mapping suggestion engine ============================ */
+const ABBR={CUST:'customer',NM:'name',NO:'number',DT:'date',ACCT:'account',STAT:'status',BAL:'balance',CCY:'currency',INT:'interest',RT:'rate',CLS:'close',OPN:'open',PH:'phone',ADDR:'address',NATL:'national',CTRY:'country',TXN:'transaction',IND:'indicator',CD:'code',MSTR:'master',LST:'last',CUR:'current',ACCR:'accrued',DORM:'dormant',FLG:'flag',PROD:'product',RES:'residency',DOB:'date birth',DR:'debit',CR:'credit',REF:'reference',RUN:'running',AMT:'amount',POST:'post'};
+const CANON={gender:'sex',postal:'post',no:'number'};
+const STOP=new Set(['of','is','pct']);
+const toks=s=>{const o=new Set();String(s).split(/[_\s]+/).filter(Boolean).forEach(w=>{const e=ABBR[w.toUpperCase()]||w;e.split(' ').forEach(x=>{x=x.toLowerCase();x=CANON[x]||x;if(!STOP.has(x))o.add(x)})});return o};
+const dice=(a,b)=>{if(!a.size||!b.size)return 0;let i=0;a.forEach(x=>{if(b.has(x))i++});return 2*i/(a.size+b.size)};
+const TYPE_COMPAT={date:{date:1},decimal:{numeric:1},boolean:{flag:1,code:.5},enum:{code:1,flag:.8,text:.2,identifier:.2},id:{identifier:1,code:.4,text:.5},string:{text:1,identifier:.8,code:.7,flag:.5,date:.3,numeric:.3}};
+const typeScore=(tt,inf)=>(TYPE_COMPAT[tt]||{})[inf]??.1;
+const CTX={custSet,acctSet};
+const EVAL={};
+function evalTarget(t){
+  if(EVAL[t.key])return EVAL[t.key];
+  const rule=t.rule,rows=SRC[TABLE_SRC[t.table]].rows;let attempted=0,ok=0,nulls=0,unmapped=0;
+  for(const r of rows){
+    const o=rule.fn(r,CTX);if(o===null||o===undefined)nulls++;
+    if(!blank(r[rule.src])){attempted++;if(o!==null&&o!==undefined)ok++;else if(rule.map)unmapped++}
+  }
+  return EVAL[t.key]={yield:attempted?ok/attempted:1,nulls,unmapped,attempted,ok};
+}
+const DECISION={};
+function suggest(t){
+  const prof=PROF[TABLE_SRC[t.table]];
+  const tn=toks(t.name),ta=toks(t.aka);
+  const cands=prof.cols.map(p=>{const s=toks(p.col.n);const nm=Math.max(dice(s,tn),dice(s,ta));const ty=typeScore(t.type,p.inf);return {p,name:nm,type:ty,pre:(.4*nm+.2*ty)/.6}}).sort((a,b)=>b.pre-a.pre);
+  const best=cands[0];
+  if(!t.rule||best.name<.5)return {t,gap:true,best,alts:cands.slice(0,2),conf:0,status:'gap'};
+  const ev=evalTarget(t),val=best.p.validPct;
+  const conf=.4*best.name+.2*best.type+.25*ev.yield+.15*val;
+  const mismatch=best.p.col.n!==t.rule.src;
+  let status='review';
+  if(!mismatch&&conf>=.9&&ev.yield>=.97&&val>=.95&&ev.unmapped===0)status='auto';
+  return {t,best,alts:cands.slice(1,3),ev,val,conf,status,mismatch,parts:{name:best.name,type:best.type,yield:ev.yield,valid:val}};
+}
+const SUG=TG.map(suggest);
+const finalStatus=s=>DECISION[s.t.key]||(s.status==='auto'?'auto':s.status);
+
+/* ============================ cross-field checks ============================ */
+const ledger={};for(const x of txns){ledger[x.ACCT_NO]=(ledger[x.ACCT_NO]||0)+(x.DR_CR_IND==='C'?1:-1)*Math.round(x.TXN_AMT*100)}
+const CHECKS=(()=>{
+  const out=[];const ids=a=>a.slice(0,5).map(x=>x);
+  const natGroups={};cust.forEach(c=>{if(c.NATL_ID&&/^[A-Z]{2}\d{6}[A-Z]$/.test(c.NATL_ID))(natGroups[c.NATL_ID]=natGroups[c.NATL_ID]||[]).push(c.CUST_NO)});
+  const dups=Object.values(natGroups).filter(g=>g.length>1);
+  const orphA=accts.filter(a=>!custSet.has(a.CUST_NO));
+  const orphT=txns.filter(x=>!acctSet.has(x.ACCT_NO));
+  const decA=accts.filter(a=>custMap.get(a.CUST_NO)?.CUST_STAT==='D'&&a.ACCT_STAT==='A');
+  const mism=accts.filter(a=>ledger[a.ACCT_NO]!==undefined&&Math.abs(ledger[a.ACCT_NO]-Math.round(a.CUR_BAL*100))>0);
+  const neg=accts.filter(a=>a.CUR_BAL<0);
+  const cNoDt=accts.filter(a=>a.ACCT_STAT==='C'&&blank(a.CLS_DT));
+  const cBal=accts.filter(a=>a.ACCT_STAT==='C'&&a.CUR_BAL!==0);
+  const dorm=accts.filter(a=>!blank(a.DORM_FLG)&&((daysBetween(parseDate(a.LST_TXN_DT),AS_OF)>730)!==(a.DORM_FLG==='Y')));
+  const early=accts.filter(a=>{const c=custMap.get(a.CUST_NO);return c&&parseDate(a.OPN_DT)<parseDate(c.OPN_DT)});
+  const noAcct=new Set(accts.map(a=>a.CUST_NO));const noA=cust.filter(c=>!noAcct.has(c.CUST_NO));
+  const xs=accts.filter(a=>a.ACCT_STAT==='X');
+  const push=(id,sev,title,desc,list,total,key,targets,fix)=>out.push({id,sev,title,desc,count:list.length,total,samples:list.slice(0,4).map(key),targets,fix});
+  push('orph-acct','critical','Accounts referencing a non-existent customer','SAV_ACCT.CUST_NO has no match in CUST_MSTR; target FK would fail.',orphA,accts.length,a=>a.ACCT_NO+' → '+a.CUST_NO,['SAVINGS_ACCOUNT.party_id'],'Reject to exception queue; operations to trace customer or archive. Their balances are carried in the rejected control total.');
+  push('orph-txn','critical','Transactions referencing a non-existent account','SAV_TXN.ACCT_NO has no match in SAV_ACCT.',orphT,txns.length,x=>x.TXN_REF+' → '+x.ACCT_NO,['ACCOUNT_TXN.account_id'],'Reject; confirm they belong to purged accounts and archive outside the migration scope.');
+  push('dec-active','critical','Deceased customer with an active savings account','CUST_STAT = D but ACCT_STAT = A. Regulatory/bereavement handling required before go-live.',decA,accts.length,a=>a.ACCT_NO+' ('+a.CUST_NO+')',['PARTY.party_status','SAVINGS_ACCOUNT.account_status'],'Route to bereavement team; migrate with FROZEN status pending estate processing (rule to be agreed).');
+  push('bal-ledger','critical','Account balance does not equal sum of transaction ledger','Stored CUR_BAL differs from SUM(credits) − SUM(debits) for the account.',mism,accts.length,a=>a.ACCT_NO+': bal '+money(a.CUR_BAL)+' vs ledger '+money(ledger[a.ACCT_NO]/100),['SAVINGS_ACCOUNT.current_balance','ACCOUNT_TXN.amount'],'Finance to rule on authoritative source (balance vs ledger). Load balance, log break, and post an adjusting entry if ledger is wrong.');
+  push('neg-bal','high','Negative balance on a savings product','Savings products have no overdraft facility; CUR_BAL < 0.',neg,accts.length,a=>a.ACCT_NO+': '+money(a.CUR_BAL),['SAVINGS_ACCOUNT.current_balance'],'Confirm with product owner whether these are write-offs, fees in error, or sign inversion.');
+  push('dup-natl','high','Same national ID on multiple customer numbers','Likely duplicate customers; need golden-record decision before creating parties.',dups,cust.length,g=>g.join(' / '),['PARTY.party_id','PARTY.national_id'],'Run match/merge; map both legacy numbers to one party via cross-reference table.');
+  push('closed-bal','high','Closed account with non-zero balance','ACCT_STAT = C but CUR_BAL ≠ 0.',cBal,accts.length,a=>a.ACCT_NO+': '+money(a.CUR_BAL),['SAVINGS_ACCOUNT.account_status','SAVINGS_ACCOUNT.current_balance'],'Treat as unclaimed/dormant funds or reopen; do not migrate as CLOSED with money on it.');
+  push('closed-nodate','high','Closed account without close date','ACCT_STAT = C and CLS_DT is blank.',cNoDt,accts.length,a=>a.ACCT_NO,['SAVINGS_ACCOUNT.close_date'],'Default close_date to the last transaction date and log as derived.');
+  push('status-x','medium','Undocumented account status code "X"','Not present in the legacy data dictionary; no target value agreed.',xs,accts.length,a=>a.ACCT_NO,['SAVINGS_ACCOUNT.account_status'],'Business steward to decide (candidate: DORMANT or FROZEN). Until then rows are held back.');
+  push('dorm-flag','medium','Dormant flag disagrees with last activity','DORM_FLG contradicts the 24-month inactivity rule applied to LST_TXN_DT.',dorm,accts.length,a=>a.ACCT_NO+' flag '+a.DORM_FLG+' last '+a.LST_TXN_DT,['SAVINGS_ACCOUNT.is_dormant'],'Re-derive is_dormant from last_activity_date in the target; do not trust the legacy flag.');
+  push('open-early','medium','Account opened before the customer was onboarded','Account OPN_DT precedes customer OPN_DT (legacy back-dating).',early,accts.length,a=>a.ACCT_NO+' '+a.OPN_DT,['SAVINGS_ACCOUNT.open_date','PARTY.onboarding_date'],'Set party.onboarding_date to the earliest account open date.');
+  push('no-acct','info','Customers with no savings account','Legitimate (other products) but out of scope for a savings-only migration.',noA,cust.length,c=>c.CUST_NO,['PARTY.party_id'],'Confirm scope rule: migrate only customers holding a savings account.');
+  const w={critical:0,high:1,medium:2,info:3};return out.sort((a,b)=>w[a.sev]-w[b.sev]||b.count-a.count);
+})();
+
+/* ============================ simulated load + reconciliation ============================ */
+const LOAD=(()=>{
+  const res={PARTY:{rows:[],rej:{}},SAVINGS_ACCOUNT:{rows:[],rej:{}},ACCOUNT_TXN:{rows:[],rej:{}}};
+  const ctx=CTX;const rej=(t,why)=>res[t].rej[why]=(res[t].rej[why]||0)+1;
+  const build=(table,r)=>{const o={};TG.filter(t=>t.table===table&&t.rule).forEach(t=>o[t.name]=t.rule.fn(r,ctx)??null);return o};
+  cust.forEach(r=>res.PARTY.rows.push({...build('PARTY',r),_src:r}));
+  const loadedAcct=new Set();
+  accts.forEach(r=>{const o=build('SAVINGS_ACCOUNT',r);if(o.party_id===null){rej('SAVINGS_ACCOUNT','Orphan customer reference');res.SAVINGS_ACCOUNT.rejRows=(res.SAVINGS_ACCOUNT.rejRows||[]).concat([r]);return}
+    if(o.account_status===null){rej('SAVINGS_ACCOUNT','Unmapped status code (X) – held for steward');res.SAVINGS_ACCOUNT.rejRows=(res.SAVINGS_ACCOUNT.rejRows||[]).concat([r]);return}
+    loadedAcct.add(o.account_id);res.SAVINGS_ACCOUNT.rows.push({...o,_src:r})});
+  txns.forEach(r=>{const o=build('ACCOUNT_TXN',r);if(o.account_id===null){rej('ACCOUNT_TXN','Orphan account reference');return}
+    if(!loadedAcct.has(o.account_id)){rej('ACCOUNT_TXN','Parent account rejected / held');return}
+    res.ACCOUNT_TXN.rows.push({...o,_src:r})});
+  return res;
+})();
+const r2=x=>Math.round(x*100)/100;
+function recon(){
+  const m=[];
+  const rowRow=(label,src,tgt,rej)=>m.push({label,src:fmt(src),tgt:fmt(tgt),rej:fmt(rej),diff:src-tgt-rej,status:src-tgt-rej===0?'pass':'fail'});
+  rowRow('PARTY rows',cust.length,LOAD.PARTY.rows.length,0);
+  const ar=Object.values(LOAD.SAVINGS_ACCOUNT.rej).reduce((a,b)=>a+b,0),tr=Object.values(LOAD.ACCOUNT_TXN.rej).reduce((a,b)=>a+b,0);
+  rowRow('SAVINGS_ACCOUNT rows',accts.length,LOAD.SAVINGS_ACCOUNT.rows.length,ar);
+  rowRow('ACCOUNT_TXN rows',txns.length,LOAD.ACCOUNT_TXN.rows.length,tr);
+  for(const ccy of ['GBP','EUR','USD']){
+    const src=r2(accts.filter(a=>a.CCY===ccy).reduce((s,a)=>s+a.CUR_BAL,0));
+    const tgt=r2(LOAD.SAVINGS_ACCOUNT.rows.filter(a=>a.currency_code===ccy).reduce((s,a)=>s+a.current_balance,0));
+    const rj=r2((LOAD.SAVINGS_ACCOUNT.rejRows||[]).filter(a=>a.CCY===ccy).reduce((s,a)=>s+a.CUR_BAL,0));
+    const d=r2(src-tgt-rj);m.push({label:`Σ balance ${ccy}`,src:money(src),tgt:money(tgt),rej:money(rj),diff:d,status:Math.abs(d)<.005?'pass':'fail'});
+  }
+  const cr=r2(txns.filter(x=>x.DR_CR_IND==='C').reduce((s,x)=>s+x.TXN_AMT,0)),dr=r2(txns.filter(x=>x.DR_CR_IND==='D').reduce((s,x)=>s+x.TXN_AMT,0));
+  const tcr=r2(LOAD.ACCOUNT_TXN.rows.filter(x=>x.amount>0).reduce((s,x)=>s+x.amount,0)),tdr=r2(-LOAD.ACCOUNT_TXN.rows.filter(x=>x.amount<0).reduce((s,x)=>s+x.amount,0));
+  const lc=x=>LOAD.ACCOUNT_TXN.rows.length;
+  const rjT=txns.filter(x=>!LOAD.ACCOUNT_TXN.rows.some?false:false);
+  const loadedT=new Set(LOAD.ACCOUNT_TXN.rows.map(x=>x.txn_id));
+  const rcr=r2(txns.filter(x=>!loadedT.has(x.TXN_REF)&&x.DR_CR_IND==='C').reduce((s,x)=>s+x.TXN_AMT,0)),rdr=r2(txns.filter(x=>!loadedT.has(x.TXN_REF)&&x.DR_CR_IND==='D').reduce((s,x)=>s+x.TXN_AMT,0));
+  m.push({label:'Σ credits (txn)',src:money(cr),tgt:money(tcr),rej:money(rcr),diff:r2(cr-tcr-rcr),status:Math.abs(cr-tcr-rcr)<.005?'pass':'fail'});
+  m.push({label:'Σ debits (txn)',src:money(dr),tgt:money(tdr),rej:money(rdr),diff:r2(dr-tdr-rdr),status:Math.abs(dr-tdr-rdr)<.005?'pass':'fail'});
+  const brk=LOAD.SAVINGS_ACCOUNT.rows.filter(a=>ledger[a.account_id]!==undefined&&Math.round(a.current_balance*100)!==ledger[a.account_id]).length;
+  m.push({label:'Loaded accounts where balance ≠ ledger',src:'–',tgt:fmt(brk),rej:'–',diff:brk,status:brk?'warn':'pass',note:'Carried-over legacy breaks; see data-quality tab'});
+  return m;
+}
+const RECON=recon();
+
+/* ============================ UI ============================ */
+const state={tab:'profile',tbl:'CUST_MSTR',col:'DOB',filter:'all',open:null,showCsv:false};
+const TABS=[['profile','1','Source profile'],['mapping','2','Source-to-target mapping'],['quality','3','Data-quality blockers'],['recon','4','Load reconciliation']];
+function setTab(t){state.tab=t;history.replaceState(null,'','#'+t);render()}
+const barCls=p=>p>=.98?'g':p>=.9?'w':'r';
+const bar=(p,cls)=>`<span class="bar ${cls??barCls(p)}"><i style="width:${Math.round(p*100)}%"></i></span>`;
+const confTag=c=>`<span class="tag ${c>=.9?'t-good':c>=.75?'t-warn':'t-bad'}">${Math.round(c*100)}%</span>`;
+const STAT={auto:['Auto-proposed','t-good'],review:['Needs review','t-warn'],gap:['Gap – no source','t-bad'],accepted:['Accepted','t-info'],rejected:['Rejected','t-mute']};
+
+function kpis(){
+  const cols=Object.values(PROF).reduce((a,p)=>a+p.cols.length,0),rows=cust.length+accts.length+txns.length;
+  const mapped=SUG.filter(s=>!s.gap).length,auto=SUG.filter(s=>finalStatus(s)==='auto'||finalStatus(s)==='accepted').length;
+  const crit=CHECKS.filter(c=>c.sev==='critical'&&c.count).length;
+  return `<div class="kpis">
+   <div class="kpi"><b>${fmt(rows)}</b><small>source rows · ${Object.keys(SRC).length} tables · ${cols} columns</small></div>
+   <div class="kpi"><b>${pct(mapped,TG.length,0)}</b><small>target fields with a suggested source (${mapped}/${TG.length})</small></div>
+   <div class="kpi"><b>${auto}</b><small>mappings auto-proposed or accepted</small></div>
+   <div class="kpi"><b>${SUG.filter(s=>s.gap).length}</b><small>target fields with no source (business input)</small></div>
+   <div class="kpi"><b style="color:var(--bad)">${crit}</b><small>critical data-quality blockers</small></div>
+   <div class="kpi"><b>${pct(Object.values(PROF).reduce((a,p)=>a+p.clean,0),rows,0)}</b><small>rows passing every column rule</small></div></div>`;
+}
+
+function viewProfile(){
+  const prof=PROF[state.tbl];const sel=prof.byName[state.col]||prof.cols[0];
+  const tbls=Object.entries(SRC).map(([k,d])=>`<button class="chip ${k===state.tbl?'on':''}" data-tbl="${k}">${k} <span style="opacity:.75">· ${fmt(d.rows.length)} rows</span></button>`).join('');
+  const rowsHtml=prof.cols.map(p=>{
+    const flags=[];if(p.comp<.95)flags.push(`<span class="tag t-warn">${((1-p.comp)*100).toFixed(1)}% blank</span>`);
+    if(p.validPct<.98)flags.push(`<span class="tag ${p.validPct<.9?'t-bad':'t-warn'}">${((1-p.validPct)*100).toFixed(1)}% invalid</span>`);
+    if(p.nPats>3&&p.inf!=='text'&&p.inf!=='identifier'&&p.inf!=='numeric')flags.push(`<span class="tag t-info">${p.nPats} patterns</span>`);
+    return `<tr class="row ${p.col.n===sel.col.n?'sel':''}" data-col="${p.col.n}"><td class="mono"><b>${p.col.n}</b>${p.col.req?' <span class="note">*</span>':''}<br><span class="note">${p.col.decl}</span></td>
+     <td><span class="tag t-mute">${p.inf}</span></td><td>${bar(p.comp)}${(p.comp*100).toFixed(1)}%</td><td>${bar(p.validPct)}${(p.validPct*100).toFixed(1)}%</td>
+     <td>${fmt(p.distinct)}</td><td class="mono">${p.pats.slice(0,2).map(x=>esc(x[0])+' <span class="note">'+pct(x[1],p.nonnull,0)+'</span>').join('<br>')||'–'}</td><td><div class="fl">${flags.join('')||'<span class="note">clean</span>'}</div></td></tr>`}).join('');
+  const maxF=sel.top[0]?sel.top[0][1]:1,maxP=sel.pats[0]?sel.pats[0][1]:1;
+  const range=sel.drange?`${sel.drange[0]} → ${sel.drange[1]} (parsed)`:sel.nrange?`${money(sel.nrange[0])} → ${money(sel.nrange[1])}`:`length ${sel.len[0]}–${sel.len[1]}`;
+  const why=sel.col.why?`<p class="note">Validity rule: <b>${esc(sel.col.why)}</b>. Invalid = ${fmt(sel.nonnull-sel.valid)} of ${fmt(sel.nonnull)} populated values.</p>`:'';
+  return `<div class="steps">
+    <div class="step"><b>1 · Profile</b><span>Completeness, validity, cardinality, format patterns and value domains computed from every row.</span></div>
+    <div class="step"><b>2 · Suggest mappings</b><span>Profile evidence (type, domain, validity) is combined with glossary name matching to score each candidate.</span></div>
+    <div class="step"><b>3 · Validate &amp; reconcile</b><span>Cross-table business rules and a simulated load prove the mapping before build.</span></div></div>
+  <div class="card"><h2>Source profile</h2><p class="sub">Legacy core-banking extract. Select a table, then a column for its value distribution and format patterns. <span class="note">* = mandatory in target.</span></p>
+   <div class="tabs">${tbls}</div>
+   <div class="note" style="margin-bottom:8px"><b>${state.tbl}</b> – ${SRC[state.tbl].desc}. ${pct(prof.clean,prof.rows)} of rows (${fmt(prof.clean)}) pass every column rule; ${fmt(prof.rows-prof.clean)} need remediation or a transformation rule.</div>
+   <div class="scroll"><table><thead><tr><th>Column</th><th>Inferred</th><th>Completeness</th><th>Validity</th><th>Distinct</th><th>Top patterns</th><th>Findings</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>
+  <div class="card"><h2 class="mono">${state.tbl}.${sel.col.n}</h2><p class="sub">Inferred type <b>${sel.inf}</b> · declared ${sel.col.decl} · range ${range}</p>${why}
+   <div class="grid2"><div><h3>Top values</h3>${sel.top.map(([v,c])=>`<div class="hb"><span class="lbl" title="${esc(v)}">${esc(v)||'(space)'}</span><span class="tr"><i style="width:${100*c/maxF}%"></i></span><span class="n">${fmt(c)} · ${pct(c,sel.nonnull,1)}</span></div>`).join('')||'<span class="note">no values</span>'}
+    ${sel.nulls?`<div class="hb"><span class="lbl"><i>blank / NULL</i></span><span class="tr"><i style="width:${100*sel.nulls/maxF}%;background:#d8900f"></i></span><span class="n">${fmt(sel.nulls)} · ${pct(sel.nulls,sel.n,1)}</span></div>`:''}</div>
+    <div><h3>Format patterns <span class="note">(A letter · a lower · 9 digit)</span></h3>${sel.pats.map(([v,c])=>`<div class="hb"><span class="lbl mono" title="${esc(v)}" style="width:190px">${esc(v)}</span><span class="tr"><i style="width:${100*c/maxP}%;background:#2a5db0"></i></span><span class="n">${fmt(c)} · ${pct(c,sel.nonnull,1)}</span></div>`).join('')}
+    ${sel.nPats>5?`<div class="note">+ ${sel.nPats-5} more patterns</div>`:''}
+    ${sel.bad.length?`<h3>Sample invalid values</h3><div class="fl">${sel.bad.map(b=>`<code class="tag t-bad">${esc(b)}</code>`).join('')}</div>`:''}</div></div></div>`;
+}
+
+function mapDetail(s){
+  const t=s.t;
+  if(s.gap){return `<p><b>No source column found.</b> Best name candidate <code>${s.best.p.col.n}</code> scored only ${Math.round(s.best.name*100)}% on name similarity. This target field cannot be sourced from the legacy extract.</p><p class="note">Action: raise with business owner – derive from another system, apply a default, or leave NULL with an agreed remediation plan. Glossary hint searched: “${esc(t.aka)}”.</p>`}
+  const p=s.best.p,ev=s.ev,rule=t.rule,rows=SRC[TABLE_SRC[t.table]].rows;
+  const part=(l,v,w)=>`<div class="hb"><span class="lbl" style="width:170px;font-family:inherit">${l} <span class="note">×${w}</span></span><span class="tr"><i style="width:${v*100}%"></i></span><span class="n">${Math.round(v*100)}%</span></div>`;
+  const seen=new Set(),good=[],fail=[];
+  for(const r of rows){const v=r[rule.src],k=blank(v)?'∅':mask(v,true);if(seen.has(k))continue;seen.add(k);const o=rule.fn(r,CTX);((o===null||o===undefined)&&!blank(v)?fail:good).push([v,o]);if(seen.size>40)break}
+  const samples=[...fail.slice(0,3),...good].slice(0,8);
+  const show=v=>v===null||v===undefined?'<i class="note">NULL</i>':esc(typeof v==='boolean'?String(v).toUpperCase():v);
+  let mapTbl='';
+  if(rule.map){const f=[...p.freq.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12);
+    mapTbl=`<h3>Code-value crosswalk</h3><table><thead><tr><th>Source value</th><th>Records</th><th>→ Target</th></tr></thead><tbody>${f.map(([v,c])=>{const o=lk(rule.map,v);return `<tr><td class="mono">${esc(v)}</td><td>${fmt(c)}</td><td>${o===null?'<span class="tag t-bad">UNMAPPED – steward decision</span>':`<span class="arrow">→</span> ${esc(typeof o==='boolean'?String(o).toUpperCase():o)}`}</td></tr>`}).join('')}${p.nulls?`<tr><td><i>blank</i></td><td>${fmt(p.nulls)}</td><td><span class="note">NULL</span></td></tr>`:''}</tbody></table>`}
+  return `<div class="grid2"><div>
+    <h3>Why this source?</h3><p style="margin:0 0 6px">Suggested <code>${p.col.n}</code> (${p.inf}, ${(p.comp*100).toFixed(1)}% populated). ${s.mismatch?'<span class="tag t-warn">Rule template expects '+rule.src+' – verify</span>':''}</p>
+    ${part('Name semantics',s.parts.name,'0.40')}${part('Type compatibility',s.parts.type,'0.20')}${part('Transform yield',s.parts.yield,'0.25')}${part('Source validity',s.parts.valid,'0.15')}
+    <p class="note">Yield = share of populated source values the rule converts to a valid target value (${fmt(ev.ok)}/${fmt(ev.attempted)}). ${ev.nulls&&t.req?`<b style="color:var(--bad)">${fmt(ev.nulls)} rows would be NULL in a mandatory field.</b>`:''}</p>
+    ${s.alts.length?`<p class="note">Alternates: ${s.alts.map(a=>`<code>${a.p.col.n}</code> ${Math.round(a.pre*100)}%`).join(' · ')}</p>`:''}
+    <h3>Transformation rule</h3><p style="margin:0 0 4px">${esc(rule.summary)}</p><pre>${esc(rule.sql)}</pre></div>
+   <div><h3>Before → after (distinct source patterns)</h3><table><thead><tr><th>${p.col.n}</th><th></th><th>${t.name}</th></tr></thead><tbody>${samples.map(([v,o])=>`<tr><td class="mono">${blank(v)?'<i class="note">blank</i>':esc(typeof v==='number'?v:JSON.stringify(v).slice(1,-1)||v)}</td><td class="arrow">→</td><td class="mono">${show(o)}${(o===null||o===undefined)&&!blank(v)?' <span class="tag t-bad">rejected</span>':''}</td></tr>`).join('')}</tbody></table>${mapTbl}</div></div>`;
+}
+function viewMapping(){
+  const f=state.filter;const counts={all:SUG.length,auto:0,review:0,gap:0};SUG.forEach(s=>{const k=finalStatus(s);if(k==='auto'||k==='accepted')counts.auto++;else if(k==='review')counts.review++;else if(k==='gap')counts.gap++});
+  const chips=[['all','All'],['auto','Auto-proposed / accepted'],['review','Needs review'],['gap','Gaps']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-filter="${k}">${l} · ${counts[k]}</button>`).join('');
+  let body='';
+  for(const tb of Object.keys(TABLE_SRC)){
+    const list=SUG.filter(s=>s.t.table===tb).filter(s=>{const k=finalStatus(s);return f==='all'||(f==='auto'&&(k==='auto'||k==='accepted'))||f===k});
+    if(!list.length)continue;
+    body+=`<tr><td colspan="6" style="background:#eef3f4;font-weight:650">${tb} <span class="note">← ${TABLE_SRC[tb]}</span></td></tr>`;
+    for(const s of list){const k=finalStatus(s),[lab,cls]=STAT[k],t=s.t,open=state.open===t.key;
+      body+=`<tr class="row ${open?'sel':''}" data-open="${t.key}"><td><b class="mono">${t.name}</b>${t.req?' <span class="note">*</span>':''}<br><span class="note">${t.type}</span></td>
+       <td class="mono">${s.gap?'<span class="note">—</span>':s.best.p.col.n+(t.rule.src===s.best.p.col.n&&['full_name','given_name','family_name'].includes(t.name)?' <span class="note">(split)</span>':'')}</td>
+       <td>${s.gap?'<span class="note">n/a</span>':bar(s.conf,s.conf>=.9?'g':s.conf>=.75?'w':'r')+confTag(s.conf)}</td>
+       <td class="note" style="max-width:380px">${s.gap?'Needs business input':esc(t.rule.summary)}</td>
+       <td><span class="tag ${cls}">${lab}</span></td>
+       <td style="white-space:nowrap">${s.gap?'':`<button class="btn ok ${DECISION[t.key]==='accepted'?'on':''}" data-dec="${t.key}|accepted">Accept</button> <button class="btn no ${DECISION[t.key]==='rejected'?'on':''}" data-dec="${t.key}|rejected">Reject</button>`}</td></tr>`;
+      if(open)body+=`<tr class="detail"><td colspan="6">${mapDetail(s)}</td></tr>`;
+    }
+  }
+  const csv=['target_table,target_field,source_table,source_column,confidence,status,rule'].concat(SUG.map(s=>{const k=finalStatus(s);return [s.t.table,s.t.name,TABLE_SRC[s.t.table],s.gap?'':s.best.p.col.n,s.gap?'':s.conf.toFixed(3),k,s.gap?'':'"'+s.t.rule.summary.replace(/"/g,'""')+'"'].join(',')})).join('\n');
+  return `<div class="card"><h2>Suggested source-to-target mapping</h2><p class="sub">Each target field is matched against its source table's profile. Confidence blends name semantics, type compatibility, how many real values the rule converts, and source validity. Open a row for the rule, crosswalk and before/after evidence; accept or reject to build the signed-off spec.</p>
+   <div class="tabs">${chips}<span style="flex:1"></span><button class="btn" id="accAll">Accept all auto-proposed</button><button class="btn pri" id="csvBtn">${state.showCsv?'Hide':'Export'} mapping spec (CSV)</button></div>
+   ${state.showCsv?`<textarea readonly id="csvTa">${esc(csv)}</textarea><div style="margin:6px 0 10px"><button class="btn" id="copyCsv">Copy to clipboard</button> <span class="note" id="copyMsg"></span></div>`:''}
+   <div class="scroll" style="max-height:none"><table><thead><tr><th>Target field</th><th>Suggested source</th><th>Confidence</th><th>Transformation</th><th>Status</th><th>Decision</th></tr></thead><tbody>${body}</tbody></table></div>
+   <p class="note">Rules library: transformation templates are curated per field type; the engine selects the source column, scores it from the profile and tells you where the rule breaks on real data.</p></div>`;
+}
+
+function viewQuality(){
+  const cards=CHECKS.map(c=>`<div class="card issue ${c.sev}"><div class="hd"><span class="cnt">${fmt(c.count)}</span><b>${esc(c.title)}</b><span class="tag ${c.sev==='critical'?'t-bad':c.sev==='high'?'t-warn':c.sev==='medium'?'t-info':'t-mute'}">${c.sev}</span><span class="note">${pct(c.count,c.total,2)} of ${fmt(c.total)} records</span></div>
+   <p class="sub" style="margin:4px 0 6px">${esc(c.desc)}</p>${c.samples.length?`<div class="fl" style="margin-bottom:6px">${c.samples.map(x=>`<code class="tag t-mute">${esc(x)}</code>`).join('')}</div>`:''}
+   <div class="note"><b>Remediation:</b> ${esc(c.fix)}</div><div class="note"><b>Affects mapping:</b> ${c.targets.map(t=>`<code>${t}</code>`).join(', ')}</div></div>`).join('');
+  const colIssues=Object.entries(PROF).flatMap(([t,p])=>p.cols.filter(c=>c.validPct<.98||c.comp<.95).map(c=>({t,c}))).sort((a,b)=>a.c.validPct-b.c.validPct);
+  return `<div class="card"><h2>Migration readiness by table</h2><p class="sub">Share of source rows that pass every column-level rule and mandatory checks with no transformation help.</p>
+   ${Object.entries(PROF).map(([t,p])=>`<div class="hb"><span class="lbl" style="width:130px">${t}</span><span class="tr"><i style="width:${100*p.clean/p.rows}%;background:var(--good)"></i></span><span class="n" style="width:190px">${pct(p.clean,p.rows)} clean · ${fmt(p.rows-p.clean)} to fix</span></div>`).join('')}</div>
+   <h2 style="margin:20px 0 10px;font-size:16px">Cross-table business-rule checks</h2>${cards}
+   <div class="card"><h2>Column-level findings</h2><p class="sub">Columns below 98% validity or 95% completeness. Most are fixed by the transformation rules; the rest need data cleansing.</p>
+   <table><thead><tr><th>Column</th><th>Validity</th><th>Completeness</th><th>Finding</th></tr></thead><tbody>${colIssues.map(({t,c})=>`<tr><td class="mono">${t}.${c.col.n}</td><td>${bar(c.validPct)}${(c.validPct*100).toFixed(1)}%</td><td>${bar(c.comp)}${(c.comp*100).toFixed(1)}%</td><td class="note">${esc(c.col.why||(c.comp<.95?'Blank values':''))}${c.bad.length?' · e.g. '+c.bad.slice(0,3).map(b=>'<code>'+esc(b)+'</code>').join(' '):''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function viewRecon(){
+  const st={pass:['PASS','t-good'],fail:['FAIL','t-bad'],warn:['WARN','t-warn']};
+  const prev=(tb,cols)=>{const rows=LOAD[tb].rows.slice(0,6);return `<div class="scroll" style="max-height:none"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="mono">${r[c]===null?'<i class="note">NULL</i>':esc(typeof r[c]==='boolean'?String(r[c]).toUpperCase():r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
+  const rejs=Object.entries(LOAD).flatMap(([t,l])=>Object.entries(l.rej).map(([w,c])=>[t,w,c]));
+  const reqNulls=TG.filter(t=>t.rule&&t.req).map(t=>({t,ev:evalTarget(t)})).filter(x=>x.ev.nulls>0);
+  return `<div class="card"><h2>Simulated load &amp; control totals</h2><p class="sub">The approved rules were executed over every source row. Each control total must satisfy <b>source = loaded + rejected</b>; any unexplained difference is a defect in the mapping.</p>
+   <table><thead><tr><th>Control</th><th>Source</th><th>Loaded</th><th>Rejected / held</th><th>Unexplained</th><th>Result</th></tr></thead><tbody>${RECON.map(m=>`<tr><td>${m.label}${m.note?`<div class="note">${m.note}</div>`:''}</td><td class="mono">${m.src}</td><td class="mono">${m.tgt}</td><td class="mono">${m.rej}</td><td class="mono">${typeof m.diff==='number'?(m.label.includes('≠')?'–':money(m.diff).replace(/\.00$/,'')):m.diff}</td><td><span class="tag ${st[m.status][1]}">${st[m.status][0]}</span></td></tr>`).join('')}</tbody></table></div>
+   <div class="grid2"><div class="card"><h2>Rejected &amp; held records</h2><p class="sub">Routed to the exception queue with a reason code.</p>
+   <table><thead><tr><th>Target</th><th>Reason</th><th>Rows</th></tr></thead><tbody>${rejs.map(([t,w,c])=>`<tr><td class="mono">${t}</td><td>${w}</td><td>${fmt(c)}</td></tr>`).join('')||'<tr><td colspan="3" class="note">None</td></tr>'}</tbody></table></div>
+   <div class="card"><h2>Open items before sign-off</h2><p class="sub">Mandatory target fields that would be NULL after transformation.</p>
+   <table><thead><tr><th>Mandatory field</th><th>NULL rows</th></tr></thead><tbody>${reqNulls.map(x=>`<tr><td class="mono">${x.t.key}</td><td>${fmt(x.ev.nulls)} <span class="note">(${pct(x.ev.nulls,SRC[TABLE_SRC[x.t.table]].rows.length,2)})</span></td></tr>`).join('')||'<tr><td colspan="2" class="note">None</td></tr>'}</tbody></table></div></div>
+   <div class="card"><h2>Target preview</h2><h3>PARTY</h3>${prev('PARTY',['party_id','full_name','date_of_birth','gender','mobile_e164','postal_code','party_status','kyc_status'])}
+   <h3>SAVINGS_ACCOUNT</h3>${prev('SAVINGS_ACCOUNT',['account_id','party_id','product_code','account_status','open_date','current_balance','currency_code','interest_rate_pct','branch_id'])}
+   <h3>ACCOUNT_TXN</h3>${prev('ACCOUNT_TXN',['txn_id','account_id','posting_date','amount','direction','txn_type','balance_after'])}</div>`;
+}
+
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,n,l])=>`<button class="${state.tab===k?'on':''}" data-tab="${k}"><span>${n}</span>${l}</button>`).join('');
+  $('#app').innerHTML=kpis()+({profile:viewProfile,mapping:viewMapping,quality:viewQuality,recon:viewRecon})[state.tab]();
+}
+document.addEventListener('click',e=>{
+  const g=a=>e.target.closest('['+a+']');let x;
+  if(x=g('data-tab'))return setTab(x.dataset.tab);
+  if(x=g('data-tbl')){state.tbl=x.dataset.tbl;state.col=PROF[state.tbl].cols[0].col.n;return render()}
+  if(x=g('data-col')){state.col=x.dataset.col;return render()}
+  if(x=g('data-filter')){state.filter=x.dataset.filter;return render()}
+  if(x=g('data-dec')){const [k,d]=x.dataset.dec.split('|');DECISION[k]=DECISION[k]===d?undefined:d;if(!DECISION[k])delete DECISION[k];return render()}
+  if(x=g('data-open')){state.open=state.open===x.dataset.open?null:x.dataset.open;return render()}
+  if(e.target.id==='accAll'){SUG.forEach(s=>{if(s.status==='auto'&&!DECISION[s.t.key])DECISION[s.t.key]='accepted'});return render()}
+  if(e.target.id==='csvBtn'){state.showCsv=!state.showCsv;return render()}
+  if(e.target.id==='copyCsv'){const ta=$('#csvTa');ta.select();const m=$('#copyMsg');
+    (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>m.textContent='Copied.').catch(()=>m.textContent='Select the text and copy manually (Ctrl/Cmd+C).')}
+});
+const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))state.tab=h;
+render();
+</script>
+</body>
+</html>
