@@ -1,0 +1,43 @@
+id = "S10"
+title = "IDV decision conflicts and orphans"
+persona = "Data steward"
+status_label = "Observed risk"
+business_question = "Can ets_idv_sample_file.decision populate BA000.IDCHKSTA?"
+
+[data]
+table = "customer_savings_source.ets_idv_sample_file"
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "decision", null_rate = 0.03, blank_rate = 0.04 }
+
+[[data.steps]]
+inject = "conflicting_version"
+rate = 0.05
+params = { column = "decision", values = ["PASS", "REFER", "FAIL"] }
+
+[[data.steps]]
+inject = "orphan_keys"
+params = { count = 8, key_prefix = "72" }
+
+[profile]
+signal = "join.orphans"
+expect = { min = 1 }
+
+[insight]
+text = "{orphans} IDV rows reference parties that do not exist and {conflicting_keys} parties have contradictory decisions. The decision codes have no agreed meaning in IDCHKSTA yet."
+decision_ask = "Provide the IDCHKSTA code dictionary and the rule for parties with more than one IDV decision."
+owner = "Financial crime operations"
+
+[mapping]
+targets = ["BA000.IDCHKSTA"]
+category = "Low confidence"
+
+[reconcile]
+outcome = ["held", "rejected"]
+expect = "equals_planted"
+
+[demo]
+order = 10
+prompt = "Can we populate IDCHKSTA from the IDV sample file? What's blocking it?"
+ui = "mapping/BA000.IDCHKSTA"

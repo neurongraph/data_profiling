@@ -1,0 +1,28 @@
+id = "S12"
+title = "Region reference-data value-set difference"
+persona = "Business analyst"
+status_label = "Fixture tested"
+business_question = "Do source region labels and target region codes describe the same value set?"
+
+[data]
+table = "customer_savings_source.demo_region_code_map"
+inject = "value_set_gap"
+params = { source_values = ["London", "South East", "South West", "East of England", "Midlands", "North West", "North East & Yorkshire", "Scotland", "Wales", "Northern Ireland"], code_map = { "London" = "01", "South East" = "02", "South West" = "03", "East of England" = "04", "Midlands" = "05", "North West" = "06", "North East & Yorkshire" = "07", "Scotland" = "08", "Wales" = "09" } }
+
+[profile]
+signal = "refdata.symmetric_diff"
+expect = { min = 1 }
+
+[insight]
+text = "{source_values} source labels and {target_codes} target codes share no values directly ({symmetric_difference} values in the symmetric difference). {mapped} labels have an explicit mapping; unmapped: {unmapped_labels}."
+decision_ask = "Add a target code for the unmapped region label(s) or agree a fallback before region is used in reporting."
+owner = "Reference data owner"
+
+[reconcile]
+outcome = "nullified"
+expect = "equals_planted"
+
+[demo]
+order = 12
+prompt = "Compare the region labels with the target region codes. Is anything missing?"
+ui = "mapping/refdata"

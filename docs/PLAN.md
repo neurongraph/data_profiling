@@ -4,7 +4,7 @@ Each phase ends with a runnable state and a check. Phases run in order; files ar
 
 | # | Phase | Files | Done when |
 |---|---|---|---|
-| 0 | **Scenario framework (SPEC §3):** TOML schema, loader + `check`; injector library with manifest; starter catalogue S01–S15 | `scenarios/*.toml`, `smig/scenarios.py`, `smig/injectors.py` | `scenario check` passes for all 15 |
+| 0 ✅ | **Scenario framework (SPEC §3):** TOML schema, loader + `check`; injector library with manifest; starter catalogue S01–S15 | `scenarios/*.toml`, `smig/scenarios.py`, `smig/injectors.py` | `scenario check` passes for all 15; 19 unit tests (`tests/test_scenarios.py`) |
 | 1 | **Source data:** VM source tables (1,000 parties, clean base; defects come only from scenario injectors) and baseline snapshots `baseline_ba000/ba001/bc001`, written into three attached schemas; empty `customer_savings_l2` targets | `smig/gen.py` (rewrite, from the parked draft) | Row counts printed; spot check of the planted defect rates |
 | 2 | **Segmentation scenario:** the four scenario inputs at runbook grains plus the H2 fixture | `smig/segmentation.py` | Grains are exactly 1,000 / 1,600 / 1,800 / 11,520; 200 joint accounts; 960 savings |
 | 3 | **Derived profiles:** SQLite port of runbook §6–§9; baseline segmentation into `customer_segment_summary` | `smig/sql/account_profile.sql`, `customer_profile.sql`, `relationship_profile.sql`, `cross_dimension.sql`, `segment_summary.sql` | Tables built; §11 verify queries pass; attribution totals equal the account totals |

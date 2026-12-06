@@ -1,0 +1,48 @@
+id = "S06"
+title = "Gender and marital codes need lookups"
+persona = "Business analyst"
+status_label = "Observed risk"
+business_question = "Do gender and marital_status values all have an agreed SEX / MRTSTA code?"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "gender", null_rate = 0.03, blank_rate = 0.03 }
+
+[[data.steps]]
+inject = "code_variants"
+rate = 0.55
+params = { column = "gender", variants = { M = ["Male", "1"], F = ["Female", "2"] }, add_values = { U = 0.04, X = 0.02 } }
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "marital_status", null_rate = 0.23 }
+
+[[data.steps]]
+inject = "code_variants"
+rate = 0.33
+params = { column = "marital_status", variants = { S = ["Single"], M = ["Married"], D = ["Divorced"], W = ["Widowed"], P = ["Civil Partner"] }, add_values = { Separated = 0.03 } }
+
+[profile]
+signal = "crosswalk.unmapped"
+expect = { min = 1 }
+
+[insight]
+text = "{column} uses {distinct_codes} distinct source codes ({variant_count} spellings of the same values). {unmapped_rows} rows carry codes with no agreed target value: {unmapped_values}."
+decision_ask = "Approve the gender_code_mapping and marital_status_mapping crosswalks and decide the target value for the unmapped codes."
+owner = "Business data steward"
+
+[mapping]
+targets = ["BA001.SEX", "BA001.MRTSTA"]
+category = "Code / type mapping"
+
+[reconcile]
+outcome = ["transformed", "nullified"]
+expect = "accounted"
+
+[demo]
+order = 6
+prompt = "Which gender and marital status codes can't be mapped to SEX and MRTSTA?"
+ui = "mapping/BA001.SEX"

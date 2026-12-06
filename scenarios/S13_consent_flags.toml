@@ -1,0 +1,31 @@
+id = "S13"
+title = "Consent and contact flags cannot be inferred"
+persona = "Data protection officer"
+status_label = "Observed risk"
+business_question = "Is there a source for the BA001 consent and contact-preference indicators?"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+inject = "none"
+
+[profile]
+signal = "mapping.unmapped"
+expect = { min = 1 }
+
+[insight]
+text = "No source column supports {unmapped_fields}. These are consent and contact-preference indicators: they must not be inferred from contact-method fields."
+decision_ask = "Identify the system of record for marketing and contact consent, or approve loading these indicators as unset with a remediation plan."
+owner = "Data protection officer"
+
+[mapping]
+targets = ["BA001.DNPFACIND", "BA001.DNPINTIND", "BA001.NOTFAXIND", "BA001.NOTSMSMKT"]
+category = "Unmapped"
+
+[reconcile]
+outcome = "n/a"
+expect = "n/a"
+
+[demo]
+order = 13
+prompt = "Which target fields have no source at all, and what should we do about them?"
+ui = "mapping/unmapped"

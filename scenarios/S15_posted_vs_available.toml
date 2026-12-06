@@ -1,0 +1,27 @@
+id = "S15"
+title = "Posted vs available balance (H2 fixture)"
+persona = "Finance analyst"
+status_label = "Fixture tested"
+business_question = "Is BAL_1 the posted/ledger balance and BAL_2 the available balance?"
+
+[data]
+table = "business_data_profiling.h2_balance_scenario_fixture"
+inject = "none"
+
+[profile]
+signal = "hypothesis.h2_fixture"
+expect = { min = 1 }
+
+[insight]
+text = "Across {cases} controlled cases, available = posted − holds − pending debits + pending credits reconciles {match} times, leaves {residual} residual and cannot be evaluated {incomplete} time(s) because an input is missing. This proves the check path, not the meaning of any live field."
+decision_ask = "Product owners to confirm sign conventions, timing and overdraft rules before BAL_1 / BAL_2 are given business names."
+owner = "Product owner"
+
+[reconcile]
+outcome = "control"
+expect = "accounted"
+
+[demo]
+order = 15
+prompt = "Run the posted versus available balance check. What does it prove?"
+ui = "hypotheses/H2"

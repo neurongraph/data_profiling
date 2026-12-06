@@ -1,0 +1,54 @@
+id = "S05"
+title = "National Insurance number screening"
+persona = "Data steward"
+status_label = "Observed risk"
+business_question = "How many NIN values pass the UK screening pattern, and why do the rest fail?"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "national_insurance_number", null_rate = 0.15 }
+
+[[data.steps]]
+inject = "invalid_pattern"
+rate = 0.15
+params = { column = "national_insurance_number", kind = "spaced" }
+
+[[data.steps]]
+inject = "masked_values"
+rate = 0.10
+params = { column = "national_insurance_number", keep_start = 2, keep_end = 3 }
+
+[[data.steps]]
+inject = "invalid_pattern"
+rate = 0.03
+params = { column = "national_insurance_number", kind = "bad_prefix", prefix = "GB" }
+
+[[data.steps]]
+inject = "invalid_pattern"
+rate = 0.02
+params = { column = "national_insurance_number", kind = "temporary" }
+
+[profile]
+signal = "validity.pattern"
+expect = { min = 1 }
+
+[insight]
+text = "{pattern_pass} of {nonnull} populated NIN values match the screening pattern as stored. {spaced} only need spaces removed; {masked} are masked at source; {invalid_prefix} use a disallowed prefix and {temporary} look like temporary numbers. Treat failures as review candidates, not confirmed defects."
+decision_ask = "Confirm permitted use, masking and retention of NIN, and whether masked or temporary values may be loaded."
+owner = "Data protection + data owner"
+
+[mapping]
+targets = ["BA001.NINNBR"]
+category = "Semantic candidate"
+
+[reconcile]
+outcome = ["transformed", "nullified"]
+expect = "accounted"
+
+[demo]
+order = 5
+prompt = "Screen the national insurance numbers. How many are usable for NINNBR?"
+ui = "mapping/BA001.NINNBR"

@@ -1,0 +1,27 @@
+id = "S14"
+title = "Joint balances double-counted across holders"
+persona = "Finance analyst"
+status_label = "Scenario tested · source open"
+business_question = "Does summing balances over customer-account relationship rows overstate savings and mortgage totals? (H1, H4)"
+
+[data]
+table = "business_data_profiling.customer_account_profile_scenario"
+inject = "none"
+
+[profile]
+signal = "hypothesis.joint_double_count"
+expect = { min = 1 }
+
+[insight]
+text = "Summing savings over relationship rows gives {relationship_sum} against {account_sum} at account grain: {savings_uplift} is repeated by {joint_accounts} joint accounts. For {joint_mortgages} joint mortgages, exposure is overstated by {mortgage_uplift}."
+decision_ask = "Adopt holder-share attribution for all customer-level monetary measures and validate against approved servicing controls on real account data."
+owner = "Finance + data owner"
+
+[reconcile]
+outcome = "control"
+expect = "accounted"
+
+[demo]
+order = 14
+prompt = "If we total savings by customer, do joint accounts get counted twice?"
+ui = "hypotheses/H1"

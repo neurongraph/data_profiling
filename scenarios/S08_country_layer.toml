@@ -1,0 +1,40 @@
+id = "S08"
+title = "ETS raw vs CDM normalised country layer"
+persona = "Data architect"
+status_label = "Observed risk"
+business_question = "Should COUBIRISO and COUNAT1 come from the ETS input or the CDM-normalised layer?"
+
+[data]
+table = "customer_savings_source.prep_cust_details"
+
+[[data.steps]]
+inject = "layer_divergence"
+rate = 0.6
+params = { raw_column = "ets_country_of_birth", norm_column = "cdm_country_of_birth", norm_fail_rate = 0.02, norm_wrong = { GB = "UK" }, norm_wrong_rate = 0.01 }
+
+[[data.steps]]
+inject = "layer_divergence"
+rate = 0.6
+params = { raw_column = "ets_country_of_nationality_1", norm_column = "cdm_nationality", norm_fail_rate = 0.02 }
+
+[profile]
+signal = "mapping.layer_tiebreak"
+expect = { min = 1 }
+
+[insight]
+text = "Both layers match the target by name. The profile settles it: {chosen_column} is {chosen_validity} valid ISO 3166 codes, against {rejected_validity} for {rejected_column}."
+decision_ask = "Approve the CDM layer as the source for COUBIRISO / COUNAT1 and the fix for its non-ISO values (e.g. UK)."
+owner = "Data architect"
+
+[mapping]
+targets = ["BA001.COUBIRISO", "BA001.COUNAT1"]
+category = "Layer / code review"
+
+[reconcile]
+outcome = "transformed"
+expect = "accounted"
+
+[demo]
+order = 8
+prompt = "Explain why the mapping picked the CDM country of birth over the ETS one."
+ui = "mapping/BA001.COUBIRISO"

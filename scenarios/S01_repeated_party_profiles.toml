@@ -1,0 +1,33 @@
+id = "S01"
+title = "Repeated party profiles"
+persona = "Data steward"
+status_label = "Observed risk"
+business_question = "Is personalcustdetails.party_id safe to use as the BA001 / BA000 key? (H5)"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+inject = "exact_repeat_rows"
+rate = 0.09
+params = { min_copies = 1, max_copies = 3 }
+
+[profile]
+signal = "grain.exact_repeat_rows"
+expect = { equals_planted = true }
+
+[insight]
+text = "{affected_keys} of {distinct_keys} party keys repeat in personalcustdetails and {signal_value} rows are exact copies (up to {max_rows_per_key} rows per key). A raw join to paf_address_cleansed returns {raw_join_pairs} row pairs."
+decision_ask = "Confirm the record grain of personalcustdetails and approve a current-record rule before repeated rows are collapsed."
+owner = "Data owner"
+
+[mapping]
+targets = ["BA001.PARTY_ID", "BA000.CUSNBR"]
+category = "Candidate / key review"
+
+[reconcile]
+outcome = "collapsed"
+expect = "equals_planted"
+
+[demo]
+order = 1
+prompt = "Profile personalcustdetails and tell me whether party_id is safe to use as the BA001 key."
+ui = "profile/personalcustdetails"

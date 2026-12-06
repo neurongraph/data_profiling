@@ -1,0 +1,32 @@
+id = "S11"
+title = "House number type risk"
+persona = "Data engineer"
+status_label = "Observed risk"
+business_question = "Can m-ad-house-no be cast to the numeric ADRBLDNBR without losing meaning?"
+
+[data]
+table = "customer_savings_source.paf_address_cleansed"
+inject = "type_risk"
+params = { column = "m-ad-house-no", leading_zero = 0.03, alphanumeric = 0.05, blank = 0.04 }
+
+[profile]
+signal = "validity.type"
+expect = { min = 1 }
+
+[insight]
+text = "{numeric_castable} of {nonnull} house numbers cast cleanly to a number. {leading_zero} have leading zeros that a numeric target drops and {alphanumeric} are alphanumeric (e.g. 12A) and cannot be stored in ADRBLDNBR."
+decision_ask = "Decide where alphanumeric house numbers go (building name or a text field) and whether ADRBLDNBR should stay numeric."
+owner = "Data architect"
+
+[mapping]
+targets = ["BC001.ADRBLDNBR"]
+category = "Type conversion"
+
+[reconcile]
+outcome = ["transformed", "nullified"]
+expect = "accounted"
+
+[demo]
+order = 11
+prompt = "What happens to house numbers when we load them into the numeric ADRBLDNBR?"
+ui = "mapping/BC001.ADRBLDNBR"

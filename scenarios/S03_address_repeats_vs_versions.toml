@@ -1,0 +1,40 @@
+id = "S03"
+title = "Address repeats vs address versions"
+persona = "Data steward"
+status_label = "Observed risk"
+business_question = "Are repeated address rows separate versions or duplicate loads? (H6)"
+
+[data]
+table = "customer_savings_source.paf_address_cleansed"
+
+[[data.steps]]
+inject = "multi_version_no_effective_date"
+rate = 0.12
+params = { vary = ["m-ad-house-no", "m-ad-pc-outer", "m-ad-pc-inner", "m-ad-dp-sfx"] }
+
+[[data.steps]]
+inject = "exact_repeat_rows"
+rate = 0.06
+params = { min_copies = 1, max_copies = 1 }
+
+[profile]
+signal = "grain.multi_version_keys"
+expect = { equals_planted = true }
+
+[insight]
+text = "{affected_keys} parties have more than one distinct address and {exact_repeats} rows are exact repeat loads. Effective dates present: {effective_dates_present}, so address history cannot be told apart from duplicate ingestion."
+decision_ask = "Define the primary-address and address-history rule (and an effective-dating source) before BC001 is loaded for these parties."
+owner = "Data owner"
+
+[mapping]
+targets = ["BC001.PARTY_ID"]
+category = "Candidate / key review"
+
+[reconcile]
+outcome = ["collapsed", "held"]
+expect = "equals_planted"
+
+[demo]
+order = 3
+prompt = "Why does paf_address_cleansed have more rows than parties, and what should we load into BC001?"
+ui = "profile/paf_address_cleansed"

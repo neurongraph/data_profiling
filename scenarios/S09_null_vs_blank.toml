@@ -1,0 +1,43 @@
+id = "S09"
+title = "NULL vs blank"
+persona = "Data engineer"
+status_label = "Observed risk"
+business_question = "Are missing values NULL or empty strings, and does the target need them kept apart?"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "middle_name", null_rate = 0.55, blank_rate = 0.06 }
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "title", null_rate = 0.10, blank_rate = 0.05 }
+
+[[data.steps]]
+table = "customer_savings_source.paf_address_cleansed"
+inject = "null_vs_blank"
+params = { column = "m-ad-bldg-nam", blank_rate = 0.88 }
+
+[profile]
+signal = "completeness.blank"
+expect = { min = 1 }
+
+[insight]
+text = "{column}: {nulls} NULL and {blanks} empty-string values out of {rows}. They mean different things and are reported separately; the load preserves the distinction."
+decision_ask = "Agree whether empty strings should load as blank or NULL in BA001 / BC001, and the acceptable null rate for optional names."
+owner = "Data owner"
+
+[mapping]
+targets = ["BA001.NAMFST2", "BC001.ADRBLDNAM"]
+category = "Semantic candidate"
+
+[reconcile]
+outcome = "loaded"
+expect = "accounted"
+
+[demo]
+order = 9
+prompt = "Which fields are NULL and which are blank, and does it matter for the target?"
+ui = "profile/personalcustdetails"

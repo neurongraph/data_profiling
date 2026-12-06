@@ -1,0 +1,40 @@
+id = "S07"
+title = "ETS vs CDM party key role"
+persona = "Data architect"
+status_label = "Observed risk"
+business_question = "Which prep_cust_details key should link to BA001.PARTY_ID: ets_party_id or cdm_party_id?"
+
+[data]
+table = "customer_savings_source.prep_cust_details"
+
+[[data.steps]]
+inject = "missing_key"
+rate = 0.03
+params = { column = "ets_party_id" }
+
+[[data.steps]]
+inject = "key_collision"
+rate = 0.01
+params = { column = "ets_party_id" }
+
+[profile]
+signal = "join.key_match"
+expect = { min = 1 }
+
+[insight]
+text = "cdm_party_id has {cdm_distinct} distinct keys and matches personalcustdetails; ets_party_id has {ets_distinct} distinct keys, {ets_missing} missing and {ets_collisions} shared by more than one party. The keys must not be coalesced or joined by assumption."
+decision_ask = "Confirm cdm_party_id as the key for the CIS layer and record the ETS key only for lineage."
+owner = "Data architect"
+
+[mapping]
+targets = ["BA001.PARTY_ID"]
+category = "Key role decision"
+
+[reconcile]
+outcome = "loaded"
+expect = "accounted"
+
+[demo]
+order = 7
+prompt = "Should we use the ETS or the CDM party id from prep_cust_details?"
+ui = "profile/prep_cust_details"

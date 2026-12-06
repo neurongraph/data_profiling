@@ -1,0 +1,33 @@
+id = "S02"
+title = "Conflicting party profile versions"
+persona = "Data steward"
+status_label = "Observed risk"
+business_question = "When a party key repeats, do the repeated rows agree on business attributes?"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+inject = "conflicting_version"
+rate = 0.012
+params = { column = "marital_status", values = ["M", "S", "Married", "Single"] }
+
+[profile]
+signal = "grain.conflicting_keys"
+expect = { equals_planted = true }
+
+[insight]
+text = "{signal_value} party keys carry two different values for {conflicting_attribute}. No effective date or load sequence says which version is current."
+decision_ask = "Decide the current-record rule (latest load, most complete, or steward choice). Until then these parties are held out of BA001."
+owner = "Data owner"
+
+[mapping]
+targets = ["BA001.MRTSTA"]
+category = "Candidate / key review"
+
+[reconcile]
+outcome = "held"
+expect = "equals_planted"
+
+[demo]
+order = 2
+prompt = "Do any repeated party keys disagree with each other? What do we need to decide?"
+ui = "profile/personalcustdetails"

@@ -1,0 +1,38 @@
+id = "S04"
+title = "Date of birth stored as mixed-format strings"
+persona = "Data engineer"
+status_label = "Observed risk"
+business_question = "Can date_of_birth be converted to the 8-digit numeric DTEBIR without losing records?"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+
+[[data.steps]]
+inject = "null_vs_blank"
+params = { column = "date_of_birth", null_rate = 0.02, blank_rate = 0.01 }
+
+[[data.steps]]
+inject = "mixed_date_formats"
+params = { column = "date_of_birth", formats = { "yyyy-MM-dd" = 0.60, "dd-MM-yyyy" = 0.20, "MMM-dd-yy" = 0.08, "yyyyMMdd" = 0.08 }, sentinel = "1900-01-01", sentinel_rate = 0.01, invalid_rate = 0.01 }
+
+[profile]
+signal = "validity.strict_vs_aware"
+expect = { min = 1 }
+
+[insight]
+text = "A strict yyyy-MM-dd parser accepts {strict_pass} of {nonnull} populated dates; a format-aware parser accepts {aware_pass}. {unparseable} values (sentinels and impossible dates) need review. Formats found: {formats_found}."
+decision_ask = "Approve the per-row mask rule and the treatment of 1900-01-01 sentinels and impossible dates (load as NULL and raise an exception)."
+owner = "Data engineering + data owner"
+
+[mapping]
+targets = ["BA001.DTEBIR"]
+category = "Type conversion"
+
+[reconcile]
+outcome = ["transformed", "nullified"]
+expect = "accounted"
+
+[demo]
+order = 4
+prompt = "Show me how date_of_birth converts to DTEBIR and what we lose with a single date format."
+ui = "mapping/BA001.DTEBIR"

@@ -236,9 +236,12 @@ Every planted record must land in exactly one bucket. Row level: `source rows = 
 | `collapsed` | Exact duplicate removed | Repeated profile rows |
 | `held` | Needs a business decision | Conflicting versions, multi-address parties, IDV conflicts |
 | `rejected` | Cannot load | Orphan IDV or address keys |
+| `control` | Analytic scenario proven by a reconciliation control, not a row bucket | H1/H4 attribution, H2 fixture |
+| `n/a` | Open decision with nothing to load | Consent flags with no source |
 
 ### 3.4 Workflow additions
-- `python -m smig.workflow scenario list | check | verify`.
+- `python -m smig.scenarios list | check | injectors | signals` (phase 0); `verify` arrives in phase 9b and is wrapped as `python -m smig.workflow scenario …` in phase 7.
+- Injectors run in two passes: value injectors first, then row injectors (conflicting version → multi-version → exact repeat → orphan). This keeps planted repeats byte-identical. Row injectors never reuse a key another row injector already touched on the same table, so every planted count stays exact.
   - `check` validates each file: known injector, known signal, known targets, known outcome.
   - `verify` runs after `reconcile`. For each scenario it confirms that the **planted** count (manifest) was **detected** by the profiler signal and **accounted for** in the expected reconcile bucket. Results go to `scenario_results.json` with pass/fail per link.
 - **Detection rate:** "the profiler found 14/14 planted issues" becomes a demo talking point and a regression test.
