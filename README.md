@@ -1,39 +1,98 @@
-# Savings migration: data profiling & source-to-target mapping demo
+# Business data profiling: customer savings migration (simulated)
 
-Banking savings-customer domain. Legacy core-banking extract -> new savings platform.
-**All data is synthetic**, seeded and reproducible.
+A demo of business data profiling for a source-to-target mapping, for migration leads and business stewards. A VM-aligned
+source (`customer_savings_source`) is profiled against a CIS-aligned target (`customer_savings_l2`: BA000, BA001, BC001),
+mappings are proposed from the evidence, a steward decides each one, and the load is reconciled row by row and value by value.
 
-| Part | Where |
-|---|---|
-| Data creation + legacy and target tables (SQLite) | `smig/gen.py` |
-| Column profiling + cross-table business-rule checks | `smig/profiling.py` |
-| Target model, transformation rules, mapping suggestion engine | `smig/rules.py` |
-| Workflow with steward gate, load, reconciliation, report, audit log | `smig/workflow.py` |
-| Agent skills (profile, propose, steward review, reconcile) | `.claude/skills/*/SKILL.md` |
-| Live demo server (page buttons run the real workflow) | `smig/serve.py` |
-| UI: Setup (connect, metadata, run) → profile → mapping & review → load & reconcile → readout | `index.html` + `report_data.js` |
+**All data is synthetic**, seeded and reproducible. Every output is aggregate-only: no party, account or relationship
+identifiers, and counts under 10 are shown as `<10`. Python 3.11+, standard library only (Node and Playwright for the browser checks).
 
 ## Demo
 ```bash
-python3 -m smig.serve --reset          # live: open http://127.0.0.1:8765/ and press Run profiling
+python3 -m smig.serve --reset
 ```
-The page opens on **Setup**: the source and target databases, the metadata the profiler is given, then the run. Profiling and
-mapping proposals run from the button (or from the copyable prompt in Claude Code), the steward decides in **Mapping & review**,
-and the load stays blocked until every proposal is decided. Opened without the server (as a file or a published artifact) the same
-page replays the recorded run in `report_data.js`. The gear icon (top right) holds presenter settings: presenter mode adds the
-**Scenario coverage** tab and scenario IDs, plus skip-to-results and reset.
+Open http://127.0.0.1:8765/. The page opens on **Setup**:
+
+1. **Connect:** the source (4 VM-aligned tables), the CIS baseline snapshots and the empty target.
+2. **Metadata:** what the profiler is given before it reads any data: source and target dictionaries, key roles, lineage scope, code crosswalks and value sets, validity and business rules, privacy classes and segmentation bands.
+3. **Run:** press **Run profiling**, or copy the agent prompt into Claude Code, which uses the skills below.
+
+Then:
+- **Profile:** grain, completeness, validity and join fan-out, with the findings and their decision asks.
+- **Mapping & review:** the steward accepts, rejects or defers each proposal. The load stays blocked until every proposal with a source is decided.
+- **Load & reconcile** and **Readout:** the outcome for every source row and value, and the headline for the room.
+- **Segmentation** and **Hypotheses** hold the business view (bands, cross-dimensions, H1–H6 with honest status labels).
+
+Opened without the server (as a file or a published artifact), the same page replays the recorded run in `report_data.js`.
+The gear icon (top right) holds presenter settings: presenter mode adds the **Scenario coverage** tab and scenario IDs, skip-to-results and reset.
 
 ## Run the pipeline
 ```bash
-python3 -m smig.workflow run-all --accept-all   # whole pipeline and the recorded run in report_data.js
-python3 -m smig.workflow run-all                # stops at the steward gate (exit 3)
+python3 -m smig.workflow run-all --accept-all
 ```
-Stepwise: `generate | segment | profile | propose | hypotheses | review | load | reconcile | export | report`. Outputs land in `out/`.
-Python 3.11+, standard library only.
+Runs the whole pipeline and writes the recorded run to `report_data.js`. Exit 0 means 0 unexplained controls and every scenario verified.
+
+```bash
+python3 -m smig.workflow run-all
+```
+Stops at the steward gate (exit 3). Decide with `review --accept/--reject/--defer TARGET --by NAME --comment TEXT`, then run `load`, `reconcile`, `verify`, `export` and `report`.
+
+| Step | What it does | Writes to `out/` |
+|---|---|---|
+| `generate` | Clean base data, then the scenarios' injectors | the three databases, `scenario_manifest.json` |
+| `segment` | Segmentation inputs at the runbook grains and the derived profiles | `segmentation_checks.json` |
+| `profile` | Column profile, grain, join fan-out, business-rule checks C01–C18, findings | `profile.json`, `checks.json`, `signals.json` |
+| `propose` | Mapping proposals with category, confidence, rule and value outcomes | `mapping_proposed.json`, `mapping_spec.csv` |
+| `hypotheses` | H1–H6 | `hypotheses.json` |
+| `review` | Steward gate: lists and records decisions | `decisions.json`, `audit.jsonl` |
+| `load` | Loads approved mappings: every row loaded, collapsed, held or rejected | `load_result.json` |
+| `reconcile` | Row identity, value outcomes, §11 balance checks, parallel run against the baseline | `reconciliation.json` |
+| `verify` | Presenter check: each scenario injected → detected → mapped → reconciled | `scenario_verify.json` |
+| `export` | Aggregate-only report, refused on any PII scan hit | `report_data.js` (repo root) |
+| `report` | Markdown readout | `report.md` |
+
+## Agent skills (`.claude/skills/`)
+| Skill | Use it to |
+|---|---|
+| `profile-source` | Profile the source and baseline, and report findings with decision asks |
+| `propose-mapping` | Propose and explain mappings, then stop at the steward gate |
+| `steward-review` | Walk the steward through pending decisions and record them |
+| `reconcile-load` | Load and reconcile, explaining every row and NULL |
+| `business-segmentation` | Explain segments, bands, cross-dimensions and hypotheses, with suppression and no re-summing |
+| `refresh-report` | Rerun, export, and run the validation checklist before publishing |
+| `design-scenario` | Add a demo scenario: interview, write the TOML, check, run and verify |
+
+## Scenarios (presenter material)
+`scenarios/*.toml` define the data issues the demo injects: the story, injector, expected signal, mapping category and reconcile outcome.
+The profiler, mapper and loader never read them: findings come from the data. Only `smig/verify.py` compares what was injected
+with what the pipeline found.
+```bash
+python3 -m smig.scenarios list
+```
+The `scenarios` module also takes `check`, `verify`, `injectors` and `signals`.
+
+## Code
+| Part | Where |
+|---|---|
+| Base data and databases | `smig/gen.py` |
+| Scenario framework and injectors | `smig/scenarios.py`, `smig/injectors.py`, `scenarios/` |
+| Segmentation inputs and derived profiles (SQLite port of runbook §6–§9) | `smig/segmentation.py`, `smig/sql/` |
+| Profiling and business-rule checks | `smig/profiling.py`, `smig/reference.py` |
+| Target model and mapping engine | `smig/rules.py` |
+| Hypotheses | `smig/hypotheses.py` |
+| Workflow: steward gate, load, reconciliation, export, report, audit | `smig/workflow.py` |
+| Scenario verify | `smig/verify.py` |
+| Live demo server | `smig/serve.py` |
+| UI | `index.html` + `report_data.js` |
+| Design and plan, including the runbook coverage table (SPEC §2.12) | `docs/SPEC.md`, `docs/PLAN.md` |
 
 ## Test
 ```bash
-python3 -m unittest discover -s tests   # pipeline, scenarios, export and live server
-node tests/validate_ui.js               # browser checks (runbook §14 + demo flow), replay and live, 1440px and 375px
-python3 -m smig.scenarios verify        # each scenario: injected -> detected -> mapped -> reconciled (after run-all)
+python3 -m unittest discover -s tests
 ```
+Covers the pipeline, scenarios, verify, export, live server and skills.
+
+```bash
+node tests/validate_ui.js
+```
+Browser checks (runbook §14 plus the demo flow) in replay and live modes, at 1440px and 375px.

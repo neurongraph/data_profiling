@@ -134,10 +134,13 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
 - Parallel-run disagreements must each have a known cause (e.g. source code U where the baseline holds M/F) or the control fails.
 - The PII scan checks the export against every identifier value in the databases (party, ETS, account and relationship IDs, NINs, names, DOBs, full postcodes) plus identifier patterns; value shapes such as `AA999999A` in pattern fields are exempt only when they contain nothing but shape characters.
 
-### 2.7 Agent skills (`.claude/skills/`)
-- **Updated:** profile-source, propose-mapping, steward-review and reconcile-load, retargeted to the new tables and taxonomy.
-- **New:** `business-segmentation` (segments, cross-dimensions, hypotheses, suppression rules).
-- **New:** `refresh-report` (export and validation checklist from runbook §12–§15).
+### 2.7 Agent skills (`.claude/skills/`, as built in phase 10)
+- **Updated:** profile-source, propose-mapping, steward-review and reconcile-load, retargeted to the new tables, outputs and taxonomy. The three copyable agent prompts (profile, review, load) map to these skills.
+- **New:** `business-segmentation` (grains, bands, cross-dimensions, hypotheses, suppression and no-re-summing rules).
+- **New:** `refresh-report` (rerun, export and validation checklist from runbook §12, §14–§16).
+- **New:** `design-scenario` (see §3.5).
+- Scenario IDs are presenter material: the skills cite them only when asked about scenarios or coverage.
+- `tests/test_skills.py` asserts that every command, flag, `out/` file, repository path, table, target field and vocabulary term a skill names is real, and that no prototype name survives.
 
 ### 2.8 UI (`index.html`, Carbon styling kept)
 | Tab | Content |
