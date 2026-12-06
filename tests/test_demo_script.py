@@ -1,11 +1,12 @@
 """Phase 10b: demo_script.md is rendered from the scenarios and the export, is current, fully filled, and agrees with report_data.js."""
 import copy, re, unittest
-from smig import demo_script as ds, scenarios as sc, workflow as wf, gen
+from smig import demo_script as ds, scenarios as sc, workflow as wf, gen, segmentation as seg
 
 
 class DemoScript(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        seg.build()                                                     # the PII scan reads identifiers from the generated databases
         cls.rep = ds.load_report(); cls.scen = sc.load(); cls.text = ds.build(cls.rep, cls.scen)
 
     def test_committed_script_is_current(self):
