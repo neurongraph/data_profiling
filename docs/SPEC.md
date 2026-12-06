@@ -126,6 +126,14 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
   - `floor(months_between(...))` is ported as whole calendar months, less one when the end day is earlier than the start day, except when both are month ends (Databricks semantics).
   - Expected grain checks: 1,000 / 1,600 / 1,800 / 11,520.
 
+**As built (phase 7):**
+- Step order is `generate → segment → profile → propose → hypotheses → review (gate) → load → reconcile → export → report`; segment runs before the load because the hypotheses and §11 checks need the derived tables.
+- A steward decision (accept / reject / defer) is tied to the proposal's source and category and lapses if the proposal changes. `--accept-all` accepts every proposal except *Low confidence*, which it defers with a reason, so the demo shows a decision taking effect (BA000.IDCHKSTA loads NULL).
+- Rows belonging to a held party are held too (prep, IDV and address rows), so no child row loads without its party.
+- The exception queue holds counts only; held and rejected keys sit in an internal `exception_detail` table that is never exported.
+- Parallel-run disagreements must each have a known cause (e.g. source code U where the baseline holds M/F) or the control fails.
+- The PII scan checks the export against every identifier value in the databases (party, ETS, account and relationship IDs, NINs, names, DOBs, full postcodes) plus identifier patterns; value shapes such as `AA999999A` in pattern fields are exempt only when they contain nothing but shape characters.
+
 ### 2.7 Agent skills (`.claude/skills/`)
 - **Updated:** profile-source, propose-mapping, steward-review and reconcile-load, retargeted to the new tables and taxonomy.
 - **New:** `business-segmentation` (segments, cross-dimensions, hypotheses, suppression rules).
