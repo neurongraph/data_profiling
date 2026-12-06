@@ -195,6 +195,7 @@ const R = store.get('bdp-replay', {stage: 'ready', decisions: {}});            /
 let PRESENTER = (() => { try { return localStorage.getItem('bdp-presenter') === '1'; } catch { return false; } })();
 const ui = {running: null, busy: false, log: [], mpFilter: {table: 'All', cat: '', q: ''}, cx: {combo: '', q: '', size: 25, page: 0}, open: null, pfTable: 'personalcustdetails'};
 const saveR = () => store.set('bdp-replay', R);
+window.__bdp = Object.freeze({tabs: [...TABS, ...PRES_TABS].map(t => [...t]), idle: () => !ui.running && !ui.busy});   // read-only hook for tests/validate_ui.js
 const recorded = () => Object.fromEntries((FULL?.mapping?.mappings || []).filter(m => m.decision).map(m => [m.target, {decision: m.decision, comment: m.decision_comment || '', by: m.decision_by || 'recorded run', at: ''}]));
 const decisions = () => LIVE ? Object.fromEntries((D.mapping?.mappings || []).filter(m => m.decision).map(m => [m.target, {decision: m.decision, comment: m.decision_comment || '', by: m.decision_by || '', at: ''}])) : R.decisions;
 const pending = () => (D.mapping?.mappings || []).filter(m => m.source && !decisions()[m.target]);

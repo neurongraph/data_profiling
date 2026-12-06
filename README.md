@@ -26,6 +26,9 @@ Then:
 Opened without the server (as a file or a published artifact), the same page replays the recorded run in `report_data.js`.
 The gear icon (top right) holds presenter settings: presenter mode adds the **Scenario coverage** tab and scenario IDs, skip-to-results and reset.
 
+**Presenter script:** [`demo_script.md`](demo_script.md) walks the demo step by step with every finding, deep link and figure. It is generated
+from `docs/demo_script.template.md`, the scenario files and the export; edit the template, not the script.
+
 ## Run the pipeline
 ```bash
 python3 -m smig.workflow run-all --accept-all
@@ -48,7 +51,7 @@ Stops at the steward gate (exit 3). Decide with `review --accept/--reject/--defe
 | `load` | Loads approved mappings: every row loaded, collapsed, held or rejected | `load_result.json` |
 | `reconcile` | Row identity, value outcomes, §11 balance checks, parallel run against the baseline | `reconciliation.json` |
 | `verify` | Presenter check: each scenario injected → detected → mapped → reconciled | `scenario_verify.json` |
-| `export` | Aggregate-only report, refused on any PII scan hit | `report_data.js` (repo root) |
+| `export` | Aggregate-only report, refused on any PII scan hit; regenerates the demo script after a reconciled run | `report_data.js`, `demo_script.md` (repo root) |
 | `report` | Markdown readout | `report.md` |
 
 ## Agent skills (`.claude/skills/`)
@@ -83,6 +86,7 @@ The `scenarios` module also takes `check`, `verify`, `injectors` and `signals`.
 | Workflow: steward gate, load, reconciliation, export, report, audit | `smig/workflow.py` |
 | Scenario verify | `smig/verify.py` |
 | Live demo server | `smig/serve.py` |
+| Demo script generator | `smig/demo_script.py`, `docs/demo_script.template.md` |
 | UI | `index.html` + `report_data.js` |
 | Design and plan, including the runbook coverage table (SPEC §2.12) | `docs/SPEC.md`, `docs/PLAN.md` |
 
@@ -90,9 +94,9 @@ The `scenarios` module also takes `check`, `verify`, `injectors` and `signals`.
 ```bash
 python3 -m unittest discover -s tests
 ```
-Covers the pipeline, scenarios, verify, export, live server and skills.
+Covers the pipeline, scenarios, verify, export, live server, skills and the demo script.
 
 ```bash
 node tests/validate_ui.js
 ```
-Browser checks (runbook §14 plus the demo flow) in replay and live modes, at 1440px and 375px.
+Browser checks (runbook §14 plus the demo flow) in replay and live modes, at 1440px and 375px, then a walk through `demo_script.md` that presses each button it names.

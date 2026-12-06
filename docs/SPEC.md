@@ -308,6 +308,12 @@ Row buckets are per table, so scenarios that plant the same defect in one table 
   - New `design-scenario`: interviews the presenter (story, persona, question, target field, desired outcome), picks or proposes an injector, writes the TOML, then runs `check`, `run-all` and `verify` and shows the rendered insight. If verification fails it adjusts rate/params, or reports that a new injector is needed.
   - The other skills cite scenario ids in their answers.
 
+### 3.5b Demo script (as built, phase 10b)
+- `demo_script.md` is rendered by `smig/demo_script.py` from `docs/demo_script.template.md`. The presenter prompt for each finding comes from the scenario file (`demo.prompt`); every other figure comes from the exported report, so the script cannot disagree with the page.
+- Order: before the room → Setup (connect, metadata) → run → findings in `demo.order` → steward review → load and reconcile → readout → business view → presenter only.
+- Cues use fixed forms (a bold tab name followed by "tab", a code-formatted button or checkbox label followed by "button" or "checkbox", a code-formatted `#tab/item` deep link). `tests/validate_ui.js` walks them in order in replay mode, pressing the buttons that move the run on, and fails on any missing or disabled control, a locked tab, a deep link that does not open its item, or a readout headline that differs from the script.
+- `export` regenerates the script after a reconciled run and refuses it on a PII scan hit (whole text, word tokens and token pairs). Rendering fails on an unknown template name, an unfilled placeholder or a finding whose deep link opens a tab that is locked at that point in the demo.
+
 ### 3.6 Starter catalogue (replaces hard-coded defects; mirrors the delivery findings)
 | ID | Scenario | Injector | Signal | Outcome |
 |---|---|---|---|---|

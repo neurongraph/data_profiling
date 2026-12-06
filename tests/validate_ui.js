@@ -210,6 +210,69 @@ async function run(mode, width, base, scan, canaries) {
   await browser.close();
 }
 
+// ---------------------------------------------------------------- phase 10b: walk demo_script.md in order (replay)
+// Every tab, button, checkbox and deep link the script names must exist at the point the script names it; the buttons
+// that move the run on are pressed, so the walk follows the presenter from Setup to the readout and back to reset.
+async function walkScript(browser, base, width) {
+  const tag = `[script ${width}px]`, fs = require('fs');
+  const text = fs.readFileSync(path.join(ROOT, 'demo_script.md'), 'utf8');
+  const CUE = /\*\*([^*]+)\*\* tab|`([^`]+)` (button|checkbox)|`(#[a-z]+(?:\/[^`]*)?)`/g;
+  const cues = [...text.matchAll(CUE)].map(m => m[1] ? ['tab', m[1]] : m[2] ? [m[3], m[2]] : ['link', m[4]]);
+  const headline = (text.match(/\*\*Readout\*\* tab headline: "([^"]+)"/) || [])[1];
+  check(`${tag} the script names tabs, buttons and deep links`, cues.length > 30 && !!headline, `${cues.length} cues`);
+  const py = spawnSync(PY, ['-c', 'import json; from smig import demo_script as d; print(json.dumps(d.TABS))'], {cwd: ROOT, encoding: 'utf8'});
+  const pyTabs = JSON.parse(py.stdout);
+  const ctx = await browser.newContext({viewport: {width, height: 900}}); const p = await ctx.newPage();
+  const errors = []; p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(base); await p.waitForSelector('#tab-setup h1', {timeout: 30000});
+  const pageTabs = await p.evaluate(() => Object.fromEntries(window.__bdp.tabs.map(([k, l, n]) => [k, [l, n]])));
+  check(`${tag} the generator's tab labels and stages match the page`, JSON.stringify(pageTabs) === JSON.stringify(Object.fromEntries(Object.keys(pageTabs).map(k => [k, pyTabs[k]]))), JSON.stringify(pyTabs));
+  const byLabel = Object.fromEntries(Object.entries(pageTabs).map(([k, [l]]) => [l, k]));
+  const ADVANCE = new Set(['Run profiling', 'Review mappings', 'Accept remaining (demo)', 'Load & reconcile', 'Open the readout', 'Reset the demo']);
+  const idle = async () => { await p.waitForTimeout(100); await p.waitForFunction(() => window.__bdp.idle(), null, {timeout: 120000}); await p.waitForTimeout(100); };
+  const onTab = () => p.evaluate(() => document.querySelector('section.tab.on')?.id);
+  const bad = [];
+  for (const [kind, v] of cues) {
+    if (kind === 'tab') {
+      const k = byLabel[v]; if (!k) { bad.push(`no tab "${v}"`); continue; }
+      await p.evaluate(h => { location.hash = h; }, k); await p.waitForTimeout(80);
+      if (await onTab() !== 'tab-' + k) bad.push(`tab "${v}" did not open`);
+      else if (await p.$('section.tab.on .lockcard')) bad.push(`tab "${v}" is still locked where the script opens it`);
+    } else if (kind === 'link') {
+      const [k, ...rest] = v.slice(1).split('/'), item = rest.join('/');
+      await p.evaluate(h => { location.hash = h; }, v.slice(1)); await p.waitForTimeout(80);
+      if (await onTab() !== 'tab-' + k || await p.$('section.tab.on .lockcard')) { bad.push(`link ${v} did not open its evidence`); continue; }
+      let ok = true;
+      if (k === 'profile') ok = (await p.inputValue('#pf-table')) === item;
+      else if (k === 'mapping' && !['refdata', 'unmapped'].includes(item)) ok = await p.evaluate(t => document.querySelector('#mp-table tr.open')?.dataset.t === t, item);
+      else if (k === 'hypotheses') ok = !!(await p.$('#' + item));
+      if (!ok) bad.push(`link ${v} opened the tab but not ${item}`);
+    } else if (kind === 'checkbox') {
+      const c = p.getByRole('checkbox', {name: new RegExp('^' + escRe(v))});
+      if (!(await c.count())) { bad.push(`no checkbox "${v}"`); continue; }
+      await c.first().check(); await p.waitForTimeout(80);
+    } else {
+      if (v === 'Presenter settings') { if (await p.isHidden('#panel')) await p.click('#gear'); await p.waitForTimeout(50); }
+      const b = p.getByRole('button', {name: v, exact: true});
+      if (!(await b.count())) { bad.push(`no button "${v}" where the script names it (on ${await onTab()})`); continue; }
+      if (ADVANCE.has(v)) {
+        if (await b.first().isDisabled()) { bad.push(`button "${v}" is disabled where the script presses it`); continue; }
+        await b.first().click(); await idle();
+        if (v === 'Open the readout') {
+          const h1 = (await p.textContent('#tab-readout h1')).trim();
+          check(`${tag} the readout headline matches the script`, h1 === headline, h1);
+        }
+      }
+    }
+  }
+  check(`${tag} every tab, button, checkbox and deep link in the script exists where it is named`, bad.length === 0, bad.slice(0, 4).join('; '));
+  const allButSetup = () => p.evaluate(() => { const a = [...document.querySelectorAll('#tabs a')]; return a.length > 1 && a.every(x => x.classList.contains('locked') === (x.dataset.tab !== 'setup')); });
+  await p.waitForFunction(() => { const a = [...document.querySelectorAll('#tabs a')]; return a.every(x => x.classList.contains('locked') === (x.dataset.tab !== 'setup')); }, null, {timeout: 60000}).catch(() => {});
+  check(`${tag} the script ends with the demo reset`, await allButSetup());
+  check(`${tag} no console errors while walking the script`, errors.length === 0, errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 (async () => {
   process.chdir(ROOT);
   const ids = identifiers(), scan = makeScanner(ids);
@@ -223,6 +286,11 @@ async function run(mode, width, base, scan, canaries) {
       for (const w of WIDTHS) {
         try { await run(mode, w, base, scan, canaries); }
         catch (e) { check(`[${mode} ${w}px] flow completed`, false, e.message.split('\n')[0]); }
+      }
+      if (mode === 'replay') {
+        const b = await chromium.launch();
+        try { await walkScript(b, base, WIDTHS[0]); } catch (e) { check('[script] walk completed', false, e.message.split('\n')[0]); }
+        await b.close();
       }
       if (server) { server.proc.kill(); server = null; }
     }

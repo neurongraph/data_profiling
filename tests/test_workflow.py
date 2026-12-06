@@ -14,6 +14,7 @@ class Gate(unittest.TestCase):
         if wf.DECISIONS.exists(): wf.DECISIONS.unlink()
         self.assertEqual(wf.run_all(accept_all=False), wf.GATE_EXIT)
         self.assertIsNone(wf.step_load())                                   # load refuses while decisions are pending
+        self.assertEqual(wf.run_state()["stage"], "proposed")               # regenerating clears the previous run's load and reconcile
 
     def test_single_decision_and_lapse(self):
         if wf.DECISIONS.exists(): wf.DECISIONS.unlink()
