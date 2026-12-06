@@ -1,0 +1,22 @@
+# Implementation plan (from docs/SPEC.md)
+
+Each phase ends with a runnable state and a check. Phases run in order; files are new unless marked (rewrite).
+
+| # | Phase | Files | Done when |
+|---|---|---|---|
+| 1 | **Source data:** VM source tables (1,000 parties, planted defects) and baseline snapshots `baseline_ba000/ba001/bc001`, written into three attached schemas; empty `customer_savings_l2` targets | `smig/gen.py` (rewrite, from the parked draft) | Row counts printed; spot check of the planted defect rates |
+| 2 | **Segmentation scenario:** the four scenario inputs at runbook grains plus the H2 fixture | `smig/segmentation.py` | Grains are exactly 1,000 / 1,600 / 1,800 / 11,520; 200 joint accounts; 960 savings |
+| 3 | **Derived profiles:** SQLite port of runbook §6–§9; baseline segmentation into `customer_segment_summary` | `smig/sql/account_profile.sql`, `customer_profile.sql`, `relationship_profile.sql`, `cross_dimension.sql`, `segment_summary.sql` | Tables built; §11 verify queries pass; attribution totals equal the account totals |
+| 4 | **Profiling:** column profile (NULL vs blank, validity, patterns, PII masking); grain, duplicates and conflicts; join fan-out; freshness; §10 baseline checks; cross-table rules | `smig/profiling.py` (rewrite) | `profile.json` and `checks.json`; the delivery-style findings show up |
+| 5 | **Mapping:** about 40 BA000/BA001/BC001 targets with taxonomy, data-dictionary text, Python and Databricks SQL rules, crosswalks; engine tie-breaks, ambiguity and key-review detection; date-format and value-set fixtures | `smig/rules.py` (rewrite) | ETS/CDM ties settled by evidence; ADRDCT ambiguous; consent fields unmapped |
+| 6 | **Hypotheses:** H1–H6 computed with honest status labels | `smig/hypotheses.py` | Figures written to `hypotheses.json` |
+| 7 | **Workflow:** steward gate; load with collapse / hold / reject; reconciliation (control identity, §11 checks, parallel run vs baseline); export with PII scan and suppression; markdown report | `smig/workflow.py` (rewrite) | `run-all --accept-all` finishes with 0 unexplained; plain `run-all` stops at the gate; the PII scan passes |
+| 8 | **UI:** six Carbon-styled tabs rendering `report_data.js`; client-side decisions with CSV and `decisions.json` export; cross-dimension explorer | `index.html` (rewrite), `report_data.js` (generated) | Renders with no console errors |
+| 9 | **Validation:** automated runbook §14 checks plus a no-identifier scan of the rendered page | `tests/validate_ui.js` | All checks pass at 1440px and 375px |
+| 10 | **Skills and docs:** update 4 skills; add `business-segmentation` and `refresh-report`; README and runbook mapping | `.claude/skills/*`, `README.md` | Skills reference real commands and outputs |
+| 11 | **Ship:** commit and push; republish the artifact (`index.html` + `report_data.js`) | n/a | Branch pushed; artifact link updated |
+
+**Risks and mitigations**
+- *Scope size:* phases 1–7 are standard-library Python; the UI only renders exported JSON, so no logic is duplicated.
+- *Leaking identifiers:* the export allow-lists fields, and the scan fails the build if any value looks like a party ID, NIN, postcode or DOB.
+- *Runbook drift:* the SQL files keep the runbook's column names and band labels, so they can be diffed against §6–§9.

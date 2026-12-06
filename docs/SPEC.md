@@ -1,6 +1,6 @@
 # Spec: Business Data Profiling demo, contextualised to the customer-savings integration
 
-Status: **DRAFT for review**. Nothing beyond the base prototype is implemented against this spec yet.
+Status: **APPROVED with decisions (see §2.10)**. Implementation follows `docs/PLAN.md`.
 Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Data_Profiling.html* (delivery report), and the slide *Customer Savings: High Level Simulated Source and Target Fields*.
 
 ---
@@ -139,8 +139,35 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
 4. The UI passes the runbook §14 browser checks: 25-row default, all 8 combinations in the filter, search for London / AFFLUENT / INCREASING, pagination incl. the final partial page in 100-row mode, no horizontal overflow at 375px, no identifiers visible. There are no console errors.
 5. Every finding derived from scenario or fixture data is labelled as such, with the source-open status kept.
 
-### 2.10 Open questions for you
-1. **Scale:** keep the source at 1,000 parties (consistent with the segmentation population), or mirror the tiny delivery baseline (about 69 rows)?
-2. **Naming:** OK to show the "VM-aligned" / "CIS-aligned" labels and the `customer_savings_*` schema names in the published page, given it's a private demo link?
-3. **Target types:** should DTEBIR be an 8-digit numeric `yyyyMMdd` (as the delivery observed) and ADRBLDNBR numeric? That decides the leading-zero and alphanumeric house-number findings.
-4. **Delivery parity:** should the UI also include the delivery's "baseline source segmentation" section (CUSCAT × age band, fully suppressed), or is the larger simulated segmentation enough?
+### 2.10 Decisions (agreed)
+1. **Scale:** 1,000 parties in the simulated VM source, matching the segmentation population.
+2. **Naming:** "VM-aligned" / "CIS-aligned" labels and the `customer_savings_*` / `business_data_profiling` schema names may be shown on the published page. Client names, logos, warehouse IDs, hostnames and personal file paths stay out.
+3. **Target types:** DTEBIR is an 8-digit numeric `yyyyMMdd`. ADRBLDNBR is numeric, so leading-zero and alphanumeric house numbers become type-conversion findings.
+4. **Baseline source segmentation:** included. This adds the baseline snapshots below.
+
+### 2.11 Baseline snapshots (added by decision 4)
+- **Tables:** `customer_savings_source.baseline_ba000`, `baseline_ba001` and `baseline_bc001`, in CIS shape, standing for the existing target-side data (origin `customer_savings_dbt`).
+- **Defects planted:** the delivery's findings, as follows.
+  - **BA000:** repeated CUSNBR rows, a single LOAD_TIMESTAMP, INCIDENTAL_PAN all NULL, few CUSCAT/IDCHKSTA codes.
+  - **BA001:** repeated PARTY_ID rows with no attribute conflicts, NAMFST3/COUNAT all NULL, indicator flags blank rather than NULL, NINNBR mostly NULL, DTEBIR 8-digit numeric.
+  - **BC001:** exact address repeats, ADRBLDNAM all blank, ADRDPDDCT all NULL.
+- **Runbook §10 checks run on them:** physical rows, distinct keys, blank keys, null DOB/NIN/district, and the BA000→BA001 and BC001→BA001 join integrity with raw fan-out.
+- **Baseline segmentation:** deduplicated CUSNBR→PARTY_ID join, then CUSCAT × age band with n<10 cells suppressed, written to `customer_segment_summary`. No segment label is shown without a code glossary.
+- **Parallel-run control:** the migrated `customer_savings_l2.BA001` is compared with `baseline_ba001` per party, giving agreement rates for DTEBIR, SEX and MRTSTA.
+
+### 2.12 Runbook coverage
+| Runbook section | Applied as |
+|---|---|
+| §1 Purpose and assumptions | Business-profiling positioning; aggregate-only; working bands. *REAL_DATA assumption not applied:* everything stays `SIMULATED_SCENARIO` |
+| §2 Catalog, schemas, permissions | Three attached SQLite databases named after the schemas; permissions n/a |
+| §3 Required objects | Every source, input and output object created with the runbook's names |
+| §4 Databricks setup | Replaced by the `python -m smig.workflow` CLI (no warehouse or profile) |
+| §5 Validate input grains | `segment` step asserts 1,000 / 1,600 / 1,800 / 11,520 rows and keys |
+| §6–§9 Derived profiles and cross-dimensions | SQLite port of the runbook SQL (`smig/sql/*.sql`), same columns and bands |
+| §10 Classic source profiling checks | Run on the baseline snapshots (§2.11), plus the VM source profile (§2.3) |
+| §11 Verify outputs and reconciliation | Reconciliation tab and `reconciliation.json` |
+| §12 Export cross-dimensional rows | `export` step writes `report_data.js`; the HTML embeds it via a placeholder |
+| §13 Real-data relabelling | Out of scope (would misstate simulated data) |
+| §14 HTML validation | Automated Playwright check (`tests/validate_ui.js`) covering the 7 browser checks |
+| §15 Refresh checklist | `refresh-report` agent skill |
+| §16 Security and publication rules | Export-time PII scan; attribution and no-re-summing rules enforced in SQL and asserted in reconciliation |
