@@ -13,7 +13,11 @@ PRODUCTS = [("SAVINGS", 960, 120, ["EASY_ACCESS", "CASH_ISA", "FIXED_TERM", "REG
 RATE = {"SAVINGS": (1.0, 5.2), "MORTGAGE": (3.5, 6.0), "CURRENT_ACCOUNT": (0, 0), "CREDIT_CARD": (21.9, 29.9), "PERSONAL_LOAN": (6.9, 12.9)}
 
 
-def months_between(a, b): return (b.year - a.year) * 12 + (b.month - a.month) - (1 if b.day < a.day else 0)
+def _is_month_end(d): return (d + dt.timedelta(days=1)).day == 1
+def months_between(a, b):
+    """floor(months_between(b, a)) as Databricks computes it: whole months, less one when b's day is earlier than a's,
+    except when both are month ends."""
+    return (b.year - a.year) * 12 + (b.month - a.month) - (1 if b.day < a.day and not (_is_month_end(a) and _is_month_end(b)) else 0)
 def tenure_band(m): return "LT_6M" if m < 6 else "6_12M" if m < 12 else "1_3Y" if m < 36 else "3_5Y" if m < 60 else "5_10Y" if m < 120 else "GT_10Y"
 def balance_band(b): return "ZERO" if b == 0 else "LT_1K" if b < 1000 else "1K_5K" if b < 5000 else "5K_25K" if b < 25000 else "25K_100K" if b < 100000 else "GT_100K"
 def rate_band(r): return "ZERO" if r == 0 else "LT_2PCT" if r < 2 else "2_3PCT" if r < 3 else "3_4PCT" if r < 4 else "4_5PCT" if r < 5 else "GE_5PCT"
@@ -30,7 +34,7 @@ def build_inputs(con, parties, seed=7):
     R = random.Random(seed)
     cust = []
     for p in parties:
-        age = int((AS_OF - p["dob"]).days / 365.25)
+        age = AS_OF.year - p["dob"].year - ((AS_OF.month, AS_OF.day) < (p["dob"].month, p["dob"].day))   # exact age at the as-of date
         if age < 22 and R.random() < .6: emp = "STUDENT"
         elif age >= 66 and R.random() < .8: emp = "RETIRED"
         else: emp = R.choices(["SALARIED", "SELF_EMPLOYED", "BUSINESS_OWNER", "UNEMPLOYED", "RETIRED"], [.72, .12, .05, .06, .05 if age > 55 else 0])[0]
@@ -173,40 +177,80 @@ def build_derived(con):
     con.commit()
 
 
-def validate(con):
-    """Runbook section 5 (input grains) and section 11 (derived outputs + reconciliation)."""
-    q = lambda s: con.execute(s).fetchone()
-    keys = {"segmentation_customer_scenario": "customer_id", "segmentation_account_scenario": "account_id", "segmentation_relationship_scenario": "relationship_id",
-            "segmentation_balance_history_scenario": "account_id || '|' || month_offset"}
-    grains = []
-    for t, k in keys.items():
-        rows, distinct = q(f"SELECT count(*), count(DISTINCT {k}) FROM business_data_profiling.{t}")
-        grains.append({"object": t, "rows": rows, "distinct_keys": distinct, "expected": EXPECTED[t], "status": "pass" if rows == distinct == EXPECTED[t] else "fail"})
-    derived = []
-    for t, k in (("customer_segmentation_scenario", "customer_id"), ("account_segmentation_profile_scenario", "account_id"),
-                 ("customer_account_profile_scenario", "relationship_id"), ("cross_dimension_profile_scenario", None), ("customer_segment_summary", None)):
-        rows = q(f"SELECT count(*) FROM business_data_profiling.{t}")[0]
-        distinct = q(f"SELECT count(DISTINCT {k}) FROM business_data_profiling.{t}")[0] if k else rows
-        derived.append({"object": t, "rows": rows, "distinct_keys": distinct, "status": "pass" if rows == distinct and rows > 0 else "fail"})
-    cust_sav, acct_sav = q("""SELECT (SELECT round(sum(attributed_savings_balance_gbp),2) FROM business_data_profiling.customer_segmentation_scenario),
-                                     (SELECT round(sum(current_balance_gbp),2) FROM business_data_profiling.segmentation_account_scenario WHERE product_type='SAVINGS')""")
-    rel_att, acct_all, rel_naive = q("""SELECT (SELECT round(sum(attributed_balance_gbp),2) FROM business_data_profiling.customer_account_profile_scenario),
-                                               (SELECT round(sum(current_balance_gbp),2) FROM business_data_profiling.segmentation_account_scenario),
-                                               (SELECT round(sum(current_balance_gbp),2) FROM business_data_profiling.customer_account_profile_scenario)""")
-    recon = [{"control": "Customer attributed savings = account savings balance", "left": cust_sav, "right": acct_sav, "diff": round(cust_sav - acct_sav, 2)},
-             {"control": "Relationship attributed balance = account balance", "left": rel_att, "right": acct_all, "diff": round(rel_att - acct_all, 2)},
-             {"control": "Naive sum over holder rows (must NOT be used)", "left": rel_naive, "right": acct_all, "diff": round(rel_naive - acct_all, 2), "expect_nonzero": True}]
-    tol = 0.01 * q("SELECT count(*) FROM business_data_profiling.segmentation_relationship_scenario WHERE ownership_type='JOINT'")[0]
-    for r in recon:
-        r["tolerance"] = 0 if r.get("expect_nonzero") else tol          # 1p rounding per joint holder row
-        r["status"] = ("warn" if r["diff"] else "pass") if r.get("expect_nonzero") else ("pass" if abs(r["diff"]) <= tol else "fail")
-    return {"grains": grains, "derived": derived, "reconciliation": recon}
+BAND_COLUMNS = ["age_band", "income_band", "employment_status", "region", "customer_tenure_band", "digital_engagement", "credit_risk_band",
+                "customer_value_band", "product_holdings_band", "savings_balance_band", "monthly_savings_contribution_band", "savings_behaviour",
+                "deposit_stability_band", "transaction_activity_band", "savings_balance_trend"]
 
+
+def validate_derived(con):
+    """Runbook section 11 (derived outputs + reconciliation) and the baseline segmentation summary.
+    status: pass | fail | note (a runbook check reported as written whose result is explained, not a defect)."""
+    q = lambda s: con.execute(s).fetchone()
+    bdp = "business_data_profiling."
+    out = []
+    def chk(name, got, want, status=None, **extra):
+        out.append({"check": name, "got": got, "expected": want, "status": status or ("pass" if got == want else "fail"), **extra})
+    for label, t, k, n in (("customer_rows", "customer_segmentation_scenario", "customer_id", 1000),
+                           ("account_rows", "account_segmentation_profile_scenario", "account_id", 1600),
+                           ("relationship_rows", "customer_account_profile_scenario", "relationship_id", 1800)):
+        rows, distinct = q(f"SELECT count(*), count(DISTINCT {k}) FROM {bdp}{t}")
+        chk(f"§11 {label}: rows = distinct keys", [rows, distinct], [n, n])
+    rows, runbook_key, dim_key = q(f"""SELECT count(*), count(DISTINCT combination || '|' || entity_count || '|' || mean_metric_value),
+                                      count(DISTINCT combination || '|' || band_1 || '|' || band_2 || '|' || band_3) FROM {bdp}cross_dimension_profile_scenario""")
+    chk("§11 cross_dimension_rows: runbook key (combination|count|mean)", runbook_key, rows, "note" if runbook_key != rows else "pass",
+        why="The runbook key is not unique by design: small cells share a count and a mean (e.g. one customer, £0.00). The dimensional key below is the real grain.")
+    chk("cross_dimension rows: dimensional key (combination|bands) is unique", dim_key, rows)
+    chk("cross_dimension combinations", q(f"SELECT count(DISTINCT combination) FROM {bdp}cross_dimension_profile_scenario")[0], 8)
+    sums = dict(con.execute(f"SELECT combination, sum(entity_count) FROM {bdp}cross_dimension_profile_scenario GROUP BY 1").fetchall())
+    chk("every customer combination covers all 1,000 customers", sorted({v for k, v in sums.items() if k != "BALANCE_X_PRODUCT_X_INTEREST_RATE"}), [1000])
+    chk("account combination covers all 960 savings accounts", sums.get("BALANCE_X_PRODUCT_X_INTEREST_RATE"), 960)
+    nulls = q("SELECT " + " + ".join(f"sum({c} IS NULL)" for c in BAND_COLUMNS) + f" FROM {bdp}customer_segmentation_scenario")[0]
+    chk(f"customer bands populated ({len(BAND_COLUMNS)} band columns)", nulls, 0)
+    chk("customers without savings are NOT_APPLICABLE / NO_SAVINGS_ACCOUNT",
+        q(f"""SELECT count(*) FROM {bdp}customer_segmentation_scenario WHERE savings_account_count = 0
+              AND NOT (savings_behaviour = 'NO_SAVINGS_ACCOUNT' AND deposit_stability_band = 'NOT_APPLICABLE' AND savings_balance_trend = 'NOT_APPLICABLE')""")[0], 0)
+    chk("savings holder rows = 960 accounts + 120 second joint holders", q(f"SELECT sum(savings_account_count) FROM {bdp}customer_segmentation_scenario")[0], 1080)
+    # reconciliation (runbook §11) - per-holder shares are rounded to the penny, so allow 1p per joint holder row
+    tol = round(0.01 * q(f"SELECT count(*) FROM {bdp}segmentation_relationship_scenario WHERE ownership_type='JOINT'")[0], 2)
+    cust_sav, acct_sav = q(f"""SELECT (SELECT round(sum(attributed_savings_balance_gbp),2) FROM {bdp}customer_segmentation_scenario),
+                                      (SELECT round(sum(current_balance_gbp),2) FROM {bdp}segmentation_account_scenario WHERE product_type='SAVINGS')""")
+    rel_att, acct_all, rel_naive = q(f"""SELECT (SELECT round(sum(attributed_balance_gbp),2) FROM {bdp}customer_account_profile_scenario),
+                                                (SELECT round(sum(current_balance_gbp),2) FROM {bdp}segmentation_account_scenario),
+                                                (SELECT round(sum(current_balance_gbp),2) FROM {bdp}customer_account_profile_scenario)""")
+    for name, left, right in (("§11 customer attributed savings = account savings balance", cust_sav, acct_sav),
+                              ("§11 relationship attributed balance = account balance", rel_att, acct_all)):
+        diff = round(left - right, 2)
+        chk(name, diff, 0, "pass" if abs(diff) <= tol else "fail", left=left, right=right, tolerance=tol)
+    chk("naive sum over holder rows over-counts (H1 / H4 control, must not be used)", round(rel_naive - acct_all, 2), "> 0",
+        "pass" if rel_naive > acct_all else "fail", left=rel_naive, right=acct_all)
+    # baseline segmentation summary
+    matched, conflicts_cat, conflicts_dob = q("""SELECT
+        (SELECT count(DISTINCT b.CUSNBR) FROM customer_savings_source.baseline_ba000 b JOIN customer_savings_source.baseline_ba001 p ON p.PARTY_ID = b.CUSNBR),
+        (SELECT count(*) FROM (SELECT CUSNBR FROM customer_savings_source.baseline_ba000 GROUP BY 1 HAVING count(DISTINCT CUSCAT) > 1)),
+        (SELECT count(*) FROM (SELECT PARTY_ID FROM customer_savings_source.baseline_ba001 GROUP BY 1 HAVING count(DISTINCT DTEBIR) > 1))""")
+    chk("baseline keys with conflicting CUSCAT / DTEBIR (excluded, not double counted)", [conflicts_cat, conflicts_dob], [0, 0])
+    shown, cells, suppressed, bad = q(f"""SELECT sum(customer_count), count(*), sum(suppressed),
+                                          sum(CASE WHEN (suppressed = 1) <> (customer_count IS NULL) THEN 1 ELSE 0 END) FROM {bdp}customer_segment_summary""")
+    chk("segment summary: suppressed cells have no count, shown cells have n >= 10",
+        [bad, q(f"SELECT count(*) FROM {bdp}customer_segment_summary WHERE customer_count < 10")[0]], [0, 0])
+    hidden = matched - shown
+    chk("segment summary: hidden customers fit the suppressed cells (1 to 9 each)", hidden, f"{suppressed}..{9 * suppressed}",
+        "pass" if suppressed <= hidden <= 9 * suppressed else "fail", shown=shown, matched=matched, cells=cells, suppressed_cells=suppressed)
+    return out
+
+
+def validate(con):
+    """Phase 2 + 3 checks together."""
+    return validate_inputs(con) + validate_derived(con)
 
 if __name__ == "__main__":
     import sys
     from . import gen
+    import json
     build()
-    con = gen.connect(); res = validate_inputs(con)
-    for r in res: print(f"{r['status'].upper():5} {r['check']:48} {r['got']}" + ("" if r["status"] == "pass" else f"  (expected {r['expected']})"))
-    bad = [r for r in res if r["status"] != "pass"]; print(f"\n{len(res) - len(bad)}/{len(res)} checks pass"); sys.exit(1 if bad else 0)
+    con = gen.connect(); build_derived(con); res = validate(con)
+    (gen.OUT / "segmentation_checks.json").write_text(json.dumps(res, indent=1))
+    for r in res: print(f"{r['status'].upper():5} {r['check']:72} {r['got']}" + ("" if r["status"] == "pass" else f"  (expected {r['expected']})"))
+    bad = [r for r in res if r["status"] == "fail"]; notes = [r for r in res if r["status"] == "note"]
+    for r in notes: print(f"\nNOTE  {r['check']}: {r['why']}")
+    print(f"\n{len(res) - len(bad) - len(notes)}/{len(res)} checks pass, {len(notes)} note(s), {len(bad)} fail(s)"); sys.exit(1 if bad else 0)

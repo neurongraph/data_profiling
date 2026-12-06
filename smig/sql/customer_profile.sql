@@ -1,4 +1,6 @@
--- Runbook §7 (SQLite port): customer-grain profile. months_between() -> julianday difference / 30.436875.
+-- Runbook §7 (SQLite port): customer-grain profile.
+-- floor(months_between(DATE '2026-11-30', d)) is ported as whole calendar months, less one when the end day-of-month is
+-- earlier than the start day, except when both dates are month ends (Databricks then returns a whole number).
 DROP TABLE IF EXISTS business_data_profiling.customer_segmentation_scenario;
 CREATE TABLE business_data_profiling.customer_segmentation_scenario AS
 WITH rel_account AS (
@@ -39,7 +41,10 @@ base AS (
          coalesce(j.joint_account_count, 0) AS joint_account_count, h.attributed_savings_balance_gbp, h.monthly_net_savings_gbp,
          h.attributed_credit_exposure_gbp, h.avg_monthly_balance_gbp, h.avg_monthly_deposit_gbp, h.avg_deposit_consistency_months,
          h.transaction_count_12m, h.savings_transaction_count_12m, t.latest_balance, t.prior_balance,
-         CAST((julianday('2026-11-30') - julianday(c.customer_onboard_date)) / 30.436875 AS INTEGER) AS customer_tenure_months
+         (2026 - CAST(strftime('%Y', c.customer_onboard_date) AS INTEGER)) * 12 + (11 - CAST(strftime('%m', c.customer_onboard_date) AS INTEGER))
+           - CASE WHEN CAST(strftime('%d', c.customer_onboard_date) AS INTEGER) > 30                 -- start day later than end day (30) ...
+                   AND strftime('%d', date(c.customer_onboard_date, '+1 day')) <> '01' THEN 1 ELSE 0 END  -- ... and not both month ends
+           AS customer_tenure_months
   FROM business_data_profiling.segmentation_customer_scenario c
   LEFT JOIN holdings h ON c.customer_id = h.customer_id
   LEFT JOIN joint_counts j ON c.customer_id = j.customer_id

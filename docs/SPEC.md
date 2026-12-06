@@ -115,6 +115,8 @@ Inputs reviewed: *Business_Data_Profiling_Reproducible_Runbook.md*, *Business_Da
 - **Reconciliation controls:**
   - `source rows = loaded + collapsed + held + rejected` for each table.
   - Runbook §11 checks: customer-attributed savings = account savings; relationship-attributed balance = account balance; plus the naive over-count from H1.
+  - The runbook's §11 cross-dimension check (`combination|entity_count|mean`) is not a unique key: small cells share a count and a mean. It is run as written and reported as an explained note, next to the real grain check (`combination|bands`).
+  - `floor(months_between(...))` is ported as whole calendar months, less one when the end day is earlier than the start day, except when both are month ends (Databricks semantics).
   - Expected grain checks: 1,000 / 1,600 / 1,800 / 11,520.
 
 ### 2.7 Agent skills (`.claude/skills/`)
