@@ -352,7 +352,9 @@ window.REPORT_DATA = {
      "DNPFACIND",
      "DNPINTIND",
      "NOTFAXIND",
-     "NOTSMSMKT"
+     "NOTSMSMKT",
+     "CONTNBR",
+     "CONTYP"
     ]
    },
    {
@@ -3063,6 +3065,59 @@ window.REPORT_DATA = {
       "patterns": [],
       "pattern_count": 0,
       "top_values": []
+     },
+     {
+      "column": "CONTNBR",
+      "rows": 1902,
+      "nulls": 170,
+      "blanks": 0,
+      "populated": 1732,
+      "completeness_pct": 91.1,
+      "distinct": 873,
+      "pii": "phone",
+      "inferred_type": "integer",
+      "patterns": [
+       {
+        "pattern": "99999999999",
+        "count": 1732
+       }
+      ],
+      "pattern_count": 1
+     },
+     {
+      "column": "CONTYP",
+      "rows": 1902,
+      "nulls": 170,
+      "blanks": 0,
+      "populated": 1732,
+      "completeness_pct": 91.1,
+      "distinct": 2,
+      "pii": null,
+      "inferred_type": "code",
+      "patterns": [
+       {
+        "pattern": "AAA",
+        "count": 1732
+       }
+      ],
+      "pattern_count": 1,
+      "validity": {
+       "rule": "target category WRK / MOB",
+       "checked": 1732,
+       "pass": 1732,
+       "fail": 0,
+       "pass_pct": 100.0
+      },
+      "top_values": [
+       {
+        "value": "MOB",
+        "count": 1626
+       },
+       {
+        "value": "WRK",
+        "count": 106
+       }
+      ]
      }
     ],
     "layer": "baseline (CIS-aligned)"
@@ -14862,8 +14917,8 @@ window.REPORT_DATA = {
  },
  "reconcile": {
   "summary": {
-   "controls": 51,
-   "pass": 49,
+   "controls": 53,
+   "pass": 51,
    "explained": 2,
    "fail": 0,
    "unexplained": 0
@@ -15340,6 +15395,24 @@ window.REPORT_DATA = {
     "actual": 172,
     "status": "pass",
     "explanation": "",
+    "agreement_pct": 100.0
+   },
+   {
+    "group": "Parallel run vs baseline",
+    "control": "BA001.CONTNBR agrees with baseline_ba001",
+    "expected": 835,
+    "actual": 835,
+    "status": "pass",
+    "explanation": "28 parties load NULL where the baseline holds a value: CIS has a number for customers whose only source number is in a category the target does not accept.",
+    "agreement_pct": 100.0
+   },
+   {
+    "group": "Parallel run vs baseline",
+    "control": "BA001.CONTYP agrees with baseline_ba001",
+    "expected": 835,
+    "actual": 835,
+    "status": "pass",
+    "explanation": "28 parties load NULL where the baseline holds a value: CIS has a number for customers whose only source number is in a category the target does not accept.",
     "agreement_pct": 100.0
    }
   ],
@@ -15866,7 +15939,8 @@ window.REPORT_DATA = {
     "disagree_source_unknown": 0,
     "unexplained": 0,
     "status": "pass",
-    "explanation": ""
+    "explanation": "",
+    "migrated_null_baseline_has_value": 49
    },
    {
     "field": "SEX",
@@ -15878,7 +15952,8 @@ window.REPORT_DATA = {
     "disagree_source_unknown": 37,
     "unexplained": 0,
     "status": "explained",
-    "explanation": "37 parties have source code U (unknown) where the baseline holds M or F."
+    "explanation": "37 parties have source code U (unknown) where the baseline holds M or F.",
+    "migrated_null_baseline_has_value": 72
    },
    {
     "field": "MRTSTA",
@@ -15890,7 +15965,34 @@ window.REPORT_DATA = {
     "disagree_source_unknown": 0,
     "unexplained": 0,
     "status": "pass",
-    "explanation": ""
+    "explanation": "",
+    "migrated_null_baseline_has_value": 61
+   },
+   {
+    "field": "CONTNBR",
+    "parties_in_both": 943,
+    "compared": 835,
+    "agree": 835,
+    "agreement_pct": 100.0,
+    "not_compared_null": 108,
+    "disagree_source_unknown": 0,
+    "unexplained": 0,
+    "status": "pass",
+    "explanation": "28 parties load NULL where the baseline holds a value: CIS has a number for customers whose only source number is in a category the target does not accept.",
+    "migrated_null_baseline_has_value": 28
+   },
+   {
+    "field": "CONTYP",
+    "parties_in_both": 943,
+    "compared": 835,
+    "agree": 835,
+    "agreement_pct": 100.0,
+    "not_compared_null": 108,
+    "disagree_source_unknown": 0,
+    "unexplained": 0,
+    "status": "pass",
+    "explanation": "28 parties load NULL where the baseline holds a value: CIS has a number for customers whose only source number is in a category the target does not accept.",
+    "migrated_null_baseline_has_value": 28
    }
   ],
   "target_rows": {
@@ -15926,8 +16028,8 @@ window.REPORT_DATA = {
    },
    "open_decisions": 2,
    "controls": {
-    "controls": 51,
-    "pass": 49,
+    "controls": 53,
+    "pass": 51,
     "explained": 2,
     "fail": 0,
     "unexplained": 0

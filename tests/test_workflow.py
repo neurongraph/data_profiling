@@ -38,6 +38,15 @@ class FullRun(unittest.TestCase):
         self.assertEqual(self.rc, 0); self.assertEqual(self.rec["summary"]["unexplained"], 0)
         self.assertEqual([c for c in self.rec["controls"] if c["status"] == "explained" and not c["explanation"]], [])
 
+    def test_parallel_run_covers_contact_fields(self):
+        pr_ = {p["field"]: p for p in self.rec["parallel_run"]}
+        nulled = next(v for v in self.rec["value_outcomes"] if v["field"] == "BA001.CONTNBR")["nullified"]
+        for f in ("CONTNBR", "CONTYP"):
+            self.assertEqual(pr_[f]["agree"], pr_[f]["compared"], f)             # every number the migration loads matches CIS
+            self.assertGreater(pr_[f]["migrated_null_baseline_has_value"], 0, f)  # S18: CIS holds a number the migration leaves empty
+            self.assertLessEqual(pr_[f]["migrated_null_baseline_has_value"], nulled, f)
+            self.assertIn("category the target does not accept", pr_[f]["explanation"])
+
     def test_row_identity_per_source_table(self):
         for t, b in self.rec["row_buckets"].items():
             self.assertEqual(b["source_rows"], b["loaded"] + b["collapsed"] + b["held"] + b["rejected"], t)

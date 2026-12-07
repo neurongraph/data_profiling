@@ -228,10 +228,11 @@ def step_load():
 # ==================================================================== reconcile
 def _parallel_run(con):
     """Migrated BA001 vs baseline_ba001, per party present in both (baseline de-duplicated: one row per key)."""
-    mig = {r[0]: r[1:] for r in con.execute(f"SELECT PARTY_ID, DTEBIR, SEX, MRTSTA FROM {L2}.BA001")}
-    base = {r[0]: r[1:] for r in con.execute(f"SELECT DISTINCT PARTY_ID, DTEBIR, SEX, MRTSTA FROM {SRC}.baseline_ba001")}
+    fields = ("DTEBIR", "SEX", "MRTSTA", "CONTNBR", "CONTYP")
+    mig = {r[0]: r[1:] for r in con.execute(f"SELECT PARTY_ID, {', '.join(fields)} FROM {L2}.BA001")}
+    base = {r[0]: r[1:] for r in con.execute(f"SELECT DISTINCT PARTY_ID, {', '.join(fields)} FROM {SRC}.baseline_ba001")}
     res = []
-    for i, f in enumerate(("DTEBIR", "SEX", "MRTSTA")):
+    for i, f in enumerate(fields):
         both = [(mig[k][i], base[k][i]) for k in mig.keys() & base.keys()]
         compared = [(a, b) for a, b in both if a is not None and b is not None]
         agree = sum(a == b for a, b in compared)
@@ -245,6 +246,12 @@ def _parallel_run(con):
                     "explanation": ("" if agree == len(compared) else
                                     f"{known} parties have source code U (unknown) where the baseline holds M or F." if unexplained == 0 else
                                     "Disagreements not attributable to a known cause.")})
+        lost = sum(1 for a, b in both if a is None and b is not None)
+        res[-1]["migrated_null_baseline_has_value"] = lost
+        if lost and rules.TARGETS["BA001"][f]["combine"]:
+            res[-1]["explanation"] = ((res[-1]["explanation"] + " ") if res[-1]["explanation"] else "") + (
+                f"{lost} parties load NULL where the baseline holds a value: CIS has a number for customers whose only source number is "
+                f"in a category the target does not accept.")
     return res
 
 
@@ -323,7 +330,7 @@ def _identifiers(con):
                  ("personalcustdetails", "last_name"), ("personalcustdetails", "national_insurance_number"), ("personalcustdetails", "date_of_birth"),
                  ("ets_idv_sample_file", "party_id"), ("prep_cust_details", "ets_party_id"), ("prep_cust_details", "cdm_party_id"),
                  ("paf_address_cleansed", "party_id"), ("baseline_ba001", "NINNBR"), ("baseline_ba001", "DTEBIR"),
-                 ("baseline_ba001", "NAMFST1"), ("baseline_ba001", "NAMFAM1")):
+                 ("baseline_ba001", "NAMFST1"), ("baseline_ba001", "NAMFAM1"), ("baseline_ba001", "CONTNBR")):
         add(f'SELECT DISTINCT "{c}" FROM {SRC}."{t}"')
     add(f"""SELECT DISTINCT "m-ad-pc-outer" || ' ' || "m-ad-pc-inner" FROM {SRC}.paf_address_cleansed""")
     add(f"SELECT DISTINCT OUTCDE || ' ' || INNCDE FROM {SRC}.baseline_bc001")

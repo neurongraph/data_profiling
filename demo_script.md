@@ -286,7 +286,7 @@ Open the **Setup** tab and press the `Load & reconcile` button. Agent prompt: "L
   - prep_cust_details: 1,000 rows = 988 loaded + 0 collapsed + 12 held + 0 rejected
   - ets_idv_sample_file: 910 rows = 806 loaded + 0 collapsed + 96 held + 8 rejected
   - paf_address_cleansed: 1,173 rows = 868 loaded + 53 collapsed + 252 held + 0 rejected
-- 51 controls: 49 pass, 2 explained, **0 unexplained**.
+- 53 controls: 51 pass, 2 explained, **0 unexplained**.
 
 Press the `Open the readout` button. The **Readout** tab headline: "18 findings in the source data; every source row accounted for, 0 unexplained".
 

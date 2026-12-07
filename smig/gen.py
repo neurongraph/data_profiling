@@ -21,7 +21,8 @@ SOURCE = {
                           "m-ad-cntry", "m-ad-pc-outer", "m-ad-pc-inner", "m-ad-paf-ind", "m-ad-dp-sfx", "m-ad-po-box", "m-ad-bfpo-num"]}
 BASELINE = {  # CIS-shaped snapshots of the existing target-side data (origin customer_savings_dbt)
  "baseline_ba000": "CUSNBR CUSCAT IDCHKSTA INCIDENTAL_PAN LOAD_TIMESTAMP",
- "baseline_ba001": "PARTY_ID DTEBIR NAMFST1 NAMFST2 NAMFST3 NAMFAM1 NAMTTL SEX MRTSTA NINNBR COUBIRISO COUNAT1 COUNAT2 CUSINI DNPFACIND DNPINTIND NOTFAXIND NOTSMSMKT",
+ "baseline_ba001": "PARTY_ID DTEBIR NAMFST1 NAMFST2 NAMFST3 NAMFAM1 NAMTTL SEX MRTSTA NINNBR COUBIRISO COUNAT1 COUNAT2 CUSINI DNPFACIND DNPINTIND NOTFAXIND NOTSMSMKT "
+                   "CONTNBR CONTYP",
  "baseline_bc001": "PARTY_ID CMNPNTNBR OUTCDE INNCDE PAFIND ADRBFPNBR ADRBLDNAM ADRBLDNBR COUISOCDE ADRDPDTHF ADRTHF ADRTWN SUBBLDNAM DVYPNTSFX GEOTYPCPP ADRDCT ADRBOXNBR ADRDPDDCT"}
 TARGET = {
  "BA000": "CUSNBR CUSCAT IDCHKSTA INCIDENTAL_PAN LOAD_TIMESTAMP",
@@ -97,6 +98,15 @@ def phones(party_id):
     return {"work_phone": work, "mobile_phone": mobile, "other_phone": None}
 
 
+def baseline_contact(party_id):
+    """What CIS holds today: one number, mobile first, then work, with its category. Derived from the party's clean numbers,
+    so a mobile that the new source now files as 'other' (scenario S18) is still a MOB number in the baseline."""
+    ph = phones(party_id)
+    if ph["mobile_phone"]: return {"CONTNBR": ph["mobile_phone"], "CONTYP": "MOB"}
+    if ph["work_phone"]: return {"CONTNBR": ph["work_phone"], "CONTYP": "WRK"}
+    return {"CONTNBR": None, "CONTYP": None}
+
+
 def source_rows(R, parties):
     """CLEAN VM source rows: one row per party per table, valid formats, canonical codes.
     Every defect shown in the demo is planted afterwards by a scenario (scenarios/*.toml)."""
@@ -147,7 +157,7 @@ def baseline_rows(R, parties):
             "MRTSTA": ("C" if p["mar"] == "P" else p["mar"]) if R.random() < .25 else None,
             "NINNBR": (nin_prefix(R) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")) if R.random() < .12 else None,
             "COUBIRISO": p["cob"][0] if R.random() < .55 else None, "COUNAT1": None, "COUNAT2": None,
-            "CUSINI": "", "DNPFACIND": "", "DNPINTIND": "", "NOTFAXIND": "", "NOTSMSMKT": ""})
+            "CUSINI": "", "DNPFACIND": "", "DNPINTIND": "", "NOTFAXIND": "", "NOTSMSMKT": "", **baseline_contact(p["party_id"])})
         if R.random() < .10: continue                                  # no address on file
         reg = p["region"]
         rows["baseline_bc001"].append({"PARTY_ID": p["party_id"], "CMNPNTNBR": None, "OUTCDE": f"{R.choice(reg[2])}{R.randint(1, 20)}",
