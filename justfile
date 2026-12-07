@@ -12,6 +12,10 @@ setup:
 serve *args:
     uv run python -m smig.serve {{args}}
 
+# Open the executive interactive presentation in the default browser.
+present:
+    open executive_presentation.html
+
 # Run the whole pipeline, auto-accepting every mapping proposal.
 run-all:
     uv run python -m smig.workflow run-all --accept-all

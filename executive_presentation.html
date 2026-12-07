@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agentic Business Data Profiling — Solution Visualisation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;600&display=swap" />
+  <style>
+    /* IBM Carbon g10 (light) / g100 (dark) — matching index.html */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f4f4f4, #161616);
+      --layer: light-dark(#ffffff, #262626);
+      --layer2: light-dark(#e8e8e8, #393939);
+      --ink: light-dark(#161616, #f4f4f4);
+      --mute: light-dark(#525252, #c6c6c6);
+      --line: light-dark(#e0e0e0, #393939);
+      --strong: light-dark(#8d8d8d, #6f6f6f);
+      --acc: light-dark(#0f62fe, #78a9ff);
+      --accbg: light-dark(#edf5ff, #001d6c);
+      --good: light-dark(#198038, #42be65);
+      --goodbg: light-dark(#defbe6, #044317);
+      --warn: light-dark(#8e6a00, #f1c21b);
+      --warnbg: light-dark(#fcf4d6, #3d3200);
+      --bad: light-dark(#da1e28, #fa4d56);
+      --badbg: light-dark(#fff1f1, #520408);
+      --purple: light-dark(#8a3ffc, #be95ff);
+      --yellow: #f1c21b;
+      --shell: #161616;
+      --shellink: #f4f4f4;
+      --t-blue: light-dark(#d0e2ff, #0043ce);
+      --t-blue-i: light-dark(#0043ce, #d0e2ff);
+      --t-purple: light-dark(#e8daff, #6929c4);
+      --t-purple-i: light-dark(#6929c4, #e8daff);
+      --t-green: light-dark(#a7f0ba, #0e6027);
+      --t-green-i: light-dark(#0e6027, #a7f0ba);
+      --t-red: light-dark(#ffd7d9, #a2191f);
+      --t-red-i: light-dark(#a2191f, #ffd7d9);
+      --t-warm: light-dark(#fcf4d6, #684e00);
+      --t-warm-i: light-dark(#684e00, #fcf4d6);
+      --t-gray: light-dark(#e0e0e0, #525252);
+      --t-gray-i: light-dark(#393939, #e0e0e0);
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; min-width: 0; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 14px/1.45 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+      letter-spacing: .16px;
+      overflow-x: clip;
+    }
+    code, pre, .mono { font-family: 'IBM Plex Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    header { background: var(--shell); color: var(--shellink); border-bottom: 1px solid #393939; position: sticky; top: 0; z-index: 30; }
+    .shell { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 max(16px, 2vw); font-size: 14px; }
+    .shell b { font-weight: 600; white-space: nowrap; }
+    .shell .ctx { color: #c6c6c6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .shell-right { margin-left: auto; display: flex; align-items: center; gap: 1px; }
+    .shell-btn {
+      height: 48px; padding: 0 14px; background: transparent; color: #f4f4f4; border: 0;
+      font: 400 13px 'IBM Plex Sans', sans-serif; cursor: pointer; white-space: nowrap;
+      border-left: 1px solid #393939;
+    }
+    .shell-btn:hover { background: #393939; }
+    .shell-btn:disabled { opacity: .35; cursor: default; }
+
+    nav { background: var(--layer); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+    nav .in { display: flex; padding: 0 max(16px, 2vw); width: max-content; }
+    nav button.nav-tab {
+      display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 46px;
+      border: 0; border-bottom: 3px solid transparent; background: transparent;
+      color: var(--mute); font: 400 14px 'IBM Plex Sans', sans-serif; cursor: pointer; white-space: nowrap;
+    }
+    nav button.nav-tab:hover { background: var(--layer2); color: var(--ink); }
+    nav button.nav-tab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--acc); }
+    nav button.nav-tab .n { font-size: 12px; color: var(--strong); font-weight: 400; }
+
+    main { padding: 24px max(16px, 2vw) 48px; max-width: 1584px; margin: 0 auto; }
+    .view-panel { animation: fadeSlide .18s ease-out; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    h1 { font-size: clamp(24px, 2.8vw, 36px); line-height: 1.15; font-weight: 300; letter-spacing: -.01em; margin: 0 0 8px; }
+    h2 { font-size: 20px; line-height: 1.3; font-weight: 400; margin: 0 0 4px; }
+    h3 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+    .lede { color: var(--mute); font-size: 15px; margin: 0 0 20px; max-width: 82ch; }
+    .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .32px; color: var(--mute); text-transform: uppercase; margin: 0 0 6px; }
+    .note { font-size: 13px; color: var(--mute); }
+
+    .card { background: var(--layer); padding: 16px 20px 20px; margin-bottom: 16px; border: 1px solid var(--line); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-bottom: 20px; }
+    .kpi { background: var(--layer); padding: 14px 16px; }
+    .kpi b { display: block; font-size: clamp(24px, 2.4vw, 32px); font-weight: 300; line-height: 1.15; }
+    .kpi small { color: var(--mute); font-size: 12px; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .grid2eq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-bottom: 16px; }
+    @media (max-width: 960px) { .grid2, .grid2eq, .grid6 { grid-template-columns: 1fr; } .shell .ctx { display: none; } }
+
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button.btn {
+      font: 400 14px 'IBM Plex Sans', sans-serif; height: 40px; padding: 0 16px; border: 0;
+      cursor: pointer; background: var(--acc); color: #fff; white-space: nowrap;
+    }
+    button.btn:hover { filter: brightness(1.08); }
+    button.btn.ghost { background: transparent; color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+    button.btn.danger { background: transparent; color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+    button.btn.sec { background: var(--layer2); color: var(--ink); }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); }
+    .seg button {
+      font: 400 13px 'IBM Plex Sans', sans-serif; height: 36px; padding: 0 14px; border: 0;
+      background: var(--layer); color: var(--ink); cursor: pointer; border-right: 1px solid var(--line);
+    }
+    .seg button:last-child { border-right: 0; }
+    .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+
+    .tag { display: inline-block; border-radius: 24px; padding: 2px 10px; font-size: 12px; line-height: 18px; white-space: nowrap; background: var(--t-gray); color: var(--t-gray-i); font-weight: 500; }
+    .tag.blue { background: var(--t-blue); color: var(--t-blue-i); }
+    .tag.purple { background: var(--t-purple); color: var(--t-purple-i); }
+    .tag.green { background: var(--t-green); color: var(--t-green-i); }
+    .tag.red { background: var(--t-red); color: var(--t-red-i); }
+    .tag.warm { background: var(--t-warm); color: var(--t-warm-i); }
+
+    .verdict { padding: 12px 16px; background: var(--accbg); color: var(--ink); border-left: 3px solid var(--acc); margin-top: 12px; font-size: 13px; }
+    .verdict.warn { background: var(--warnbg); border-color: var(--warn); }
+
+    .tile-btn {
+      background: var(--layer); border: 0; border-top: 3px solid transparent;
+      padding: 12px 14px; text-align: left; cursor: pointer; color: var(--ink);
+      font: 400 13px 'IBM Plex Sans', sans-serif;
+    }
+    .tile-btn:hover { background: var(--layer2); }
+    .tile-btn.on { background: var(--accbg); border-top-color: var(--acc); }
+    .tile-btn b { display: block; font-weight: 600; margin-bottom: 2px; }
+    .tile-btn small { color: var(--mute); font-size: 12px; }
+
+    .carbon-grid-bg {
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .flow-edge { fill: none; stroke-width: 2; transition: stroke 200ms ease, opacity 200ms ease; }
+    .flow-dash { stroke-dasharray: 6 6; animation: dashMove 1.4s linear infinite; }
+    @keyframes dashMove { to { stroke-dashoffset: -24; } }
+    .arch-node { cursor: pointer; transition: opacity 180ms ease; }
+    .arch-node:hover rect.node-box { stroke: var(--acc); stroke-width: 2; }
+
+    .flow-bars { display: grid; gap: 16px; }
+    .flow-bars .row { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+    .flow-bars .lbl { font-weight: 600; font-size: 13px; }
+    .flow-bars .lbl small { display: block; font-weight: 400; color: var(--mute); }
+    .bar { display: flex; height: 28px; background: var(--layer2); }
+    .bar i { display: block; height: 100%; position: relative; }
+    .bar i span { position: absolute; left: 6px; top: 5px; font-size: 12px; font-style: normal; color: #fff; white-space: nowrap; }
+    .b-loaded { background: var(--acc); }
+    .b-collapsed { background: var(--purple); }
+    .b-held { background: var(--yellow); }
+    .b-held span { color: #161616 !important; }
+    .b-rejected { background: var(--bad); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--mute); margin-top: 12px; }
+    .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .kv div { background: var(--layer); padding: 10px 12px; }
+    .kv b { display: block; font-size: 20px; font-weight: 300; }
+    .kv small { color: var(--mute); font-size: 12px; }
+
+    table.clean { border-collapse: collapse; width: 100%; font-size: 13px; }
+    table.clean th { text-align: left; padding: 8px 10px; background: var(--layer2); border-bottom: 1px solid var(--strong); font-weight: 600; }
+    table.clean td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      header, nav, .no-print { display: none !important; }
+      .view-panel { display: block !important; page-break-after: always; break-after: page; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="shell">
+      <b>Agentic Business Data Profiling</b>
+      <span class="ctx">Solution Visualisation · Ephemeral UI + Agentic Skills + Governed Reconciliation</span>
+      <div class="shell-right">
+        <button id="btn-theme" class="shell-btn" type="button">Dark theme</button>
+        <button id="btn-print" class="shell-btn" type="button">Print / PDF</button>
+        <button id="btn-prev" class="shell-btn" type="button">← Prev</button>
+        <span id="view-counter" class="shell-btn mono tabular" style="cursor:default; background:#262626;">1 / 4</span>
+        <button id="btn-next" class="shell-btn" type="button">Next →</button>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <div id="view-tabs" class="in"></div>
+  </nav>
+
+  <main>
+
+    <!-- VIEW 1: VALUE STREAM CHALLENGE -->
+    <section class="view-panel" data-label="The challenge" data-num="1">
+      <div class="flex-between" style="margin-bottom:16px;">
+        <div>
+          <div class="eyebrow">Data Products Value Stream · From rework loops to agentic flow</div>
+          <h1>Moving quality upstream eliminates ~12 downstream rework cycles</h1>
+          <p class="lede" style="margin-bottom:0;">
+            SME-led, low-fidelity requirements push data defects into coding, testing, UAT, and production. Our Agentic Data Profiling platform anchors
+            <strong>Stage 1 (Shape)</strong> and feeds <strong>Stage 2 (Define / DAX)</strong> and <strong>Stage 4 (Comparison testing)</strong> before ETL code is written.
+          </p>
+        </div>
+        <div class="seg" role="group" aria-label="Value stream mode">
+          <button type="button" data-vs="both" aria-pressed="true">Compare both</button>
+          <button type="button" data-vs="today" aria-pressed="false">Today (~12 loops)</button>
+          <button type="button" data-vs="target" aria-pressed="false">Target (agentic)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="carbon-grid-bg" style="border:1px solid var(--line); padding:16px; overflow-x:auto;">
+          <svg viewBox="0 0 1120 355" style="width:100%; min-width:780px; height:auto; display:block;">
+            <defs>
+              <marker id="arr-mute" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--mute)" /></marker>
+              <marker id="arr-bad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--bad)" /></marker>
+            </defs>
+            <g id="lane-today">
+              <text x="10" y="34" font-size="12" font-weight="600" fill="var(--ink)">TODAY</text>
+              <text x="10" y="50" font-size="11" fill="var(--mute)">SME-led, manual</text>
+              <line x1="234" y1="38" x2="256" y2="38" class="flow-edge" stroke="var(--mute)" marker-end="url(#arr-mute)" />
+              <line x1="366" y1="38" x2="392" y2="38" class="flow-edge" stroke="var(--mute)" marker-end="url(#arr-mute)" />
+              <line x1="502" y1="38" x2="528" y2="38" class="flow-edge" stroke="var(--mute)" marker-end="url(#arr-mute)" />
+              <line x1="638" y1="38" x2="664" y2="38" class="flow-edge" stroke="var(--mute)" marker-end="url(#arr-mute)" />
+              <line x1="774" y1="38" x2="800" y2="38" class="flow-edge" stroke="var(--mute)" marker-end="url(#arr-mute)" />
+              <line x1="910" y1="38" x2="936" y2="38" class="flow-edge" stroke="var(--mute)" marker-end="url(#arr-mute)" />
+              <g transform="translate(114,14)"><rect width="120" height="48" fill="var(--layer)" stroke="var(--line)" /><text x="60" y="21" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">SME knowledge</text><text x="60" y="36" text-anchor="middle" font-size="10" fill="var(--mute)">&amp; requirements</text></g>
+              <g transform="translate(260,14)"><rect width="106" height="48" fill="var(--layer)" stroke="var(--line)" /><text x="53" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Data mapping</text></g>
+              <g transform="translate(396,14)"><rect width="106" height="48" fill="var(--layer)" stroke="var(--warn)" stroke-width="2" /><text x="53" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Coding L0 + L2</text></g>
+              <g transform="translate(532,14)"><rect width="106" height="48" fill="var(--layer)" stroke="var(--line)" /><text x="53" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Testing (all sorts)</text></g>
+              <g transform="translate(668,14)"><rect width="106" height="48" fill="var(--layer)" stroke="var(--line)" /><text x="53" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">UAT</text></g>
+              <g transform="translate(804,14)"><rect width="106" height="48" fill="var(--layer)" stroke="var(--line)" /><text x="53" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Deploy</text></g>
+              <g transform="translate(940,14)"><rect width="150" height="48" fill="var(--badbg)" stroke="var(--bad)" stroke-width="1.5" /><text x="75" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="var(--bad)">Production issues</text></g>
+              <path d="M 585 62 L 585 88 L 474 88 L 474 66" class="flow-edge flow-dash" stroke="var(--bad)" marker-end="url(#arr-bad)" />
+              <text x="530" y="102" text-anchor="middle" font-size="11" font-weight="600" fill="var(--bad)">~5 iterations</text>
+              <path d="M 721 62 L 721 114 L 448 114 L 448 66" class="flow-edge flow-dash" stroke="var(--bad)" marker-end="url(#arr-bad)" />
+              <text x="585" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="var(--bad)">~5 iterations (UAT rework)</text>
+              <path d="M 1015 62 L 1015 140 L 422 140 L 422 66" class="flow-edge flow-dash" stroke="var(--bad)" marker-end="url(#arr-bad)" />
+              <text x="720" y="154" text-anchor="middle" font-size="11" font-weight="600" fill="var(--bad)">~2 iterations (3–4 wks standby)</text>
+              <circle r="4" fill="var(--bad)"><animateMotion dur="2.1s" repeatCount="indefinite" path="M 585 62 L 585 88 L 474 88 L 474 66" /></circle>
+              <circle r="4" fill="var(--bad)"><animateMotion dur="2.8s" repeatCount="indefinite" path="M 721 62 L 721 114 L 448 114 L 448 66" /></circle>
+              <circle r="4" fill="var(--bad)"><animateMotion dur="3.5s" repeatCount="indefinite" path="M 1015 62 L 1015 140 L 422 140 L 422 66" /></circle>
+            </g>
+            <line x1="10" y1="176" x2="1100" y2="176" stroke="var(--strong)" stroke-dasharray="4 4" />
+            <g id="lane-target">
+              <text x="10" y="218" font-size="12" font-weight="600" fill="var(--acc)">TARGET</text>
+              <text x="10" y="234" font-size="11" fill="var(--mute)">Agentic, standardised</text>
+              <rect x="108" y="186" width="218" height="84" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 4" />
+              <text x="217" y="286" text-anchor="middle" font-size="11" font-weight="600" fill="var(--acc)">▲ AGENTIC DATA PROFILING SOLUTION</text>
+              <rect x="654" y="186" width="110" height="84" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="5 4" />
+              <text x="709" y="286" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--good)">▲ Reconcile &amp; verify</text>
+              <path d="M 118 224 L 1075 224" class="flow-edge flow-dash" stroke="var(--acc)" />
+              <circle r="4.5" fill="var(--acc)"><animateMotion dur="3.2s" repeatCount="indefinite" path="M 118 224 L 1075 224" /></circle>
+              <circle r="4.5" fill="var(--good)"><animateMotion dur="3.2s" begin="1.6s" repeatCount="indefinite" path="M 118 224 L 1075 224" /></circle>
+              <g transform="translate(114,196)"><rect width="100" height="56" fill="var(--acc)" /><text x="50" y="25" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">Data Profiling</text><text x="50" y="40" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">Agents</text></g>
+              <g transform="translate(222,196)"><rect width="98" height="56" fill="var(--purple)" /><text x="49" y="25" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">DAX /</text><text x="49" y="40" text-anchor="middle" font-size="10" fill="#ffffff">Mapping spec</text></g>
+              <g transform="translate(332,196)"><rect width="98" height="56" fill="var(--layer)" stroke="var(--acc)" stroke-width="1.5" /><text x="49" y="25" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Standardised</text><text x="49" y="40" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">data mapping</text></g>
+              <g transform="translate(442,196)"><rect width="96" height="56" fill="var(--layer)" stroke="var(--line)" /><text x="48" y="25" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Code gen</text><text x="48" y="40" text-anchor="middle" font-size="10" fill="var(--mute)">agents</text></g>
+              <g transform="translate(550,196)"><rect width="96" height="56" fill="var(--layer)" stroke="var(--line)" /><text x="48" y="25" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Functional</text><text x="48" y="40" text-anchor="middle" font-size="10" fill="var(--mute)">test agents</text></g>
+              <g transform="translate(658,196)"><rect width="102" height="56" fill="var(--layer)" stroke="var(--good)" stroke-width="1.5" /><text x="51" y="25" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">Comparison</text><text x="51" y="40" text-anchor="middle" font-size="10" font-weight="600" fill="var(--good)">framework</text></g>
+              <g transform="translate(772,196)"><rect width="74" height="56" fill="var(--bg)" stroke="var(--line)" /><text x="37" y="33" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">UAT</text></g>
+              <g transform="translate(858,196)"><rect width="78" height="56" fill="var(--bg)" stroke="var(--line)" /><text x="39" y="33" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Deploy</text></g>
+              <g transform="translate(948,196)"><rect width="142" height="56" fill="var(--goodbg)" stroke="var(--good)" stroke-width="1.5" /><text x="71" y="26" text-anchor="middle" font-size="11" font-weight="600" fill="var(--good)">Production</text><text x="71" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="var(--good)">more stable</text></g>
+              <g transform="translate(114, 318)">
+                <rect width="12" height="12" fill="var(--acc)" /><text x="18" y="10" font-size="11" fill="var(--mute)">Profiling &amp; mapping core</text>
+                <rect x="195" width="12" height="12" fill="var(--bg)" stroke="var(--line)" /><text x="213" y="10" font-size="11" fill="var(--mute)">Existing step</text>
+                <line x1="320" y1="6" x2="350" y2="6" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 4" /><text x="358" y="10" font-size="11" fill="var(--bad)">Rework loop eliminated (~12 iterations)</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div id="vs-stage-tabs" class="grid6"></div>
+      <div id="vs-stage-card" class="card"></div>
+    </section>
+
+    <!-- VIEW 2: ANIMATED SOLUTION ARCHITECTURE -->
+    <section class="view-panel hidden" data-label="Solution architecture" data-num="2">
+      <div class="flex-between" style="margin-bottom:16px;">
+        <div>
+          <div class="eyebrow">Animated interactive flow · Agentic AI + Ephemeral UI</div>
+          <h1>How the Data Profiling platform turns schemas &amp; metadata into governed decisions</h1>
+        </div>
+        <div class="ctl">
+          <button id="sim-play" type="button" class="btn">▶ Simulate flow</button>
+          <button id="sim-step" type="button" class="btn sec">Step next →</button>
+          <button id="toggle-blind" type="button" class="btn ghost">Evidence boundary: OFF</button>
+          <button id="toggle-gate" type="button" class="btn ghost">Steward gate: APPROVED</button>
+        </div>
+      </div>
+
+      <div id="arch-steps" class="grid6"></div>
+
+      <div class="grid2">
+        <div class="card" style="padding:14px;">
+          <div class="carbon-grid-bg" style="border:1px solid var(--line); padding:10px; overflow-x:auto;">
+            <svg viewBox="0 0 880 500" style="width:100%; min-width:660px; height:auto; display:block;">
+              <defs>
+                <marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--acc)" /></marker>
+                <marker id="a-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--good)" /></marker>
+                <marker id="a-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warn)" /></marker>
+                <marker id="a-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--bad)" /></marker>
+              </defs>
+
+              <g id="blind-wall" opacity="0.28">
+                <rect x="200" y="10" width="445" height="318" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="7 5" />
+                <text x="422" y="27" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--warn)">EVIDENCE-ONLY PROFILING ZONE (Findings derive strictly from data + metadata)</text>
+              </g>
+
+              <path d="M 175 110 C 200 110, 195 165, 225 165" class="flow-edge flow-dash" stroke="var(--warn)" marker-end="url(#a-warn)" />
+              <path d="M 175 268 C 215 268, 220 205, 240 205" class="flow-edge flow-dash" stroke="var(--acc)" marker-end="url(#a-blue)" />
+              <path d="M 305 190 L 305 215" class="flow-edge flow-dash" stroke="var(--acc)" marker-end="url(#a-blue)" />
+              <path d="M 385 255 L 435 255" class="flow-edge flow-dash" stroke="var(--acc)" marker-end="url(#a-blue)" />
+              <path d="M 520 115 C 450 115, 345 170, 330 215" class="flow-edge flow-dash" stroke="var(--purple)" marker-end="url(#a-blue)" />
+              <path d="M 605 115 C 655 115, 675 165, 680 215" class="flow-edge flow-dash" stroke="var(--purple)" marker-end="url(#a-blue)" />
+              <path d="M 615 255 L 665 255" class="flow-edge flow-dash" stroke="var(--warn)" marker-end="url(#a-warn)" />
+              <path id="e-gate-load" d="M 755 305 C 755 348, 575 335, 555 375" class="flow-edge flow-dash" stroke="var(--good)" marker-end="url(#a-green)" />
+              <path d="M 95 160 L 95 430 L 245 430" class="flow-edge flow-dash" stroke="var(--warn)" marker-end="url(#a-warn)" />
+              <path d="M 435 425 L 395 425" class="flow-edge flow-dash" stroke="var(--good)" marker-end="url(#a-green)" />
+              <path d="M 615 425 L 665 425" class="flow-edge flow-dash" stroke="var(--good)" marker-end="url(#a-green)" />
+
+              <circle r="4" fill="var(--warn)"><animateMotion dur="2s" repeatCount="indefinite" path="M 175 110 C 200 110, 195 165, 225 165" /></circle>
+              <circle r="4" fill="var(--acc)"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 175 268 C 215 268, 220 205, 240 205" /></circle>
+              <circle r="4" fill="var(--acc)"><animateMotion dur="1.6s" repeatCount="indefinite" path="M 385 255 L 435 255" /></circle>
+              <circle r="4" fill="var(--warn)"><animateMotion dur="1.8s" repeatCount="indefinite" path="M 615 255 L 665 255" /></circle>
+              <circle id="pkt-gate" r="4.5" fill="var(--good)"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 755 305 C 755 348, 575 335, 555 375" /></circle>
+              <circle r="4" fill="var(--warn)"><animateMotion dur="3.4s" repeatCount="indefinite" path="M 95 160 L 95 430 L 245 430" /></circle>
+              <circle id="pkt-out" r="4.5" fill="var(--good)"><animateMotion dur="1.8s" repeatCount="indefinite" path="M 615 425 L 665 425" /></circle>
+
+              <g class="arch-node" data-node="scenarios" transform="translate(20, 52)">
+                <rect class="node-box" width="155" height="106" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="155" height="4" fill="var(--yellow)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--warn)">SCENARIO MODELLING</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">Scenario &amp; hypothesis suite</text>
+                <text x="10" y="57" font-size="10.5" fill="var(--mute)">18 business scenarios (S01–S18)</text>
+                <text x="10" y="73" font-size="10.5" fill="var(--mute)">H1–H6 analytical fixtures</text>
+                <text x="10" y="94" font-size="9.5" font-family="IBM Plex Mono, monospace" fill="var(--warn)">scenarios/*.toml</text>
+              </g>
+
+              <g class="arch-node" data-node="metadata" transform="translate(20, 215)">
+                <rect class="node-box" width="155" height="100" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="155" height="4" fill="var(--strong)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--mute)">KNOWLEDGE CONTRACTS</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">10 YAML rule sets</text>
+                <text x="10" y="57" font-size="10.5" fill="var(--mute)">Dictionaries, keys, scope</text>
+                <text x="10" y="73" font-size="10.5" fill="var(--mute)">Crosswalks, C01–C18, PII</text>
+                <text x="10" y="91" font-size="9.5" font-family="IBM Plex Mono, monospace" fill="var(--acc)">Click to view all 10 →</text>
+              </g>
+
+              <g class="arch-node" data-node="databases" transform="translate(225, 110)">
+                <rect class="node-box" width="160" height="80" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="160" height="4" fill="var(--strong)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--acc)">CONNECTED SCHEMAS</text>
+                <text x="10" y="39" font-size="12" font-weight="600" fill="var(--ink)">Source + baselines</text>
+                <text x="10" y="55" font-size="10.5" fill="var(--mute)">4 source tables (4,295 rows)</text>
+                <text x="10" y="70" font-size="10.5" fill="var(--muted)">3 CIS snapshots · 1k parties</text>
+              </g>
+
+              <g class="arch-node" data-node="profiler" transform="translate(225, 215)">
+                <rect class="node-box" width="160" height="92" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="160" height="4" fill="var(--acc)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--acc)">STAGE 1 · SHAPE</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">Business profiler</text>
+                <text x="10" y="57" font-size="10.5" fill="var(--mute)">Grain, fan-out, NULL/blank</text>
+                <text x="10" y="73" font-size="10.5" fill="var(--mute)">C01–C18, H1–H6, 12 dims</text>
+              </g>
+
+              <g class="arch-node" data-node="mapper" transform="translate(435, 215)">
+                <rect class="node-box" width="180" height="92" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="180" height="4" fill="var(--acc)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--acc)">STAGE 2 · DEFINE</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">Mapping &amp; lineage engine</text>
+                <text x="10" y="57" font-size="10.5" fill="var(--mute)">43 targets · 10 taxonomy tags</text>
+                <text x="10" y="73" font-size="10.5" fill="var(--mute)">Python + Databricks SQL + CSV</text>
+              </g>
+
+              <g class="arch-node" data-node="skills" transform="translate(455, 52)">
+                <rect class="node-box" width="195" height="92" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="195" height="4" fill="var(--purple)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--purple)">AGENTIC AI LAYER</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">7 profiling agent skills</text>
+                <text x="10" y="57" font-size="10.5" fill="var(--mute)">profile · propose · review · load</text>
+                <text x="10" y="73" font-size="10.5" fill="var(--mute)">segment · refresh · model-scenario</text>
+              </g>
+
+              <g class="arch-node" data-node="ui" transform="translate(665, 208)">
+                <rect id="gate-rect" class="node-box" width="190" height="102" fill="var(--layer)" stroke="var(--good)" stroke-width="1.5" />
+                <rect id="gate-header" width="190" height="4" fill="var(--good)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--acc)">EPHEMERAL UI</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">Workbench &amp; steward gate</text>
+                <text x="10" y="57" font-size="10.5" fill="var(--mute)">Stage-gated or portable replay</text>
+                <text id="gate-status-svg" x="10" y="75" font-size="10.5" font-weight="600" fill="var(--good)">27 accept · 1 defer · Gate open</text>
+                <text x="10" y="92" font-size="9.5" font-family="IBM Plex Mono, monospace" fill="var(--muted)">decisions.json + audit.jsonl</text>
+              </g>
+
+              <g class="arch-node" data-node="verify" transform="translate(245, 378)">
+                <rect class="node-box" width="150" height="92" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="150" height="4" fill="var(--yellow)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--warn)">COVERAGE AUDIT</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">Scenario verification</text>
+                <text x="10" y="57" font-size="10.5" fill="var(--mute)">18 / 18 scenarios verified</text>
+                <text x="10" y="73" font-size="10.5" fill="var(--mute)">100% detection &amp; mapping</text>
+              </g>
+
+              <g class="arch-node" data-node="reconcile" transform="translate(435, 378)">
+                <rect class="node-box" width="180" height="92" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="180" height="4" fill="var(--good)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--good)">STAGE 4 · TEST</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">Load &amp; reconciliation</text>
+                <text x="10" y="57" font-size="10" fill="var(--mute)">BA000 988 · BA001 988 · BC001 868</text>
+                <text x="10" y="73" font-size="10.5" font-weight="600" fill="var(--good)">53 controls · 0 unexplained</text>
+              </g>
+
+              <g class="arch-node" data-node="outputs" transform="translate(665, 378)">
+                <rect class="node-box" width="190" height="92" fill="var(--layer)" stroke="var(--line)" />
+                <rect width="190" height="4" fill="var(--purple)" />
+                <text x="10" y="20" font-size="10" font-weight="600" fill="var(--purple)">PII-SAFE OUTPUTS</text>
+                <text x="10" y="40" font-size="12" font-weight="600" fill="var(--ink)">Readout &amp; DAX feed</text>
+                <text x="10" y="57" font-size="10" fill="var(--mute)">report_data.js (n&lt;10 suppressed)</text>
+                <text x="10" y="73" font-size="10" fill="var(--mute)">mapping_spec.csv → DAX / build</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div id="node-inspector" class="card"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: VISUAL SCENARIOS -->
+    <section class="view-panel hidden" data-label="Scenarios brought to life" data-num="3">
+      <div class="flex-between" style="margin-bottom:16px;">
+        <div>
+          <div class="eyebrow">Key profiling techniques &amp; scenarios</div>
+          <h1>Visual breakdown of migration traps caught before build</h1>
+        </div>
+        <div id="vis-scen-tabs" class="seg"></div>
+      </div>
+      <div id="vis-scen-stage" class="card"></div>
+    </section>
+
+    <!-- VIEW 4: METADATA CONTRACTS, SKILLS & 53 CONTROLS -->
+    <section class="view-panel hidden" data-label="Controls, metadata &amp; skills" data-num="4">
+      <div style="margin-bottom:16px;">
+        <div class="eyebrow">Governance, knowledge base &amp; assurance</div>
+        <h1>10 declarative rule contracts, 7 agentic skills, and 53 reconciliation controls</h1>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><b>10</b><small>YAML metadata contracts (zero hardcoded rules)</small></div>
+        <div class="kpi"><b>7</b><small>Domain-constrained agentic profiling skills</small></div>
+        <div class="kpi"><b>53</b><small>Automated controls (51 pass, 2 explained, 0 fail)</small></div>
+        <div class="kpi"><b>4,295</b><small>Source rows 100% conserved</small></div>
+      </div>
+
+      <!-- Row conservation + 53 Controls breakdown -->
+      <div class="grid2" style="margin-bottom:16px;">
+        <div class="card">
+          <h3>Where every source row went (<code>source = loaded + collapsed + held + rejected</code>)</h3>
+          <div id="proof-buckets" class="flow-bars" style="margin-top:14px;"></div>
+          <div class="legend">
+            <span><i class="b-loaded"></i>Loaded into L2</span>
+            <span><i class="b-collapsed"></i>Collapsed (exact repeat)</span>
+            <span><i class="b-held"></i>Held (needs decision)</span>
+            <span><i class="b-rejected"></i>Rejected (orphan key)</span>
+          </div>
+          <div class="kv" style="margin-top:16px;">
+            <div><b>100.0%</b><small>DTEBIR parallel (894/894)</small></div>
+            <div><b>100.0%</b><small>MRTSTA parallel (172/172)</small></div>
+            <div><b>100.0%</b><small>CONTNBR parallel (835/835)</small></div>
+            <div><b>95.8%</b><small>SEX parallel (37 U explained)</small></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Where the 53 reconciliation controls come from</h3>
+          <p class="note" style="margin-bottom:10px;">Every load executes 53 automated checks across 5 control layers—with 0 unexplained variances:</p>
+          <div id="controls-breakdown" style="border-top:1px solid var(--line);"></div>
+        </div>
+      </div>
+
+      <!-- 10 Metadata Contracts + 7 Agentic Skills -->
+      <div class="grid2eq">
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:10px;">
+            <h3 style="margin:0;">10 declarative metadata contracts (<code>metadata/*.yaml</code>)</h3>
+            <span class="tag blue">Read before data scan</span>
+          </div>
+          <p class="note" style="margin-bottom:10px;">Not hard-coded scenarios—these 10 configuration contracts define dictionaries, keys, rules, and privacy boundaries:</p>
+          <div id="metadata-list" style="border-top:1px solid var(--line);"></div>
+        </div>
+
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:10px;">
+            <h3 style="margin:0;">7 agentic profiling skills (<code>.claude/skills/</code>)</h3>
+            <span class="tag purple">Tool workflow</span>
+          </div>
+          <p class="note" style="margin-bottom:10px;">Each skill automates a discrete stage of the profiling, mapping, stewardship, and reconciliation lifecycle:</p>
+          <div id="proof-skills" style="border-top:1px solid var(--line);"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const views = Array.from(document.querySelectorAll('.view-panel'));
+      let curView = 0;
+      const tabsEl = document.getElementById('view-tabs');
+      const counterEl = document.getElementById('view-counter');
+      const prevBtn = document.getElementById('btn-prev');
+      const nextBtn = document.getElementById('btn-next');
+
+      views.forEach((v, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'nav-tab';
+        b.innerHTML = `<span class="n">${v.dataset.num}</span>${v.dataset.label}`;
+        b.addEventListener('click', () => setView(i));
+        tabsEl.appendChild(b);
+      });
+
+      function setView(i) {
+        curView = Math.max(0, Math.min(views.length - 1, i));
+        views.forEach((v, idx) => v.classList.toggle('hidden', idx !== curView));
+        Array.from(tabsEl.children).forEach((b, idx) => b.classList.toggle('on', idx === curView));
+        counterEl.textContent = `${curView + 1} / ${views.length}`;
+        prevBtn.disabled = curView === 0;
+        nextBtn.disabled = curView === views.length - 1;
+      }
+      prevBtn.addEventListener('click', () => setView(curView - 1));
+      nextBtn.addEventListener('click', () => setView(curView + 1));
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+      document.getElementById('btn-theme').addEventListener('click', (e) => {
+        const html = document.documentElement;
+        const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+        html.dataset.theme = next;
+        e.target.textContent = next === 'dark' ? 'Light theme' : 'Dark theme';
+      });
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'ArrowRight') setView(curView + 1);
+        else if (e.key === 'ArrowLeft') setView(curView - 1);
+      });
+
+      // View 1
+      let vsMode = 'both';
+      function renderVSMode() {
+        document.getElementById('lane-today').style.opacity = vsMode === 'target' ? '0.2' : '1';
+        document.getElementById('lane-target').style.opacity = vsMode === 'today' ? '0.2' : '1';
+        document.querySelectorAll('[data-vs]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vs === vsMode)));
+      }
+      document.querySelectorAll('[data-vs]').forEach(b => b.addEventListener('click', () => { vsMode = b.dataset.vs; renderVSMode(); }));
+      renderVSMode();
+
+      const vsStages = [
+        { num: '1', name: 'Shape', focus: 'Primary anchor',
+          today: 'Data BAs and engineers gather requirements from SMEs manually, relying on individual expertise. Requirements stay high-level and lack fidelity.',
+          target: 'Data Profiling Agents run functional & technical profiling over schemas, dictionaries & rules—surfacing segments, transform/exception scenarios, NULL/blank handling, and undocumented joins.' },
+        { num: '2', name: 'Define', focus: 'Direct feed (DAX)',
+          today: 'Mapping specs live in Excel/Word with free-text logic and no standards. Slow SME back-and-forth leads to wrong assumptions.',
+          target: 'Profiling outputs feed standardised mapping specs (mapping_spec.csv / DAX) with explicit ownership, lineage taxonomy (10 labels), SQL rules, and steward sign-off.' },
+        { num: '3', name: 'Build', focus: 'Upstream clarity',
+          today: 'Token-heavy non-agentic prompts and ambiguous specs drive ~5 code-fix cycles across L0 + L2.',
+          target: 'Unambiguous steward-approved mapping specs and deterministic Databricks SQL rules feed code generation cleanly without guesswork.' },
+        { num: '4', name: 'Test', focus: 'Reconcile & verify',
+          today: 'No unified testing strategy; tests do not trace to real data issues. UAT is slow and ad hoc (~5 iterations).',
+          target: 'Scenario-driven fixtures & comparison reconciliation prove every row (loaded/collapsed/held/rejected) and balance control automatically before UAT.' },
+        { num: '5', name: 'Deploy', focus: 'Governed release',
+          today: 'CI/CD pipelines for data are strong, but evidence and exception lineage sit outside the release.',
+          target: 'Automated tests (unit + UI checks + 18/18 scenario coverage + PII scan) attach evidence directly to release artifacts.' },
+        { num: '6', name: 'Close', focus: 'Stability',
+          today: 'Engineers stay on standby 3–4 weeks post-go-live with ~2 more code-fix cycles from production issues.',
+          target: 'Held/rejected exceptions are quarantined upfront with named owners—delivering calmer production launches and faster stabilisation.' }
+      ];
+      let activeVSStage = 0;
+      function renderVSStages() {
+        document.getElementById('vs-stage-tabs').innerHTML = vsStages.map((s, i) => `
+          <button type="button" data-vss="${i}" class="tile-btn ${i === activeVSStage ? 'on' : ''}">
+            <b>${s.num}. ${s.name}</b>
+            <small>${s.focus}</small>
+          </button>`).join('');
+        const cur = vsStages[activeVSStage];
+        document.getElementById('vs-stage-card').innerHTML = `
+          <div class="flex-between" style="border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:14px;">
+            <h3 style="margin:0;">Stage ${cur.num}: ${cur.name}</h3>
+            <span class="tag blue">${cur.focus}</span>
+          </div>
+          <div class="grid2eq">
+            <div style="border-left:3px solid var(--bad); padding:8px 14px; background:var(--bg);">
+              <div style="font-weight:600; color:var(--bad); margin-bottom:4px;">Today (manual / rework risk)</div>
+              <div class="note" style="color:var(--ink);">${cur.today}</div>
+            </div>
+            <div style="border-left:3px solid var(--acc); padding:8px 14px; background:var(--accbg);">
+              <div style="font-weight:600; color:var(--acc); margin-bottom:4px;">Target (with business data profiling)</div>
+              <div class="note" style="color:var(--ink);">${cur.target}</div>
+            </div>
+          </div>`;
+        document.querySelectorAll('[data-vss]').forEach(el => el.addEventListener('click', () => { activeVSStage = Number(el.dataset.vss); renderVSStages(); }));
+      }
+      renderVSStages();
+
+      // View 2: Animated Architecture
+      const nodeDetails = {
+        scenarios: { title: 'Scenario & hypothesis modelling', badge: 'scenarios/*.toml · smig/hypotheses.py', vs: 'Edge-case & hypothesis validation', tag: 'warm',
+          desc: 'Models 18 real-world migration and data-quality scenarios (S01–S18) plus 6 business hypotheses (H1–H6)—covering grain conflicts, date masks, layer drift, orphan keys, and joint-balance double-counting.',
+          metrics: ['18 scenarios covering keys, formats, layers, consent & finance', 'H1–H6 analytical hypotheses with honest provenance status', 'Extensible 1-file TOML specification per new scenario'] },
+        metadata: { title: '10 declarative YAML rule contracts', badge: 'metadata/*.yaml (10 files)', vs: 'Stage 1 (Shape) & Stage 2 (Define)', tag: 'gray',
+          desc: 'Not hard-coded scenarios—these 10 YAML contracts tell the profiler everything known upfront before reading a single data row, separating business rules from Python/SQL code:',
+          metrics: [
+            '1. source_dictionary.yaml (column meaning for semantic matching)',
+            '2. target_dictionary.yaml (BA000/BA001/BC001 types & transforms)',
+            '3. key_roles.yaml (multi-key tables: ets_party_id vs cdm_party_id)',
+            '4. lineage_scope.yaml (agreed source tables & anchor grain)',
+            '5. crosswalks.yaml (gender, marital, country, contact code maps)',
+            '6. value_sets.yaml (ISO countries, date masks, sentinels, NIN regex)',
+            '7. validity.yaml (per-column validity screening checks)',
+            '8. business_rules.yaml (18 cross-table rules C01–C18)',
+            '9. privacy.yaml (PII classes withheld from exports)',
+            '10. segmentation.yaml (12 customer/account bands)'
+          ] },
+        databases: { title: 'Connected source, baseline & target schemas', badge: 'customer_savings_source · baseline_* · customer_savings_l2', vs: 'Stage 1 (Shape) inputs', tag: 'blue',
+          desc: 'Connects 4 source tables (4,295 source rows across 1,000 parties), 3 existing CIS baseline snapshots for parallel-run verification, and empty target schemas (BA000, BA001, BC001).',
+          metrics: ['personalcustdetails (1,212) · prep_cust_details (1,000)', 'ets_idv_sample_file (910) · paf_address_cleansed (1,173)', 'Segmentation grains: 1,000 / 1,600 / 1,800 / 11,520'] },
+        profiler: { title: 'Business data profiler', badge: 'smig/profiling.py · smig/sql/*.sql', vs: 'Stage 1 (Shape) execution', tag: 'blue',
+          desc: 'Measures column completeness (NULL vs blank separated), table grain & attribute conflicts, join fan-out, freshness, C01–C18 rules, H1–H6 hypotheses, and 12 segmentation dimensions strictly from the data.',
+          metrics: ['18 findings raised with named owners & decision asks', '10 failing + 2 review business checks', 'PII values masked; only shapes & counts reported'] },
+        mapper: { title: 'Mapping & lineage engine', badge: 'smig/rules.py · mapping_spec.csv', vs: 'Stage 2 (Define / DAX feed)', tag: 'blue',
+          desc: 'Scores candidates across 43 target fields, breaks ETS/CDM ties using profile validity evidence, flags ambiguities & key-review risks across 10 taxonomy categories, and emits Python + Databricks SQL rules.',
+          metrics: ['28 sourced proposals + 15 open/unmapped owner questions', '10 lineage taxonomy categories', 'Exports standard mapping_spec.csv for downstream DAX / build'] },
+        skills: { title: '7 agentic profiling skills', badge: '.claude/skills/*/SKILL.md', vs: 'Orchestrates Shape → Define → Review → Test', tag: 'purple',
+          desc: 'Domain-constrained AI skills turn stakeholder questions into reproducible profiling, mapping, stewardship, and reconciliation actions—enforcing zero-PII quoting and honest status labels:',
+          metrics: [
+            '1. profile-source — grain, completeness, fan-out & C01–C18 checks',
+            '2. propose-mapping — scores 43 targets & stops at steward gate',
+            '3. steward-review — walks pending decisions & logs audit.jsonl',
+            '4. reconcile-load — executes load, row buckets & 53 controls',
+            '5. business-segmentation — 12 bands, H1–H6, n<10 suppression',
+            '6. refresh-report — pipeline rerun, PII scan & validation checks',
+            '7. design-scenario — models new edge-case scenarios & verifies coverage'
+          ] },
+        ui: { title: 'Ephemeral UI & steward gate', badge: 'index.html · smig/serve.py', vs: 'Human-in-the-loop governance', tag: 'green',
+          desc: 'A stage-gated ephemeral Carbon workbench that runs live against connected databases or replays offline as a single portable artifact. Downstream load remains blocked until every sourced mapping is decided.',
+          metrics: ['27 accepted + 1 deferred (IDCHKSTA) in current run', 'Immutable audit trail in out/audit.jsonl', 'Zero-PII export safe for stakeholder review'] },
+        verify: { title: 'Coverage & assertion audit', badge: 'smig/verify.py', vs: 'Stage 4 (Regression assurance)', tag: 'warm',
+          desc: 'Independently checks that every modelled scenario (S01–S18) is detected by the profiler, tagged with the right mapping taxonomy, and accounted for in reconciliation.',
+          metrics: ['18 / 18 scenarios verified end-to-end', '100.0% detection rate across 15 data-anomaly scenarios', 'Fails CI if any rule or detector regresses'] },
+        reconcile: { title: 'Load, reconciliation & 53 controls', badge: 'smig/workflow.py', vs: 'Stage 4 (Comparison testing)', tag: 'green',
+          desc: 'Executes steward-approved mappings into BA000/BA001/BC001 and validates 53 automated controls across 5 layers (4 row identity + 5 target grain + 1 value outcome + 38 segmentation/balance + 5 parallel run):',
+          metrics: [
+            'Row identity (4): source = loaded + collapsed + held + rejected',
+            'Target grain (5): unique PKs; BA000/BA001/BC001 party alignment',
+            'Value outcomes (1): all field outcomes sum to rows; every NULL explained',
+            'Segmentation & balance (38): §5/§11 grains, holder shares = 1, n<10 suppression',
+            'Parallel run (5): DTEBIR/MRTSTA/CONTNBR 100%; SEX 95.8% (37 U explained)'
+          ] },
+        outputs: { title: 'PII-safe outputs & DAX feed', badge: 'report_data.js · mapping_spec.csv', vs: 'Feeds DAX / code gen + readout', tag: 'purple',
+          desc: 'Every output passes an automated token-level PII scan against all database identifiers and enforces n < 10 small-cell suppression, feeding standardised mapping specs downstream.',
+          metrics: ['0 PII leaks (scan fails build on any hit)', 'n < 10 small-cell suppression enforced', 'Portable aggregate readout + DAX-ready mapping CSV'] }
+      };
+
+      const archSteps = [
+        { title: '1. Model scenarios', nodes: ['scenarios', 'databases'], desc: 'Model 18 business & edge cases' },
+        { title: '2. Contracts & profile', nodes: ['metadata', 'databases', 'profiler'], desc: 'Read 10 YAMLs; profile data' },
+        { title: '3. Map & agent ask', nodes: ['profiler', 'mapper', 'skills'], desc: '43 targets + 7 agentic skills' },
+        { title: '4. Steward gate', nodes: ['mapper', 'ui', 'skills'], desc: 'Blocks load until signed off' },
+        { title: '5. Load & 53 controls', nodes: ['ui', 'reconcile', 'outputs'], desc: 'Row, balance & parallel checks' },
+        { title: '6. Verify coverage', nodes: ['scenarios', 'verify', 'reconcile'], desc: '18 / 18 scenarios verified' }
+      ];
+
+      let selectedNode = 'metadata', activeStep = -1, blindWallOn = false, gateApproved = true, simTimer = null;
+
+      function renderInspector() {
+        const n = nodeDetails[selectedNode];
+        document.getElementById('node-inspector').innerHTML = `
+          <div class="flex-between" style="border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:12px;">
+            <span class="tag ${n.tag}">${n.vs}</span>
+            <span class="note">Click any node</span>
+          </div>
+          <h3 style="margin-bottom:4px;">${n.title}</h3>
+          <div class="mono" style="color:var(--acc); font-size:12px; margin-bottom:12px;">${n.badge}</div>
+          <p style="margin:0 0 12px; color:var(--mute);">${n.desc}</p>
+          <div style="border-top:1px solid var(--line); padding-top:10px;">
+            <div class="eyebrow">Details &amp; breakdown</div>
+            <ul style="margin:6px 0 0; padding-left:18px; display:grid; gap:5px; font-size:12.5px;">
+              ${n.metrics.map(m => `<li>${m}</li>`).join('')}
+            </ul>
+          </div>`;
+        document.querySelectorAll('.arch-node').forEach(g => {
+          const highlighted = g.dataset.node === selectedNode || (activeStep >= 0 && archSteps[activeStep].nodes.includes(g.dataset.node));
+          g.style.opacity = (activeStep >= 0 && !highlighted) ? '0.32' : '1';
+        });
+      }
+
+      function renderArchSteps() {
+        document.getElementById('arch-steps').innerHTML = archSteps.map((st, i) => `
+          <button type="button" data-astep="${i}" class="tile-btn ${i === activeStep ? 'on' : ''}">
+            <b>${st.title}</b>
+            <small>${st.desc}</small>
+          </button>`).join('');
+        document.querySelectorAll('[data-astep]').forEach(el => el.addEventListener('click', () => {
+          stopSim(); activeStep = Number(el.dataset.astep); selectedNode = archSteps[activeStep].nodes[archSteps[activeStep].nodes.length - 1]; renderArchSteps(); renderInspector();
+        }));
+      }
+
+      function stopSim() { if (simTimer) { clearInterval(simTimer); simTimer = null; } document.getElementById('sim-play').textContent = '▶ Simulate flow'; }
+      document.getElementById('sim-play').addEventListener('click', () => {
+        if (simTimer) { stopSim(); return; }
+        document.getElementById('sim-play').textContent = '⏸ Pause';
+        activeStep = (activeStep + 1) % archSteps.length;
+        selectedNode = archSteps[activeStep].nodes[0]; renderArchSteps(); renderInspector();
+        simTimer = setInterval(() => { activeStep = (activeStep + 1) % archSteps.length; selectedNode = archSteps[activeStep].nodes[archSteps[activeStep].nodes.length - 1]; renderArchSteps(); renderInspector(); }, 2500);
+      });
+      document.getElementById('sim-step').addEventListener('click', () => { stopSim(); activeStep = (activeStep + 1) % archSteps.length; selectedNode = archSteps[activeStep].nodes[archSteps[activeStep].nodes.length - 1]; renderArchSteps(); renderInspector(); });
+      document.getElementById('toggle-blind').addEventListener('click', (e) => {
+        blindWallOn = !blindWallOn;
+        document.getElementById('blind-wall').setAttribute('opacity', blindWallOn ? '1' : '0.28');
+        e.target.textContent = blindWallOn ? 'Evidence boundary: ON' : 'Evidence boundary: OFF';
+      });
+      document.getElementById('toggle-gate').addEventListener('click', (e) => {
+        gateApproved = !gateApproved;
+        const gateEdge = document.getElementById('e-gate-load'), pktGate = document.getElementById('pkt-gate'), pktOut = document.getElementById('pkt-out');
+        const rect = document.getElementById('gate-rect'), hdr = document.getElementById('gate-header'), txt = document.getElementById('gate-status-svg');
+        if (gateApproved) {
+          e.target.textContent = 'Steward gate: APPROVED'; e.target.className = 'btn ghost';
+          gateEdge.setAttribute('stroke', 'var(--good)'); gateEdge.setAttribute('marker-end', 'url(#a-green)'); gateEdge.classList.add('flow-dash');
+          pktGate.style.display = 'block'; pktOut.style.display = 'block';
+          rect.setAttribute('stroke', 'var(--good)'); hdr.setAttribute('fill', 'var(--good)'); txt.setAttribute('fill', 'var(--good)'); txt.textContent = '27 accept · 1 defer · Gate open';
+        } else {
+          e.target.textContent = 'Steward gate: BLOCKED'; e.target.className = 'btn danger';
+          gateEdge.setAttribute('stroke', 'var(--bad)'); gateEdge.setAttribute('marker-end', 'url(#a-red)'); gateEdge.classList.remove('flow-dash');
+          pktGate.style.display = 'none'; pktOut.style.display = 'none';
+          rect.setAttribute('stroke', 'var(--bad)'); hdr.setAttribute('fill', 'var(--bad)'); txt.setAttribute('fill', 'var(--bad)'); txt.textContent = 'Pending decisions → Load blocked';
+        }
+      });
+      document.querySelectorAll('.arch-node').forEach(g => g.addEventListener('click', () => { stopSim(); activeStep = -1; selectedNode = g.dataset.node; renderArchSteps(); renderInspector(); }));
+      renderArchSteps(); renderInspector();
+
+      // View 3: Visual Scenarios
+      const visScenarios = [
+        { id: 'S01–S03 · Join fan-out', headline: '101 repeating party keys multiply a 1,000-party join into 1,436 rows', owner: 'Data owner',
+          ask: 'Confirm record grain and approve a current-record / effective-date rule before loading.',
+          svg: `<svg viewBox="0 0 640 180" style="width:100%; height:auto;"><rect x="14" y="25" width="165" height="130" fill="var(--layer)" stroke="var(--acc)" stroke-width="1.5"/><text x="96" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">personalcustdetails</text><text x="96" y="68" text-anchor="middle" font-size="10.5" fill="var(--mute)">1,212 rows / 1,000 keys</text><text x="96" y="90" text-anchor="middle" font-size="10.5" fill="var(--warn)">101 keys repeat (up to 4×)</text><text x="96" y="108" text-anchor="middle" font-size="10.5" fill="var(--bad)">12 marital conflicts</text><text x="96" y="132" text-anchor="middle" font-size="10" fill="var(--mute)">No effective dates</text><path d="M 182 90 L 245 90" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 4"/><text x="213" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--bad)">RAW JOIN</text><rect x="248" y="25" width="165" height="130" fill="var(--layer)" stroke="var(--warn)" stroke-width="1.5"/><text x="330" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">paf_address_cleansed</text><text x="330" y="68" text-anchor="middle" font-size="10.5" fill="var(--mute)">1,173 rows / 1,000 keys</text><text x="330" y="90" text-anchor="middle" font-size="10.5" fill="var(--warn)">120 multi-address parties</text><text x="330" y="108" text-anchor="middle" font-size="10.5" fill="var(--purple)">53 exact repeat loads</text><text x="330" y="132" text-anchor="middle" font-size="10" fill="var(--mute)">No effective dates</text><path d="M 416 90 L 465 90" stroke="var(--bad)" stroke-width="2"/><rect x="468" y="35" width="156" height="110" fill="var(--badbg)" stroke="var(--bad)" stroke-width="1.5"/><text x="546" y="66" text-anchor="middle" font-size="24" font-weight="300" fill="var(--bad)">1,436</text><text x="546" y="86" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Joined row pairs</text><text x="546" y="104" text-anchor="middle" font-size="10" fill="var(--mute)">+43.6% phantom inflation</text><text x="546" y="122" text-anchor="middle" font-size="10" fill="var(--good)">Fix: 200 collapsed · 24 held</text></svg>` },
+        { id: 'S04 · DOB formats', headline: 'Strict yyyy-MM-dd drops 35% of valid DOBs; format-aware + century rule rescues 1,151', owner: 'Data engineering + owner',
+          ask: 'Approve the per-row mask parser, century rule (-100 yrs if > as-of date), and NULL + exception handling for 26 sentinels/invalid dates.',
+          svg: `<svg viewBox="0 0 640 180" style="width:100%; height:auto;"><rect x="14" y="20" width="155" height="30" fill="var(--layer)" stroke="var(--line)"/><text x="24" y="39" font-size="10.5" fill="var(--ink)">yyyy-MM-dd: 728</text><rect x="14" y="56" width="155" height="30" fill="var(--layer)" stroke="var(--line)"/><text x="24" y="75" font-size="10.5" fill="var(--ink)">dd-MM-yyyy: 245</text><rect x="14" y="92" width="155" height="30" fill="var(--layer)" stroke="var(--line)"/><text x="24" y="111" font-size="10.5" fill="var(--ink)">yyyyMMdd: 89</text><rect x="14" y="128" width="155" height="30" fill="var(--warnbg)" stroke="var(--warn)"/><text x="24" y="147" font-size="10.5" fill="var(--warn)">MMM-dd-yy: 89 (55→2055!)</text><path d="M 174 50 L 250 50" stroke="var(--warn)" stroke-width="2"/><rect x="255" y="25" width="165" height="58" fill="var(--layer)" stroke="var(--warn)" stroke-width="1.5"/><text x="337" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="var(--warn)">Strict parser only</text><text x="337" y="66" text-anchor="middle" font-size="12" fill="var(--ink)">741 / 1,177 (63%)</text><path d="M 174 115 L 250 115" stroke="var(--good)" stroke-width="2"/><rect x="255" y="95" width="165" height="62" fill="var(--goodbg)" stroke="var(--good)" stroke-width="1.5"/><text x="337" y="118" text-anchor="middle" font-size="11" font-weight="600" fill="var(--good)">Format-aware + century</text><text x="337" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">1,151 / 1,177 (97.8%)</text><rect x="445" y="45" width="180" height="90" fill="var(--badbg)" stroke="var(--bad)" stroke-width="1.5"/><text x="535" y="72" text-anchor="middle" font-size="20" font-weight="300" fill="var(--bad)">26 exceptions</text><text x="535" y="93" text-anchor="middle" font-size="10.5" fill="var(--mute)">13 sentinels (1900-01-01)</text><text x="535" y="109" text-anchor="middle" font-size="10.5" fill="var(--mute)">+ 13 impossible dates → NULL</text></svg>` },
+        { id: 'S14 · Joint double-count', headline: 'Summing balances at relationship grain inflates savings by £1.56M & mortgages by £9.32M', owner: 'Finance + data owner',
+          ask: 'Mandate holder-share attribution (balance_attribution_share) and forbid re-summing account balances across relationship rows.',
+          svg: `<svg viewBox="0 0 640 180" style="width:100%; height:auto;"><rect x="18" y="25" width="180" height="130" fill="var(--layer)" stroke="var(--line)"/><text x="108" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">1,600 accounts</text><text x="108" y="70" text-anchor="middle" font-size="10.5" fill="var(--mute)">1,400 single-holder</text><text x="108" y="88" text-anchor="middle" font-size="10.5" fill="var(--warn)">200 joint (120 sav, 40 mtg)</text><text x="108" y="114" text-anchor="middle" font-size="10.5" fill="var(--acc)">= 1,800 relationship rows</text><text x="108" y="134" text-anchor="middle" font-size="10" fill="var(--mute)">400 rows share 200 joint accts</text><rect x="230" y="25" width="185" height="58" fill="var(--badbg)" stroke="var(--bad)" stroke-width="1.5"/><text x="242" y="47" font-size="10.5" font-weight="600" fill="var(--bad)">Naïve holder sum (wrong)</text><text x="242" y="67" font-size="14" font-weight="300" fill="var(--ink)">£10,498,306.99 (+£1.56M)</text><rect x="230" y="97" width="185" height="58" fill="var(--goodbg)" stroke="var(--good)" stroke-width="1.5"/><text x="242" y="119" font-size="10.5" font-weight="600" fill="var(--good)">Account / share attribution</text><text x="242" y="139" font-size="14" font-weight="300" fill="var(--ink)">£8,942,205.71 (§11 pass)</text><rect x="440" y="35" width="185" height="110" fill="var(--layer)" stroke="var(--warn)" stroke-width="1.5"/><text x="532" y="64" text-anchor="middle" font-size="11" font-weight="600" fill="var(--warn)">Mortgage exposure (H4)</text><text x="532" y="88" text-anchor="middle" font-size="16" font-weight="300" fill="var(--bad)">+£9,318,743.02</text><text x="532" y="108" text-anchor="middle" font-size="10" fill="var(--mute)">Overstated across 40 joint</text><text x="532" y="123" text-anchor="middle" font-size="10" fill="var(--mute)">mortgages if re-summed</text></svg>` },
+        { id: 'S18 · 3 contact numbers', headline: 'Target CONTNBR takes 1 number (MOB/WRK only): 347 dropped & 30 other-only at risk', owner: 'Business data steward',
+          ask: 'Approve mobile→work pick order and decide whether UK-mobile-shaped "other" numbers (21 customers) can be reclassified as MOB.',
+          svg: `<svg viewBox="0 0 640 180" style="width:100%; height:auto;"><rect x="16" y="22" width="150" height="38" fill="var(--layer)" stroke="var(--acc)"/><text x="91" y="45" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">mobile_phone (MOB)</text><rect x="16" y="70" width="150" height="38" fill="var(--layer)" stroke="var(--acc)"/><text x="91" y="93" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">work_phone (WRK)</text><rect x="16" y="118" width="150" height="38" fill="var(--badbg)" stroke="var(--bad)"/><text x="91" y="141" text-anchor="middle" font-size="11" font-weight="600" fill="var(--bad)">other_phone (unaccepted)</text><path d="M 170 41 L 245 85 M 170 89 L 245 89 M 170 137 L 245 95" stroke="var(--strong)" stroke-width="1.8"/><rect x="248" y="45" width="165" height="90" fill="var(--accbg)" stroke="var(--acc)" stroke-width="1.5"/><text x="330" y="72" text-anchor="middle" font-size="11" font-weight="600" fill="var(--acc)">BA001.CONTNBR (1 slot)</text><text x="330" y="92" text-anchor="middle" font-size="10.5" fill="var(--ink)">912 customers have ≥1 phone</text><text x="330" y="110" text-anchor="middle" font-size="10.5" fill="var(--warn)">347 secondary numbers dropped</text><rect x="440" y="30" width="184" height="120" fill="var(--warnbg)" stroke="var(--warn)" stroke-width="1.5"/><text x="532" y="54" text-anchor="middle" font-size="11" font-weight="600" fill="var(--warn)">30 "other-only" customers</text><text x="532" y="78" text-anchor="middle" font-size="10.5" fill="var(--good)">21 UK-mobile-shaped → MOB?</text><text x="532" y="98" text-anchor="middle" font-size="10.5" fill="var(--bad)">9 look like landlines → NULL</text><text x="532" y="122" text-anchor="middle" font-size="10" fill="var(--mute)">Requires steward sign-off</text></svg>` }
+      ];
+      let activeVisScen = 0;
+      function renderVisScen() {
+        document.getElementById('vis-scen-tabs').innerHTML = visScenarios.map((s, i) => `<button type="button" data-vsel="${i}" aria-pressed="${i === activeVisScen}">${s.id}</button>`).join('');
+        const s = visScenarios[activeVisScen];
+        document.getElementById('vis-scen-stage').innerHTML = `
+          <div class="flex-between" style="border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:14px;">
+            <div><div class="mono" style="font-size:12px; color:var(--acc);">${s.id}</div><h2 style="margin:2px 0 0;">${s.headline}</h2></div>
+            <span class="tag blue">Owner: ${s.owner}</span>
+          </div>
+          <div class="carbon-grid-bg" style="border:1px solid var(--line); padding:14px;">${s.svg}</div>
+          <div class="verdict warn"><strong>Decision ask:</strong> ${s.ask}</div>`;
+        document.querySelectorAll('[data-vsel]').forEach(el => el.addEventListener('click', () => { activeVisScen = Number(el.dataset.vsel); renderVisScen(); }));
+      }
+      renderVisScen();
+
+      // View 4: Row Buckets, 53 Controls, 10 Metadata Contracts & 7 Skills
+      const buckets = [
+        { table: 'personalcustdetails', total: 1212, loaded: 988, collapsed: 200, held: 24, rejected: 0 },
+        { table: 'prep_cust_details', total: 1000, loaded: 988, collapsed: 0, held: 12, rejected: 0 },
+        { table: 'ets_idv_sample_file', total: 910, loaded: 806, collapsed: 0, held: 96, rejected: 8 },
+        { table: 'paf_address_cleansed', total: 1173, loaded: 868, collapsed: 53, held: 252, rejected: 0 }
+      ];
+      document.getElementById('proof-buckets').innerHTML = buckets.map(b => `
+        <div class="row">
+          <div class="lbl">${b.table}<small>${b.total.toLocaleString()} source rows</small></div>
+          <div class="bar">
+            ${b.loaded ? `<i class="b-loaded" style="width:${(b.loaded / b.total) * 100}%"><span>${b.loaded}</span></i>` : ''}
+            ${b.collapsed ? `<i class="b-collapsed" style="width:${(b.collapsed / b.total) * 100}%"><span>${b.collapsed > 40 ? b.collapsed : ''}</span></i>` : ''}
+            ${b.held ? `<i class="b-held" style="width:${(b.held / b.total) * 100}%"><span>${b.held > 40 ? b.held : ''}</span></i>` : ''}
+            ${b.rejected ? `<i class="b-rejected" style="width:${(b.rejected / b.total) * 100}%"></i>` : ''}
+          </div>
+          <div class="mono tabular note" style="white-space:nowrap;">${b.loaded}L · ${b.collapsed}C · ${b.held}H · ${b.rejected}R</div>
+        </div>`).join('');
+
+      const controlsGroups = [
+        ['Row identity', '4 pass', 'green', 'e.g. personalcustdetails: source (1,212) = loaded (988) + collapsed (200) + held (24) + rejected (0)'],
+        ['Target grain & RI', '5 pass', 'green', 'e.g. One row per CUSNBR/PARTY_ID in BA000/BA001/BC001; every BC001 party exists in BA001'],
+        ['Value outcomes', '1 pass', 'green', 'Every target field’s value outcomes sum to its loaded rows; every NULL has a logged exception'],
+        ['Segmentation & balance (§5/§11)', '37 pass · 1 explained', 'blue', 'e.g. Customer attributed savings = account savings; holder shares sum to 1; naive sum flagged; n<10 suppressed'],
+        ['Parallel run vs. baseline', '4 pass · 1 explained', 'warm', 'DTEBIR, MRTSTA, CONTNBR, CONTYP 100% agree; SEX 95.8% (37 source U values explained vs. M/F)']
+      ];
+      document.getElementById('controls-breakdown').innerHTML = controlsGroups.map(([name, count, tag, ex]) => `
+        <div style="padding:10px 0; border-bottom:1px solid var(--line);">
+          <div class="flex-between" style="margin-bottom:3px;">
+            <strong style="font-size:13px;">${name}</strong>
+            <span class="tag ${tag}">${count}</span>
+          </div>
+          <div class="note">${ex}</div>
+        </div>`).join('');
+
+      const metadataContracts = [
+        ['source_dictionary.yaml', 'Semantic descriptions of source columns for candidate scoring'],
+        ['target_dictionary.yaml', 'Target BA000/BA001/BC001 definitions, types, transforms & priority'],
+        ['key_roles.yaml', 'Candidate keys on multi-key tables (ets_party_id vs. cdm_party_id)'],
+        ['lineage_scope.yaml', 'Agreed source tables and anchor grain per target table'],
+        ['crosswalks.yaml', 'Explicit source-to-target code maps (gender, marital, country, contact)'],
+        ['value_sets.yaml', 'ISO 3166 countries, declared date masks, sentinels & NIN screening rules'],
+        ['validity.yaml', 'Per-column validity screening checks applied to populated values'],
+        ['business_rules.yaml', '18 cross-table business checks (C01–C18) with severity & review flag'],
+        ['privacy.yaml', 'PII classes (key, name, dob, phone, nin) masked from all exports'],
+        ['segmentation.yaml', '12 customer/account segmentation dimensions & threshold ladders']
+      ];
+      document.getElementById('metadata-list').innerHTML = metadataContracts.map(([file, desc], i) => `
+        <div class="flex-between" style="padding:7px 0; border-bottom:1px solid var(--line);">
+          <div><span class="mono" style="font-weight:600; font-size:12.5px;">${i + 1}. ${file}</span><div class="note">${desc}</div></div>
+        </div>`).join('');
+
+      const skills = [
+        ['profile-source', 'Shape', 'Profiles schemas for grain, NULL vs. blank, validity, join fan-out & C01–C18 rules'],
+        ['propose-mapping', 'Define', 'Scores target fields against dictionaries, breaks layer ties & stops at steward gate'],
+        ['steward-review', 'Gate', 'Walks pending mapping proposals one by one with evidence & records decisions in audit.jsonl'],
+        ['reconcile-load', 'Test', 'Loads approved mappings, enforces row conservation, explains NULLs & runs 53 controls'],
+        ['business-segmentation', 'Analytics', 'Computes 12 segmentation dimensions, H1–H6 hypotheses, n<10 suppression & attribution'],
+        ['refresh-report', 'Release', 'Reruns full pipeline, enforces token-level PII scan & runs automated UI checks'],
+        ['design-scenario', 'Scenarios', 'Models new business or edge-case data scenarios (TOML) & verifies detection/reconciliation']
+      ];
+      document.getElementById('proof-skills').innerHTML = skills.map(([name, stage, desc], i) => `
+        <div class="flex-between" style="padding:9px 0; border-bottom:1px solid var(--line);">
+          <div><div class="mono" style="font-weight:600; font-size:13px;">${i + 1}. ${name}</div><div class="note">${desc}</div></div>
+          <span class="tag purple">${stage}</span>
+        </div>`).join('');
+
+      setView(0);
+    })();
+  </script>
+</body>
+</html>
