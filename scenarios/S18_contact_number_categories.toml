@@ -1,0 +1,36 @@
+id = "S18"
+title = "Three contact numbers, one target field"
+persona = "Business analyst"
+status_label = "Observed risk"
+business_question = "The source keeps work, mobile and other numbers; the target holds one number and accepts only work or mobile. Who loses their contact number?"
+
+[data]
+table = "customer_savings_source.personalcustdetails"
+
+# Some customers' only number was captured as 'other' (most of them are really mobiles).
+[[data.steps]]
+inject = "category_shift"
+rate = 0.06
+params = { from_column = "mobile_phone", to_column = "other_phone", require_blank = ["work_phone"], landline_share = 0.3 }
+
+[profile]
+signal = "consolidation.category_gap"
+expect = { equals_planted = true }
+
+[insight]
+text = "{with_number} customers have at least one number across {source_columns}, but {target_field} holds one and accepts only {accepted_categories}. {multi_number} customers have more than one number, so {numbers_dropped} numbers are not migrated. {unaccepted_only} customers have only an {unaccepted_categories} number and would load with no contact number; {unaccepted_mobile_shape} of those are UK-mobile-shaped and {unaccepted_other_shape} look like landlines."
+decision_ask = "Approve the pick order (mobile, then work), and decide on the proposed rule: load an 'other'-only number as MOB when it is UK-mobile-shaped. Landline-shaped 'other' numbers need a decision or remediation at source."
+owner = "Business data steward"
+
+[mapping]
+targets = ["BA001.CONTNBR", "BA001.CONTYP"]
+category = "Code / type mapping"
+
+[reconcile]
+outcome = ["transformed", "nullified"]
+expect = "accounted"
+
+[demo]
+order = 18
+prompt = "Source has work, mobile and other numbers; the target takes one number, work or mobile only. Who loses their contact number?"
+ui = "mapping/BA001.CONTNBR"

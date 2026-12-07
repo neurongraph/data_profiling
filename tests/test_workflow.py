@@ -88,7 +88,7 @@ class FullRun(unittest.TestCase):
     def test_setup_lists_schemas_and_metadata(self):
         s = self.rep["setup"]
         self.assertEqual([t["table"] for t in s["target"]], ["BA000", "BA001", "BC001"])
-        self.assertEqual(sum(len(t["fields"]) for t in s["target"]), 41)
+        self.assertEqual(sum(len(t["fields"]) for t in s["target"]), 43)
         self.assertEqual(len(s["source"]), 4); self.assertEqual(len(s["baseline"]), 3)
         ids = {m["id"] for m in s["metadata"]}
         self.assertTrue({"source_dictionary", "target_dictionary", "key_roles", "crosswalks", "business_rules"} <= ids)

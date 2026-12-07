@@ -13,7 +13,8 @@ DBS = {"customer_savings_source": OUT / "customer_savings_source.db",
 
 SOURCE = {
  "ets_idv_sample_file": ["party_id", "decision"],
- "personalcustdetails": ["party_id", "title", "first_name", "middle_name", "last_name", "date_of_birth", "gender", "marital_status", "national_insurance_number"],
+ "personalcustdetails": ["party_id", "title", "first_name", "middle_name", "last_name", "date_of_birth", "gender", "marital_status", "national_insurance_number",
+                         "work_phone", "mobile_phone", "other_phone"],
  "prep_cust_details": ["ets_party_id", "cdm_party_id", "ets_country_of_birth", "cdm_country_of_birth", "ets_country_of_nationality_1", "cdm_nationality",
                        "ets_country_of_nationality_2", "cdm_secondary_nationality"],
  "paf_address_cleansed": ["party_id", "m-ad-house-no", "m-ad-bldg-nam", "m-ad-sub-bldg-nam", "m-ad-town", "m-ad-county", "m-ad-local-1", "m-ad-local-2",
@@ -24,7 +25,8 @@ BASELINE = {  # CIS-shaped snapshots of the existing target-side data (origin cu
  "baseline_bc001": "PARTY_ID CMNPNTNBR OUTCDE INNCDE PAFIND ADRBFPNBR ADRBLDNAM ADRBLDNBR COUISOCDE ADRDPDTHF ADRTHF ADRTWN SUBBLDNAM DVYPNTSFX GEOTYPCPP ADRDCT ADRBOXNBR ADRDPDDCT"}
 TARGET = {
  "BA000": "CUSNBR CUSCAT IDCHKSTA INCIDENTAL_PAN LOAD_TIMESTAMP",
- "BA001": "PARTY_ID DTEBIR NAMFST1 NAMFST2 NAMFST3 NAMFAM1 NAMTTL SEX MRTSTA NINNBR COUBIRISO COUNAT1 COUNAT2 CUSINI DNPFACIND DNPINTIND NOTFAXIND NOTSMSMKT",
+ "BA001": "PARTY_ID DTEBIR NAMFST1 NAMFST2 NAMFST3 NAMFAM1 NAMTTL SEX MRTSTA NINNBR COUBIRISO COUNAT1 COUNAT2 CUSINI DNPFACIND DNPINTIND NOTFAXIND NOTSMSMKT "
+          "CONTNBR CONTYP",
  "BC001": "PARTY_ID CMNPNTNBR OUTCDE INNCDE PAFIND ADRBFPNBR ADRBLDNAM ADRBLDNBR COUISOCDE ADRDPDTHF ADRTHF ADRTWN SUBBLDNAM DVYPNTSFX GEOTYPCPP ADRDCT ADRBOXNBR ADRDPDDCT"}
 
 FM = "James Oliver William Henry George Thomas Arthur Daniel Samuel Rajesh Mohammed Liam Noah Owen Ethan Callum Hugo Isaac Finley Adam".split()
@@ -86,6 +88,15 @@ def make_parties(R):
     return parties
 
 
+def phones(party_id):
+    """Clean telephone numbers for one party, from their own seeded stream (so adding them leaves every other generated
+    value unchanged): a mobile for most, a work number for some, never an 'other' number (scenario S18 plants those)."""
+    P = random.Random(f"phone:{party_id}")
+    mobile = f"07{P.randint(0, 999999999):09d}" if P.random() < .85 else None
+    work = f"0{P.choice('123')}{P.randint(0, 999999999):09d}" if P.random() < .40 else None
+    return {"work_phone": work, "mobile_phone": mobile, "other_phone": None}
+
+
 def source_rows(R, parties):
     """CLEAN VM source rows: one row per party per table, valid formats, canonical codes.
     Every defect shown in the demo is planted afterwards by a scenario (scenarios/*.toml)."""
@@ -96,7 +107,7 @@ def source_rows(R, parties):
         rows["personalcustdetails"].append({
             "party_id": p["party_id"], "title": t, "first_name": p["first"], "middle_name": p["middle"], "last_name": p["last"],
             "date_of_birth": p["dob"].isoformat(), "gender": p["g"], "marital_status": p["mar"],
-            "national_insurance_number": nin_prefix(R) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD")})
+            "national_insurance_number": nin_prefix(R) + f"{R.randint(0, 999999):06d}" + R.choice("ABCD"), **phones(p["party_id"])})
         if R.random() < .88:                                   # not every party has been through IDV (coverage, not a defect)
             rows["ets_idv_sample_file"].append({"party_id": p["party_id"], "decision": R.choices(["PASS", "REFER", "FAIL"], [.86, .11, .03])[0]})
         name = lambda c: c[2][0]                               # canonical English name in the raw (ETS) layer

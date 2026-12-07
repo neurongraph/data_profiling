@@ -23,7 +23,7 @@ from collections import defaultdict
 from . import gen, scenarios as sc, injectors as inj
 
 SIGNAL_INJECTOR = {"grain.exact_repeat_rows": "exact_repeat_rows", "grain.conflicting_keys": "conflicting_version",
-                   "grain.multi_version_keys": "multi_version_no_effective_date"}
+                   "grain.multi_version_keys": "multi_version_no_effective_date", "consolidation.category_gap": "category_shift"}
 ROW_OUTCOME = {"exact_repeat_rows": "collapsed", "conflicting_version": "held", "multi_version_no_effective_date": "held",
                "orphan_keys": "rejected", "value_set_gap": "nullified"}
 SRC = "customer_savings_source"

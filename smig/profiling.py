@@ -373,11 +373,34 @@ def sig_h2(P, s):
             "signal_value": c["residual"] + c["incomplete"], "cases": len(rows), "match": c["match"], "residual": c["residual"], "incomplete": c["incomplete"]}
 
 
+def sig_category_gap(P, s):
+    """Several category columns feed one target field that accepts only some categories (metadata: target `combine` + its crosswalk).
+    Per party (first row per key): how many have a number, how many have more than one (the pick drops the rest), and how many
+    have numbers only in categories the target does not accept, split by whether the value is mobile-shaped."""
+    target = next(t for t in s["targets"] if "combine" in MD["target_dictionary"][t.split(".")[0]][t.split(".")[1]])
+    tdef = MD["target_dictionary"][target.split(".")[0]][target.split(".")[1]]
+    combine = tdef["combine"]; accepted = ref.CROSSWALKS[tdef["crosswalk"]]["map"]
+    ok_cols = [c for c, cat in combine.items() if cat in accepted]; bad_cols = [c for c in combine if c not in ok_cols]
+    mobile = ref.VALIDITY["mobile_phone"][1]
+    t = s["table"]; key = TABLE_KEYS[t]; first = {}
+    for r in P.rows(t)[1]:
+        if not blank(r[key]): first.setdefault(r[key], r)
+    have = {k: [c for c in combine if not blank(r[c])] for k, r in first.items()}
+    only_bad = [k for k, cs in have.items() if cs and not set(cs) & set(ok_cols)]
+    shaped = sum(1 for k in only_bad if any(mobile(first[k][c]) for c in bad_cols if not blank(first[k][c])))
+    return {**_common(P, t), "affected_keys": len(only_bad), "signal_value": len(only_bad), "target_field": target.split(".")[1],
+            "source_columns": ", ".join(combine), "accepted_categories": ", ".join(f"{c} ({v})" for c, v in accepted.items()),
+            "unaccepted_categories": ", ".join(combine[c] for c in bad_cols), "with_number": sum(1 for cs in have.values() if cs),
+            "multi_number": sum(1 for cs in have.values() if len(cs) > 1), "numbers_dropped": sum(max(0, len(cs) - 1) for cs in have.values()),
+            "unaccepted_only": len(only_bad), "unaccepted_mobile_shape": shaped, "unaccepted_other_shape": len(only_bad) - shaped,
+            "no_number": sum(1 for cs in have.values() if not cs)}
+
+
 DETECTORS = {"grain.exact_repeat_rows": sig_exact_repeats, "grain.conflicting_keys": sig_conflicting, "grain.multi_version_keys": sig_multi_version,
              "validity.strict_vs_aware": sig_strict_vs_aware, "validity.pattern": sig_pattern, "validity.type": sig_type,
              "crosswalk.unmapped": sig_crosswalk, "completeness.blank": sig_blank, "join.key_match": sig_key_match, "join.orphans": sig_orphans,
              "mapping.layer_tiebreak": sig_layer, "mapping.unmapped": sig_unmapped, "refdata.symmetric_diff": sig_symmetric_diff,
-             "hypothesis.joint_double_count": sig_joint, "hypothesis.h2_fixture": sig_h2}
+             "hypothesis.joint_double_count": sig_joint, "hypothesis.h2_fixture": sig_h2, "consolidation.category_gap": sig_category_gap}
 
 
 def subjects(s):

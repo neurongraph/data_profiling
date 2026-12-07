@@ -176,6 +176,22 @@ def value_set_gap(R, ctx, table, rate, source_values, code_map):
     return {"rows_added": len(source_values) + len(code_map), "unmapped_labels": gap, "values_changed": len(gap)}
 
 
+def category_shift(R, ctx, table, rate, from_column, to_column, require_blank=(), landline_share=0.0):
+    """Move a value into another category's column (a mobile recorded as an 'other' number). Eligible rows have `from_column`
+    populated and `to_column` and every `require_blank` column empty, so the moved value is the row's only one.
+    `landline_share` of the moved values become landline-shaped numbers (01 / 02 and 9 digits)."""
+    idx = [i for i in _eligible_rows(ctx, table, from_column) if i not in ctx.cells(table, to_column)
+           and _blank(ctx.rows[table][i].get(to_column)) and all(_blank(ctx.rows[table][i].get(c)) for c in require_blank)]
+    idx = _pick(R, idx, rate); R.shuffle(idx)
+    n_land = round(len(idx) * landline_share)
+    for j, i in enumerate(idx):
+        r = ctx.rows[table][i]
+        r[to_column] = f"0{R.choice('12')}{R.randint(0, 999999999):09d}" if j < n_land else r[from_column]
+        r[from_column] = None
+    ctx.cells(table, from_column).update(idx); ctx.cells(table, to_column).update(idx)
+    return {"values_changed": len(idx), "moved": len(idx), "landline_shaped": n_land, "mobile_shaped": len(idx) - n_land}
+
+
 # ------------------------------------------------------------------ ROW injectors (phase B)
 def conflicting_version(R, ctx, table, rate, column, values):
     """For chosen keys, add a second row identical except `column` takes a different value from `values`."""
@@ -231,6 +247,7 @@ INJECTORS = {
  "key_collision": (key_collision, "A", "rows", ["column"], [], "Make some keys collide with another row's key"),
  "layer_divergence": (layer_divergence, "A", "rows", ["raw_column", "norm_column"], ["norm_fail_rate", "norm_wrong", "norm_wrong_rate"], "Raw layer free text vs normalised ISO layer, with some normalisation failures"),
  "type_risk": (type_risk, "A", "rows", ["column"], ["leading_zero", "alphanumeric", "blank"], "Leading zeros, alphanumeric and blank values in a numeric-looking column"),
+ "category_shift": (category_shift, "A", "rows", ["from_column", "to_column"], ["require_blank", "landline_share"], "Move values into another category's column (e.g. a mobile kept as an 'other' number)"),
  "value_set_gap": (value_set_gap, "A", "rows", ["source_values", "code_map"], [], "Reference-data label/code tables with labels that have no code"),
  "conflicting_version": (conflicting_version, "B", "keys", ["column", "values"], [], "Second row for a key that disagrees on one attribute"),
  "multi_version_no_effective_date": (multi_version_no_effective_date, "B", "keys", ["vary"], [], "Second, different row per key with no effective dates"),

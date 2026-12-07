@@ -57,7 +57,7 @@ Press the `Run profiling` button. Or press the `Copy prompt` button and paste th
 > Profile the savings migration source (customer_savings_source: personalcustdetails, prep_cust_details, ets_idv_sample_file, paf_address_cleansed) and the CIS baseline snapshots against the CIS-aligned target customer_savings_l2 (BA000, BA001, BC001). Use the source and target data dictionaries, key roles, reference data and business rules in this repo. Report grain, completeness, validity and join fan-out, then propose source-to-target mappings with evidence and confidence, and stop at the steward gate.
 
 The stepper runs profile and propose, then stops at the steward review. It profiles 7 tables (source and baseline) and raises
-17 findings. 10 business-rule checks fail and 2 need review.
+18 findings. 10 business-rule checks fail and 2 need review.
 
 ## 3. What the data shows
 
@@ -250,18 +250,29 @@ _Scenario S17 · Data steward · Observed risk · owner: Data steward_
 - **Affects:** BC001.COUISOCDE and BC001.OUTCDE (Code / type mapping)
 - **Ask the agent:** "Are the address country and postcode values ready to load into BC001?"
 
+### 18. Three contact numbers, one target field
+
+_Scenario S18 · Business analyst · Observed risk · owner: Business data steward_
+
+- **Ask the room:** The source keeps work, mobile and other numbers; the target holds one number and accepts only work or mobile. Who loses their contact number?
+- **Show:** `#mapping/BA001.CONTNBR` (opens on Mapping & review)
+- **Say:** 912 customers have at least one number across mobile_phone, work_phone, other_phone, but CONTNBR holds one and accepts only mobile (MOB), work (WRK). 347 customers have more than one number, so 347 numbers are not migrated. 30 customers have only an other number and would load with no contact number; 21 of those are UK-mobile-shaped and 9 look like landlines.
+- **Decision ask:** Approve the pick order (mobile, then work), and decide on the proposed rule: load an 'other'-only number as MOB when it is UK-mobile-shaped. Landline-shaped 'other' numbers need a decision or remediation at source.
+- **Affects:** BA001.CONTNBR and BA001.CONTYP (Code / type mapping)
+- **Ask the agent:** "Source has work, mobile and other numbers; the target takes one number, work or mobile only. Who loses their contact number?"
+
 ## 4. Steward review
 
 Open the **Setup** tab and press the `Review mappings` button. It opens the **Mapping & review** tab.
 
-- 26 of 41 target fields have a proposed source and need a steward decision. 15 have none (Unmapped, Open mapping, Ambiguous); they are questions for the data owner.
-- By category: Semantic candidate 14, Unmapped 9, Open mapping 4, Code / type mapping 3, Layer / code review 3, Candidate / key review 2, Type conversion 2, Ambiguous 2, Low confidence 1 and Key role decision 1.
+- 28 of 43 target fields have a proposed source and need a steward decision. 15 have none (Unmapped, Open mapping, Ambiguous); they are questions for the data owner.
+- By category: Semantic candidate 14, Unmapped 9, Code / type mapping 5, Open mapping 4, Layer / code review 3, Candidate / key review 2, Type conversion 2, Ambiguous 2, Low confidence 1 and Key role decision 1.
 - The steward gate stays closed until every proposal with a source is accepted, rejected or deferred, and `Load & reconcile` stays disabled until then.
 - Open one proposal and walk through the evidence, the value outcomes and the risk, then record a decision with a comment.
 - To review with the agent instead: "Walk me through the mapping proposals that still need a steward decision, one at a time, with the evidence for each."
 
 Press the `Accept remaining (demo)` button to accept the rest. It defers Low confidence proposals rather than accepting them, so the run shows a decision taking effect.
-The recorded run holds 25 accepted and 1 deferred.
+The recorded run holds 27 accepted and 1 deferred.
 
 Show that the work leaves with the steward: the `Export mapping spec (CSV)` button and the `Export decisions.json` button.
 
@@ -277,7 +288,7 @@ Open the **Setup** tab and press the `Load & reconcile` button. Agent prompt: "L
   - paf_address_cleansed: 1,173 rows = 868 loaded + 53 collapsed + 252 held + 0 rejected
 - 51 controls: 49 pass, 2 explained, **0 unexplained**.
 
-Press the `Open the readout` button. The **Readout** tab headline: "17 findings in the source data; every source row accounted for, 0 unexplained".
+Press the `Open the readout` button. The **Readout** tab headline: "18 findings in the source data; every source row accounted for, 0 unexplained".
 
 Open the **Load & reconcile** tab for the detail: row buckets, value outcomes per target field (every NULL has a reason), the §11 balance controls and the parallel run against the baseline.
 
@@ -296,7 +307,7 @@ Open the **Load & reconcile** tab for the detail: row buckets, value outcomes pe
 
 Press the `Presenter settings` button (the gear icon) and tick the `Presenter mode` checkbox.
 
-- The **Scenario coverage** tab shows each scenario injected, detected, mapped and reconciled: 17 of 17 verified; the profiler detects 100.0% of the 14 scenarios that inject data.
+- The **Scenario coverage** tab shows each scenario injected, detected, mapped and reconciled: 18 of 18 verified; the profiler detects 100.0% of the 15 scenarios that inject data.
 - Scenario IDs appear on findings, mappings and hypotheses.
 - The `Skip to results` button jumps a fresh run to the end.
 

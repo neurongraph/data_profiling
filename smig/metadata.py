@@ -48,7 +48,10 @@ def problems(md):
             w = f"{t}.{f}"
             if not isinstance(d, dict): need(False, "target_dictionary", w, "must be a mapping"); continue
             need(is_str(d.get("description")), "target_dictionary", w, "description is required text")
-            need(set(d) <= {"description", "type", "kind", "transform", "crosswalk"}, "target_dictionary", w, f"unknown keys {sorted(set(d) - {'description', 'type', 'kind', 'transform', 'crosswalk'})}")
+            keys = {"description", "type", "kind", "transform", "crosswalk", "combine"}
+            need(set(d) <= keys, "target_dictionary", w, f"unknown keys {sorted(set(d) - keys)}")
+            need("combine" not in d or (isinstance(d["combine"], dict) and len(d["combine"]) > 1 and all(is_str(a) and is_str(b) for a, b in d["combine"].items())),
+                 "target_dictionary", w, "combine must map two or more source columns to a category")
             need(d.get("kind", "business") in KINDS, "target_dictionary", w, f"kind must be one of {sorted(KINDS)}")
             need(d.get("transform", "direct") is None or is_str(d.get("transform", "direct")), "target_dictionary", w, "transform must be a name or null")
     for t, keys in md["key_roles"].items(): need(strs(keys) and len(keys) > 1, "key_roles", t, "a list of two or more candidate key columns")

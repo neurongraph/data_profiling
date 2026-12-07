@@ -4,6 +4,8 @@
 #   kind         key | business | consent | target_only, default business
 #   transform    a rule from the transformation library in smig/rules.py (TRANSFORMS), default direct;
 #                null when no rule applies until a source is agreed
+#   combine      several source columns feed this one field: source column -> category, in priority order
+#                (the transform picks one value; the crosswalk says which categories the target accepts)
 #   crosswalk    the crosswalk the transform uses: a name in crosswalks.yaml, or idv_decision (a proposed
 #                mapping kept in smig/rules.py until its meaning is confirmed)
 
@@ -32,6 +34,10 @@ BA001:
   DNPINTIND: {description: Do not process internet marketing consent, type: CHAR(1), kind: consent, transform: null}
   NOTFAXIND: {description: Notify by fax contact preference, type: CHAR(1), kind: consent, transform: null}
   NOTSMSMKT: {description: Notify by SMS marketing preference, type: CHAR(1), kind: consent, transform: null}
+  CONTNBR: {description: Preferred telephone number, transform: contact_number, crosswalk: contact_category,
+            combine: {mobile_phone: mobile, work_phone: work, other_phone: other}}
+  CONTYP: {description: Preferred telephone category, type: CHAR(3), transform: contact_type, crosswalk: contact_category,
+           combine: {mobile_phone: mobile, work_phone: work, other_phone: other}}
 BC001:
   PARTY_ID: {description: Party identifier key for the address, kind: key}
   CMNPNTNBR: {description: Common point identifier reference, transform: null}

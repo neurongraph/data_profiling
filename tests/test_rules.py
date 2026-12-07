@@ -11,6 +11,7 @@ EXPECTED = {  # delivery lineage table, field by field
     "BA001.SEX": "Code / type mapping", "BA001.MRTSTA": "Code / type mapping", "BA001.NINNBR": "Semantic candidate",
     "BA001.COUBIRISO": "Layer / code review", "BA001.COUNAT1": "Layer / code review", "BA001.COUNAT2": "Layer / code review",
     "BA001.CUSINI": "Open mapping", **{f"BA001.{f}": "Unmapped" for f in ("DNPFACIND", "DNPINTIND", "NOTFAXIND", "NOTSMSMKT")},
+    "BA001.CONTNBR": "Code / type mapping", "BA001.CONTYP": "Code / type mapping",
     "BC001.PARTY_ID": "Candidate / key review", "BC001.CMNPNTNBR": "Unmapped", "BC001.OUTCDE": "Semantic candidate", "BC001.INNCDE": "Semantic candidate",
     "BC001.PAFIND": "Semantic candidate", "BC001.ADRBFPNBR": "Semantic candidate", "BC001.ADRBLDNAM": "Semantic candidate",
     "BC001.ADRBLDNBR": "Type conversion", "BC001.COUISOCDE": "Code / type mapping", "BC001.ADRDPDTHF": "Unmapped", "BC001.ADRTHF": "Unmapped",
@@ -72,6 +73,27 @@ class Engine(unittest.TestCase):
         f = self.doc["fixtures"]
         self.assertEqual((f["date_formats"]["strict_pass"], f["date_formats"]["per_row_mask_pass"]), (1, 3))
         self.assertEqual(f["region_value_set"]["unmapped"], ["Northern Ireland"])
+
+    def test_contact_pick(self):
+        num, typ = rules.TARGETS["BA001"]["CONTNBR"], rules.TARGETS["BA001"]["CONTYP"]
+        cases = {  # (mobile, work, other) -> (number outcome, category)
+            ("07123456789", "02012345678", None): ("07123456789", "MOB"),
+            (None, "02012345678", "07999999999"): ("02012345678", "WRK"),
+            ("", None, None): (None, None),
+            (None, None, "07999999999"): (None, None)}
+        for vals, (n, c) in cases.items():
+            self.assertEqual((rules.transform_fn(num)(vals)[0], rules.transform_fn(typ)(vals)[0]), (n, c), vals)
+        self.assertEqual(rules.transform_fn(num)((None, None, "07999999999"))[1], "nullified")
+        self.assertTrue(rules.mobile_recoverable(num, (None, None, "07999999999")))
+        self.assertFalse(rules.mobile_recoverable(num, (None, None, "01632960000")))
+        self.assertFalse(rules.mobile_recoverable(num, ("07123456789", None, "07999999999")))
+        m = self.by["BA001.CONTNBR"]
+        self.assertEqual(m["sources"], ["mobile_phone", "work_phone", "other_phone"])
+        self.assertLessEqual(m["proposed_rule"]["recovers"], m["proposed_rule"]["of"])
+        self.assertNotIn("other_phone", m["sql"].split("--")[0])
+
+    def test_phone_descriptions_do_not_map_consent_fields(self):
+        for f in ("DNPFACIND", "DNPINTIND", "NOTFAXIND", "NOTSMSMKT"): self.assertIsNone(self.by[f"BA001.{f}"]["source"])
 
     def test_spec_csv_written(self):
         import csv

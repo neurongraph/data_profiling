@@ -26,6 +26,9 @@ m-ad-pc-outer: {description: postcode outward code (upper case), pattern: '[A-Z]
 m-ad-pc-inner: {description: postcode inward code, pattern: '\d[A-Z]{2}'}
 m-ad-house-no: {description: positive whole number (ADRBLDNBR is numeric), pattern: '[1-9]\d*'}
 m-ad-paf-ind: {description: PAF indicator Y / N, in: ['Y', 'N']}
+mobile_phone: {description: UK mobile number 07 / +447 and 9 digits, pattern: '(07|\+447)\d{9}'}
+work_phone: {description: UK number 0 / +44 and 9-10 digits, pattern: '(0|\+44)\d{9,10}'}
+other_phone: {description: UK number 0 / +44 and 9-10 digits, pattern: '(0|\+44)\d{9,10}'}
 
 # target fields (customer_savings_l2)
 DTEBIR: {description: 8-digit yyyyMMdd date, date_mask: yyyyMMdd}
@@ -37,3 +40,4 @@ COUISOCDE: {description: ISO 3166 alpha-2, value_set: iso_3166_alpha2}
 OUTCDE: {description: postcode outward code, pattern: '[A-Z]{1,2}\d[A-Z\d]?'}
 INNCDE: {description: postcode inward code, pattern: '\d[A-Z]{2}'}
 PAFIND: {description: PAF indicator Y / N, in: ['Y', 'N']}
+CONTYP: {description: target category WRK / MOB, in: [WRK, MOB]}

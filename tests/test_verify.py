@@ -19,7 +19,7 @@ class Verify(unittest.TestCase):
 
     def test_every_scenario_verifies(self):
         doc = vf.verify(); s = doc["summary"]
-        self.assertEqual(s["verified"], s["scenarios"]); self.assertEqual(s["scenarios"], 17)
+        self.assertEqual(s["verified"], s["scenarios"]); self.assertEqual(s["scenarios"], 18)
         self.assertEqual(s["detection_rate_injected"], 100.0)
         self.assertTrue(all(len(r["stages"]) == 4 for r in doc["scenarios"]))
 
@@ -51,7 +51,7 @@ class Verify(unittest.TestCase):
 
     def test_export_carries_verify_for_the_presenter_only(self):
         rep = json.loads(wf.REPORT_JS.read_text().split("=", 1)[1].rstrip().rstrip(";"))
-        self.assertEqual(rep["verify"]["verified"], 17)
+        self.assertEqual(rep["verify"]["verified"], 18)
         self.assertTrue(all(s["verify"]["verified"] for s in rep["scenarios"]))
         self.assertTrue(all("verify" not in f for f in rep["findings"]))
 

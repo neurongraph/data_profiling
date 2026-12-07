@@ -10,3 +10,6 @@ marital_status:
 m-ad-cntry:
   target: BC001.COUISOCDE
   map: {GB: GB, UK: GB, United Kingdom: GB, GBR: GB}
+contact_category:
+  target: BA001.CONTYP
+  map: {mobile: MOB, work: WRK}      # the target accepts work and mobile only; 'other' has no category

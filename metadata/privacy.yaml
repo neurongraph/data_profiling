@@ -4,6 +4,7 @@
 key: [party_id, cdm_party_id, ets_party_id, CUSNBR, PARTY_ID]
 name: [first_name, middle_name, last_name, NAMFST1, NAMFST2, NAMFST3, NAMFAM1]
 dob: [date_of_birth, DTEBIR]
+phone: [work_phone, mobile_phone, other_phone, CONTNBR]
 nin: [national_insurance_number, NINNBR, INCIDENTAL_PAN]
 postcode: [m-ad-pc-outer, m-ad-pc-inner, OUTCDE, INNCDE]
 address: [m-ad-house-no, m-ad-bldg-nam, m-ad-sub-bldg-nam, m-ad-local-1, m-ad-local-2, m-ad-dp-sfx, m-ad-po-box, m-ad-bfpo-num, ADRBLDNAM, ADRBLDNBR, SUBBLDNAM, ADRTHF, DVYPNTSFX, ADRBOXNBR, ADRBFPNBR, CMNPNTNBR]

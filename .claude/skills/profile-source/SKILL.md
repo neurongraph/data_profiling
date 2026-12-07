@@ -25,4 +25,4 @@ Everything here is simulated data. Report counts and shares only: never quote a 
 6. Status labels mean what they say: *Observed risk* is seen in the source; *Scenario tested · source open* and *Fixture tested* are proven only on the scenario or fixture. Never present the last two as findings in the source.
 7. Next step: the propose-mapping skill.
 
-Scenario IDs (S01–S17) are presenter material: cite them only if the user asks about scenarios or coverage.
+Scenario IDs (S01–S18) are presenter material: cite them only if the user asks about scenarios or coverage.

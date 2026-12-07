@@ -12,6 +12,9 @@ personalcustdetails:
   gender: Customer gender sex
   marital_status: Customer marital status
   national_insurance_number: Customer national insurance number NIN
+  work_phone: Customer work telephone number
+  mobile_phone: Customer mobile telephone number
+  other_phone: Customer other telephone number
 ets_idv_sample_file:
   party_id: Party identifier key
   decision: Identity verification IDV decision outcome

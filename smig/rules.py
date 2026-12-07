@@ -25,7 +25,7 @@ TARGET_SOURCES = {t: list(d["sources"]) for t, d in MD["lineage_scope"].items()}
 ANCHOR = {t: d["anchor"] for t, d in MD["lineage_scope"].items()}
 # target data dictionary: kind key | business | consent | target_only; transform: a name in TRANSFORMS (None = no rule until a source is agreed)
 TARGETS = {t: {f: {"description": d["description"], "type": d.get("type", "STRING"), "kind": d.get("kind", "business"),
-                   "transform": d.get("transform", "direct"), "crosswalk": d.get("crosswalk")} for f, d in fields.items()}
+                   "transform": d.get("transform", "direct"), "crosswalk": d.get("crosswalk"), "combine": d.get("combine")} for f, d in fields.items()}
            for t, fields in MD["target_dictionary"].items()}
 TARGET_CRITERIA = {"MIN_SCORE": 0.35, "CONFIDENT": 0.60, "AMBIGUITY_GAP": 0.25}
 
@@ -108,6 +108,26 @@ def t_house(v):
     return None, "nullified", "alphanumeric house number"
 
 
+def t_pick(target, part):
+    """Several category columns -> one value: take the first populated column, in the target's `combine` priority order, whose
+    category the crosswalk accepts. part = number (the value itself) or category (its target code). A party whose only values sit
+    in categories the target does not accept loads NULL with an exception; nothing is guessed."""
+    combine, accepted = list(target["combine"].items()), CROSSWALK_MAPS[target["crosswalk"]]
+    def f(vals):
+        filled = [(cat, v) for (c, cat), v in zip(combine, vals) if not blank(v)]
+        if not filled: return None, "loaded", None
+        for cat, v in filled:
+            if cat in accepted: return (v, "loaded", None) if part == "number" else (accepted[cat], "transformed", None)
+        return None, "nullified", "only " + "/".join(sorted({c for c, _ in filled})) + " number: category not accepted by the target"
+    return f
+
+
+def mobile_recoverable(target, vals):
+    """The proposed (not applied) rule: a party with no accepted-category number whose unaccepted number is mobile-shaped."""
+    _, o, _ = t_pick(target, "number")(vals)
+    return o == "nullified" and any(not blank(v) and ref.VALIDITY["mobile_phone"][1](v) for v in vals)
+
+
 TRANSFORMS = {  # name: (python, Databricks SQL template with {c} = source column, rule text)
     "direct": (t_direct, "{c}", "Carry the value as is; preserve NULL and blank distinctly."),
     "upper": (t_upper, "upper(trim({c}))", "Trim and upper-case; preserve NULL and blank."),
@@ -127,6 +147,12 @@ TRANSFORMS = {  # name: (python, Databricks SQL template with {c} = source colum
                    "Candidate status mapping only (PASS->V, REFER->P, FAIL->F, matched on value distribution); do not apply until decision semantics are confirmed."),
     "iso_country": (t_iso, "CASE WHEN {c} IN (SELECT iso2 FROM iso_3166) THEN {c} ELSE m.target_code END  -- LEFT JOIN country_mapping m",
                     "Take the evidence-chosen layer; valid ISO 3166 codes load, known spellings map, anything else loads NULL with an exception."),
+    "contact_number": (None, "{pick}",
+                       "Load one number per customer: the first populated column in priority order whose category the target accepts; "
+                       "numbers in other columns are not loaded, and a customer with only an unaccepted category loads NULL with an exception."),
+    "contact_type": (None, "{pick}",
+                     "Category of the chosen number through the agreed contact_category lookup; NULL with an exception where the customer's "
+                     "only number is in a category the target does not accept."),
     "house_number": (t_house, "CASE WHEN {c} RLIKE '^[0-9]+$' THEN CAST({c} AS INT) END",
                      "Cast to INTEGER only where the value is all digits; leading zeros are dropped (flagged); alphanumeric values load NULL with an exception."),
 }
@@ -140,11 +166,23 @@ LOOKUP_TABLES = {"gender": "gender_code_mapping", "marital_status": "marital_sta
 
 def transform_fn(target):
     tr, xw = target["transform"], target["crosswalk"]
+    if target.get("combine"): return t_pick(target, "number" if tr == "contact_number" else "category")
     return t_crosswalk(xw) if tr == "crosswalk" else TRANSFORMS[tr][0]
+
+
+def source_value(target, row, col):
+    """What the transform reads: one source column, or the tuple of a combined field's columns in priority order."""
+    return tuple(row[c] for c in target["combine"]) if target.get("combine") else row[col]
 
 
 def sql_for(target, col):
     tr = target["transform"]
+    if target.get("combine"):
+        acc = CROSSWALK_MAPS[target["crosswalk"]]
+        whens = [f"WHEN nullif(trim(`{c}`), '') IS NOT NULL THEN " + (f"`{c}`" if tr == "contact_number" else f"'{acc[cat]}'")
+                 for c, cat in target["combine"].items() if cat in acc]
+        skipped = ", ".join(f"{c} ({cat})" for c, cat in target["combine"].items() if cat not in acc)
+        return "CASE " + "\n     ".join(whens) + f" END  -- not loaded: {skipped}"
     return TRANSFORMS[tr][1].format(c=f"`{col}`", xw=LOOKUP_TABLES.get(target["crosswalk"], ""))
 
 
@@ -174,7 +212,15 @@ def propose(con=None, profile=None):
                  "target_type": tdef["type"], "candidates": cands[:4], "source": None, "category": None, "flags": [], "evidence": [],
                  "rule": None, "sql": None, "crosswalk": tdef["crosswalk"], "outcomes": None, "confidence": None, "status": None}
             top = cands[0] if cands else None; second = cands[1] if len(cands) > 1 else None
-            if not cands:
+            if tdef["combine"]:
+                m["candidates"] = [{"table": ANCHOR[ttable], "column": c, "score": score(tdef["description"], SOURCE_DICTIONARY[ANCHOR[ttable]][c])}
+                                   for c in tdef["combine"]]
+                m["source"] = m["candidates"][0]; m["sources"] = list(tdef["combine"])
+                m["category"] = "Code / type mapping"; m["rule"] = TRANSFORMS[tdef["transform"]][2]
+                m["evidence"].append(f"{len(tdef['combine'])} source columns feed one field (declared in the target dictionary): "
+                                     + ", ".join(f"{c} = {cat}" for c, cat in tdef["combine"].items()) + "; the target accepts "
+                                     + ", ".join(f"{cat} as {code}" for cat, code in CROSSWALK_MAPS[tdef["crosswalk"]].items()) + ".")
+            elif not cands:
                 m["category"] = "Open mapping" if tdef["kind"] == "target_only" else "Unmapped"
                 m["rule"] = ("Do not invent defaults; obtain an approved source or derivation." if tdef["kind"] == "target_only" else
                              "Leave unresolved; do not infer consent or communication preference from contact-method fields." if tdef["kind"] == "consent" else
@@ -237,12 +283,22 @@ def _measure(m, profile, rows):
     if tdef["transform"]:
         fn = transform_fn(tdef); res = Counter(); reasons = Counter()
         for r in rows[src["table"]]:
-            _, o, why = fn(r[src["column"]]); res[o] += 1
+            _, o, why = fn(source_value(tdef, r, src["column"])); res[o] += 1
             if why and o == "nullified": reasons[why] += 1
+        if tdef["combine"]:
+            vals = [source_value(tdef, r, None) for r in rows[src["table"]]]
+            multi = sum(1 for v in vals if sum(not blank(x) for x in v) > 1)
+            rec = sum(mobile_recoverable(tdef, v) for v in vals)
+            m["evidence"].append(f"{multi:,} source rows carry more than one number: one is chosen and the others are not migrated.")
+            m["evidence"].append(f"Proposed rule, not applied until the steward approves it: where the only number is in an unaccepted "
+                                 f"category and it is UK-mobile-shaped (07 / +447 and 9 digits), load it as MOB. It would recover {rec:,} of "
+                                 f"{res['nullified']:,} rows; the other {res['nullified'] - rec:,} stay NULL with an exception.")
+            m["proposed_rule"] = {"rule": "unaccepted-only mobile-shaped number -> MOB", "recovers": rec, "of": res["nullified"]}
         m["outcomes"] = {"loaded": res["loaded"], "transformed": res["transformed"], "nullified": res["nullified"], "nullified_reasons": dict(reasons)}
         m["sql"] = sql_for(tdef, src["column"])
         if res["transformed"] and m["category"] != "Code / type mapping": m["flags"].append("Code / type mapping")
-        pop = max(1, pc["populated"])
+        pop = max(1, pc["populated"] if not tdef["combine"] else
+                  sum(1 for r in rows[src["table"]] if any(not blank(x) for x in source_value(tdef, r, None))))
         yield_ = min(1.0, (pop - res["nullified"]) / pop)
         conf = round(0.6 * src["score"] + 0.4 * yield_, 2)
         if m["category"] == "Low confidence": conf = min(conf, 0.59)

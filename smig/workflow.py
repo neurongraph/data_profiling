@@ -191,7 +191,7 @@ def step_load():
                     row[c] = None; value_outcomes[t]["unmapped"] += 1; continue
                 s = source_for[m["source"]["table"]](k)
                 if s is None: row[c] = None; value_outcomes[t]["no_source_row"] += 1; continue
-                v, o, why = rules.transform_fn(tdef)(s[m["source"]["column"]])
+                v, o, why = rules.transform_fn(tdef)(rules.source_value(tdef, s, m["source"]["column"]))
                 row[c] = v; value_outcomes[t][o] += 1
                 if o == "nullified": value_reasons[t][why] += 1
             out.append(row)
@@ -318,7 +318,8 @@ def _identifiers(con):
     def add(sql):
         for (v,) in con.execute(sql):
             if not blank(v) and len(str(v)) >= 4: ids.add(str(v).strip())
-    for t, c in (("personalcustdetails", "party_id"), ("personalcustdetails", "first_name"), ("personalcustdetails", "middle_name"),
+    for t, c in (("personalcustdetails", "party_id"), ("personalcustdetails", "first_name"), ("personalcustdetails", "work_phone"),
+                 ("personalcustdetails", "mobile_phone"), ("personalcustdetails", "other_phone"), ("personalcustdetails", "middle_name"),
                  ("personalcustdetails", "last_name"), ("personalcustdetails", "national_insurance_number"), ("personalcustdetails", "date_of_birth"),
                  ("ets_idv_sample_file", "party_id"), ("prep_cust_details", "ets_party_id"), ("prep_cust_details", "cdm_party_id"),
                  ("paf_address_cleansed", "party_id"), ("baseline_ba001", "NINNBR"), ("baseline_ba001", "DTEBIR"),
@@ -336,7 +337,8 @@ PII_PATTERNS = [("party or customer id", re.compile(r"\b7[12]\d{8}\b")), ("ETS i
                 ("account or relationship id", re.compile(r"\b[AR]1\d{5}\b")),
                 ("NIN", re.compile(r"\b[A-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b")),
                 ("full postcode", re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}\b")),
-                ("birth date", re.compile(r"\b(19[1-9]\d|200\d)-\d{2}-\d{2}\b"))]
+                ("birth date", re.compile(r"\b(19[1-9]\d|200\d)-\d{2}-\d{2}\b")),
+                ("telephone number", re.compile(r"(?<![\d.])(\+44|0)\d{9,10}(?!\d)"))]
 
 
 def pii_scan(obj, ids):

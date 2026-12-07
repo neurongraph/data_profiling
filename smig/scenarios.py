@@ -36,6 +36,8 @@ SIGNALS = {  # signal -> extra placeholders its detector provides
  "hypothesis.joint_double_count": ["relationship_sum", "account_sum", "savings_uplift", "joint_accounts", "mortgage_relationship_sum",
                                    "mortgage_account_sum", "mortgage_uplift", "joint_mortgages"],
  "hypothesis.h2_fixture": ["cases", "match", "residual", "incomplete"],
+ "consolidation.category_gap": ["target_field", "source_columns", "accepted_categories", "unaccepted_categories", "with_number", "multi_number",
+                                "numbers_dropped", "unaccepted_only", "unaccepted_mobile_shape", "unaccepted_other_shape", "no_number"],
 }
 TABLES = {**{f"customer_savings_source.{t}": c for t, c in SOURCE.items()},
           **{f"customer_savings_source.{t}": c.split() for t, c in BASELINE.items()}}
@@ -88,9 +90,9 @@ def check(scenarios):
             for k in params:
                 if k not in req + opt: p.append(f"step {i}: {name} has no param '{k}' (allowed: {', '.join(req + opt)})")
             cols = TABLES.get(table, [])
-            for k in ("column", "raw_column", "norm_column"):
+            for k in ("column", "raw_column", "norm_column", "from_column", "to_column"):
                 if k in params and params[k] not in cols: p.append(f"step {i}: column '{params[k]}' not in {table}")
-            for c in params.get("vary", []):
+            for c in list(params.get("vary", [])) + list(params.get("require_blank", [])):
                 if c not in cols: p.append(f"step {i}: vary column '{c}' not in {table}")
             if name not in ("mixed_date_formats", "value_set_gap", "orphan_keys", "null_vs_blank", "type_risk"):
                 r = st.get("rate")

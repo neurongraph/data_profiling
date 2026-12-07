@@ -110,6 +110,27 @@ window.REPORT_DATA = {
       "description": "Customer national insurance number NIN",
       "pii": "nin",
       "validity": "NIN screening pattern (prefix rules, 6 digits, suffix A-D)"
+     },
+     {
+      "name": "work_phone",
+      "type": "TEXT",
+      "description": "Customer work telephone number",
+      "pii": "phone",
+      "validity": "UK number 0 / +44 and 9-10 digits"
+     },
+     {
+      "name": "mobile_phone",
+      "type": "TEXT",
+      "description": "Customer mobile telephone number",
+      "pii": "phone",
+      "validity": "UK mobile number 07 / +447 and 9 digits"
+     },
+     {
+      "name": "other_phone",
+      "type": "TEXT",
+      "description": "Customer other telephone number",
+      "pii": "phone",
+      "validity": "UK number 0 / +44 and 9-10 digits"
      }
     ]
    },
@@ -538,6 +559,20 @@ window.REPORT_DATA = {
       "kind": "consent",
       "description": "Notify by SMS marketing preference",
       "crosswalk": null
+     },
+     {
+      "name": "CONTNBR",
+      "type": "STRING",
+      "kind": "business",
+      "description": "Preferred telephone number",
+      "crosswalk": "contact_category"
+     },
+     {
+      "name": "CONTYP",
+      "type": "CHAR(3)",
+      "kind": "business",
+      "description": "Preferred telephone category",
+      "crosswalk": "contact_category"
      }
     ]
    },
@@ -682,8 +717,8 @@ window.REPORT_DATA = {
     "id": "source_dictionary",
     "file": "metadata/source_dictionary.yaml",
     "name": "Source data dictionary",
-    "count": 34,
-    "of": 34,
+    "count": 37,
+    "of": 37,
     "unit": "source columns described",
     "detail": "Reviewed business descriptions; the mapping scores candidates against these.",
     "gaps": []
@@ -692,10 +727,10 @@ window.REPORT_DATA = {
     "id": "target_dictionary",
     "file": "metadata/target_dictionary.yaml",
     "name": "Target data dictionary",
-    "count": 41,
+    "count": 43,
     "of": null,
     "unit": "BA000 / BA001 / BC001 fields",
-    "detail": "Description, type and role per field: 30 business, 4 consent, 3 key, 4 target only.",
+    "detail": "Description, type and role per field: 32 business, 4 consent, 3 key, 4 target only.",
     "gaps": []
    },
    {
@@ -722,10 +757,10 @@ window.REPORT_DATA = {
     "id": "crosswalks",
     "file": "metadata/crosswalks.yaml",
     "name": "Reference data: code crosswalks",
-    "count": 3,
+    "count": 4,
     "of": null,
     "unit": "agreed crosswalks",
-    "detail": "gender to BA001.SEX (7 codes); marital_status to BA001.MRTSTA (10 codes); m-ad-cntry to BC001.COUISOCDE (4 codes).",
+    "detail": "gender to BA001.SEX (7 codes); marital_status to BA001.MRTSTA (10 codes); m-ad-cntry to BC001.COUISOCDE (4 codes); contact_category to BA001.CONTYP (2 codes).",
     "gaps": []
    },
    {
@@ -742,7 +777,7 @@ window.REPORT_DATA = {
     "id": "validity",
     "file": "metadata/validity.yaml",
     "name": "Validity screening rules",
-    "count": 26,
+    "count": 30,
     "of": null,
     "unit": "column rules",
     "detail": "Format and code-set screens per column. A failed screen is a question for the data owner, not proof of a defect.",
@@ -872,7 +907,7 @@ window.REPORT_DATA = {
     "id": "privacy",
     "file": "metadata/privacy.yaml",
     "name": "Privacy classes",
-    "count": 37,
+    "count": 41,
     "of": null,
     "unit": "columns classed as personal",
     "detail": "Values in these columns are never shown; the profile reports shapes and counts, and cells under 10 are suppressed.",
@@ -909,7 +944,7 @@ window.REPORT_DATA = {
   "reconciled": true,
   "pending": 0,
   "open": 2,
-  "decided": 26,
+  "decided": 28,
   "stage": "reconciled"
  },
  "profile": {
@@ -1303,6 +1338,81 @@ window.REPORT_DATA = {
        "pass": 767,
        "fail": 267,
        "pass_pct": 74.2
+      }
+     },
+     {
+      "column": "work_phone",
+      "rows": 1212,
+      "nulls": 714,
+      "blanks": 0,
+      "populated": 498,
+      "completeness_pct": 41.1,
+      "distinct": 410,
+      "pii": "phone",
+      "inferred_type": "integer",
+      "patterns": [
+       {
+        "pattern": "99999999999",
+        "count": 498
+       }
+      ],
+      "pattern_count": 1,
+      "validity": {
+       "rule": "UK number 0 / +44 and 9-10 digits",
+       "checked": 498,
+       "pass": 498,
+       "fail": 0,
+       "pass_pct": 100.0
+      }
+     },
+     {
+      "column": "mobile_phone",
+      "rows": 1212,
+      "nulls": 210,
+      "blanks": 0,
+      "populated": 1002,
+      "completeness_pct": 82.7,
+      "distinct": 819,
+      "pii": "phone",
+      "inferred_type": "integer",
+      "patterns": [
+       {
+        "pattern": "99999999999",
+        "count": 1002
+       }
+      ],
+      "pattern_count": 1,
+      "validity": {
+       "rule": "UK mobile number 07 / +447 and 9 digits",
+       "checked": 1002,
+       "pass": 1002,
+       "fail": 0,
+       "pass_pct": 100.0
+      }
+     },
+     {
+      "column": "other_phone",
+      "rows": 1212,
+      "nulls": 1175,
+      "blanks": 0,
+      "populated": 37,
+      "completeness_pct": 3.1,
+      "distinct": 30,
+      "pii": "phone",
+      "inferred_type": "integer",
+      "patterns": [
+       {
+        "pattern": "99999999999",
+        "count": 37
+       }
+      ],
+      "pattern_count": 1,
+      "validity": {
+       "rule": "UK number 0 / +44 and 9-10 digits",
+       "checked": 37,
+       "pass": 37,
+       "fail": 0,
+       "pass_pct": 100.0
       }
      }
     ],
@@ -11616,6 +11726,39 @@ window.REPORT_DATA = {
     "invalid_pattern",
     "null_vs_blank"
    ]
+  },
+  {
+   "scenario": "S18",
+   "order": 18,
+   "title": "Three contact numbers, one target field",
+   "persona": "Business analyst",
+   "status_label": "Observed risk",
+   "signal": "consolidation.category_gap",
+   "signal_value": 30,
+   "detected": true,
+   "insight": "912 customers have at least one number across mobile_phone, work_phone, other_phone, but CONTNBR holds one and accepts only mobile (MOB), work (WRK). 347 customers have more than one number, so 347 numbers are not migrated. 30 customers have only an other number and would load with no contact number; 21 of those are UK-mobile-shaped and 9 look like landlines.",
+   "decision_ask": "Approve the pick order (mobile, then work), and decide on the proposed rule: load an 'other'-only number as MOB when it is UK-mobile-shaped. Landline-shaped 'other' numbers need a decision or remediation at source.",
+   "owner": "Business data steward",
+   "mapping": {
+    "targets": [
+     "BA001.CONTNBR",
+     "BA001.CONTYP"
+    ],
+    "category": "Code / type mapping"
+   },
+   "ui": "mapping/BA001.CONTNBR",
+   "injected_steps": 1,
+   "business_question": "The source keeps work, mobile and other numbers; the target holds one number and accepts only work or mobile. Who loses their contact number?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "category_shift"
+   ]
   }
  ],
  "scenarios": [
@@ -12498,6 +12641,60 @@ window.REPORT_DATA = {
      "reconciled": {
       "ok": true,
       "detail": "BC001.COUISOCDE: 868 of 868 accounted; BC001.OUTCDE: 868 of 868 accounted; transformed occurs"
+     }
+    },
+    "verified": true
+   }
+  },
+  {
+   "scenario": "S18",
+   "order": 18,
+   "title": "Three contact numbers, one target field",
+   "persona": "Business analyst",
+   "status_label": "Observed risk",
+   "signal": "consolidation.category_gap",
+   "signal_value": 30,
+   "detected": true,
+   "insight": "912 customers have at least one number across mobile_phone, work_phone, other_phone, but CONTNBR holds one and accepts only mobile (MOB), work (WRK). 347 customers have more than one number, so 347 numbers are not migrated. 30 customers have only an other number and would load with no contact number; 21 of those are UK-mobile-shaped and 9 look like landlines.",
+   "decision_ask": "Approve the pick order (mobile, then work), and decide on the proposed rule: load an 'other'-only number as MOB when it is UK-mobile-shaped. Landline-shaped 'other' numbers need a decision or remediation at source.",
+   "owner": "Business data steward",
+   "mapping": {
+    "targets": [
+     "BA001.CONTNBR",
+     "BA001.CONTYP"
+    ],
+    "category": "Code / type mapping"
+   },
+   "ui": "mapping/BA001.CONTNBR",
+   "injected_steps": 1,
+   "business_question": "The source keeps work, mobile and other numbers; the target holds one number and accepts only work or mobile. Who loses their contact number?",
+   "reconcile": {
+    "outcome": [
+     "transformed",
+     "nullified"
+    ],
+    "expect": "accounted"
+   },
+   "steps": [
+    "category_shift"
+   ],
+   "verify": {
+    "stages": {
+     "injected": {
+      "ok": true,
+      "detail": "1 step(s), 30 rows or values"
+     },
+     "detected": {
+      "ok": true,
+      "detail": "consolidation.category_gap = 30 vs 30 injected"
+     },
+     "mapped": {
+      "ok": true,
+      "detail": "Code / type mapping on BA001.CONTNBR, BA001.CONTYP"
+     },
+     "reconciled": {
+      "ok": true,
+      "detail": "BA001.CONTNBR: 988 of 988 accounted; BA001.CONTYP: 988 of 988 accounted; transformed occurs; nullified occurs"
      }
     },
     "verified": true
@@ -13477,6 +13674,128 @@ window.REPORT_DATA = {
     "decision_by": null
    },
    {
+    "target": "BA001.CONTNBR",
+    "target_table": "BA001",
+    "target_field": "CONTNBR",
+    "description": "Preferred telephone number",
+    "target_type": "STRING",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "mobile_phone",
+     "score": 0.67
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "mobile_phone",
+      "score": 0.67
+     },
+     {
+      "table": "personalcustdetails",
+      "column": "work_phone",
+      "score": 0.67
+     },
+     {
+      "table": "personalcustdetails",
+      "column": "other_phone",
+      "score": 0.67
+     }
+    ],
+    "category": "Code / type mapping",
+    "flags": [],
+    "evidence": [
+     "3 source columns feed one field (declared in the target dictionary): mobile_phone = mobile, work_phone = work, other_phone = other; the target accepts mobile as MOB, work as WRK.",
+     "Profile: 1,002/1,212 populated, 210 NULL, 0 blank; validity (UK mobile number 07 / +447 and 9 digits) 100.0%.",
+     "427 source rows carry more than one number: one is chosen and the others are not migrated.",
+     "Proposed rule, not applied until the steward approves it: where the only number is in an unaccepted category and it is UK-mobile-shaped (07 / +447 and 9 digits), load it as MOB. It would recover 22 of 37 rows; the other 15 stay NULL with an exception."
+    ],
+    "rule": "Load one number per customer: the first populated column in priority order whose category the target accepts; numbers in other columns are not loaded, and a customer with only an unaccepted category loads NULL with an exception.",
+    "sql": "CASE WHEN nullif(trim(`mobile_phone`), '') IS NOT NULL THEN `mobile_phone`\n     WHEN nullif(trim(`work_phone`), '') IS NOT NULL THEN `work_phone` END  -- not loaded: other_phone (other)",
+    "crosswalk": "contact_category",
+    "outcomes": {
+     "loaded": 1175,
+     "transformed": 0,
+     "nullified": 37,
+     "nullified_reasons": {
+      "only other number: category not accepted by the target": 37
+     }
+    },
+    "confidence": {
+     "score": 0.79,
+     "band": "Medium",
+     "name_score": 0.67,
+     "yield": 0.967
+    },
+    "status": "proposed",
+    "scenarios": [
+     "S18"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
+    "target": "BA001.CONTYP",
+    "target_table": "BA001",
+    "target_field": "CONTYP",
+    "description": "Preferred telephone category",
+    "target_type": "CHAR(3)",
+    "source": {
+     "table": "personalcustdetails",
+     "column": "mobile_phone",
+     "score": 0.33
+    },
+    "candidates": [
+     {
+      "table": "personalcustdetails",
+      "column": "mobile_phone",
+      "score": 0.33
+     },
+     {
+      "table": "personalcustdetails",
+      "column": "work_phone",
+      "score": 0.33
+     },
+     {
+      "table": "personalcustdetails",
+      "column": "other_phone",
+      "score": 0.33
+     }
+    ],
+    "category": "Code / type mapping",
+    "flags": [],
+    "evidence": [
+     "3 source columns feed one field (declared in the target dictionary): mobile_phone = mobile, work_phone = work, other_phone = other; the target accepts mobile as MOB, work as WRK.",
+     "Profile: 1,002/1,212 populated, 210 NULL, 0 blank; validity (UK mobile number 07 / +447 and 9 digits) 100.0%.",
+     "427 source rows carry more than one number: one is chosen and the others are not migrated.",
+     "Proposed rule, not applied until the steward approves it: where the only number is in an unaccepted category and it is UK-mobile-shaped (07 / +447 and 9 digits), load it as MOB. It would recover 22 of 37 rows; the other 15 stay NULL with an exception."
+    ],
+    "rule": "Category of the chosen number through the agreed contact_category lookup; NULL with an exception where the customer's only number is in a category the target does not accept.",
+    "sql": "CASE WHEN nullif(trim(`mobile_phone`), '') IS NOT NULL THEN 'MOB'\n     WHEN nullif(trim(`work_phone`), '') IS NOT NULL THEN 'WRK' END  -- not loaded: other_phone (other)",
+    "crosswalk": "contact_category",
+    "outcomes": {
+     "loaded": 102,
+     "transformed": 1073,
+     "nullified": 37,
+     "nullified_reasons": {
+      "only other number: category not accepted by the target": 37
+     }
+    },
+    "confidence": {
+     "score": 0.58,
+     "band": "Low",
+     "name_score": 0.33,
+     "yield": 0.967
+    },
+    "status": "proposed",
+    "scenarios": [
+     "S18"
+    ],
+    "decision": "accept",
+    "decision_comment": "bulk accept for the demo run",
+    "decision_by": "demo: --accept-all"
+   },
+   {
     "target": "BC001.PARTY_ID",
     "target_table": "BC001",
     "target_field": "PARTY_ID",
@@ -14271,7 +14590,7 @@ window.REPORT_DATA = {
    "Type conversion": 2,
    "Semantic candidate": 14,
    "Unmapped": 9,
-   "Code / type mapping": 3,
+   "Code / type mapping": 5,
    "Layer / code review": 3,
    "Ambiguous": 2
   },
@@ -14315,6 +14634,13 @@ window.REPORT_DATA = {
      "UK": "GB",
      "United Kingdom": "GB",
      "GBR": "GB"
+    }
+   },
+   "contact_category": {
+    "target": "BA001.CONTYP",
+    "map": {
+     "mobile": "MOB",
+     "work": "WRK"
     }
    }
   },
@@ -14528,11 +14854,11 @@ window.REPORT_DATA = {
   "Observed risk": "Seen in the profiled source"
  },
  "verify": {
-  "scenarios": 17,
-  "verified": 17,
-  "detected": 17,
+  "scenarios": 18,
+  "verified": 18,
+  "detected": 18,
   "detection_rate_injected": 100.0,
-  "injected_scenarios": 14
+  "injected_scenarios": 15
  },
  "reconcile": {
   "summary": {
@@ -14638,8 +14964,8 @@ window.REPORT_DATA = {
    {
     "group": "Value outcomes",
     "control": "Every field's outcomes add up to its target rows and every NULLed value has an exception",
-    "expected": 41,
-    "actual": 41,
+    "expected": 43,
+    "actual": 43,
     "status": "pass",
     "explanation": ""
    },
@@ -15342,6 +15668,28 @@ window.REPORT_DATA = {
     "reasons": {}
    },
    {
+    "field": "BA001.CONTNBR",
+    "loaded": 959,
+    "transformed": 0,
+    "nullified": 29,
+    "unmapped": 0,
+    "no_source_row": 0,
+    "reasons": {
+     "only other number: category not accepted by the target": 29
+    }
+   },
+   {
+    "field": "BA001.CONTYP",
+    "loaded": 86,
+    "transformed": 873,
+    "nullified": 29,
+    "unmapped": 0,
+    "no_source_row": 0,
+    "reasons": {
+     "only other number: category not accepted by the target": 29
+    }
+   },
+   {
     "field": "BC001.PARTY_ID",
     "loaded": 868,
     "transformed": 0,
@@ -15556,10 +15904,10 @@ window.REPORT_DATA = {
    "parties": 1000,
    "source_tables": 4,
    "baseline_tables": 3,
-   "target_fields": 41,
+   "target_fields": 43,
    "checks_failing": 10,
    "checks_review": 2,
-   "findings": 17,
+   "findings": 18,
    "mappings_by_category": {
     "Candidate / key review": 2,
     "Open mapping": 4,
@@ -15568,12 +15916,12 @@ window.REPORT_DATA = {
     "Type conversion": 2,
     "Semantic candidate": 14,
     "Unmapped": 9,
-    "Code / type mapping": 3,
+    "Code / type mapping": 5,
     "Layer / code review": 3,
     "Ambiguous": 2
    },
    "decisions": {
-    "accept": 25,
+    "accept": 27,
     "defer": 1
    },
    "open_decisions": 2,
